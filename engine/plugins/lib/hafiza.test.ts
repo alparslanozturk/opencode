@@ -1,0 +1,53 @@
+import { describe, expect, test } from "bun:test"
+import { mkdirSync, mkdtempSync, readFileSync, utimesSync, writeFileSync } from "fs"
+import { tmpdir } from "os"
+import { join } from "path"
+import { acikIsler, calismaKoku, hatirlatma, isYoluBul, yapilanEkle } from "./hafiza"
+
+function kok() {
+  const d = mkdtempSync(join(tmpdir(), "hafiza."))
+  mkdirSync(join(d, "dn", "31234"), { recursive: true })
+  mkdirSync(join(d, "is", "20261129-kriz-elektrik"), { recursive: true })
+  return d
+}
+
+describe("iş hafızası", () => {
+  test("komuttaki iş yolu bulunur, olmayan dizin bulunmaz", () => {
+    const d = kok()
+    expect(isYoluBul("ansible-playbook -i dn/31234/hosts.ini 01-x.yaml", d)).toBe(join(d, "dn", "31234"))
+    expect(isYoluBul("cat is/20261129-kriz-elektrik/README.md", d)).toBe(join(d, "is", "20261129-kriz-elektrik"))
+    expect(isYoluBul("ansible all -i dn/99999/hosts.ini", d)).toBeUndefined()
+    expect(isYoluBul("ssh app01 systemctl restart chronyd", d)).toBeUndefined()
+  })
+
+  test("yapılan satırı eklenir, memory.md yoksa şablonla açılır", () => {
+    const d = kok()
+    const yol = yapilanEkle(join(d, "dn", "31234"), "ssh app01 'systemctl restart chronyd'", true, new Date(2026, 10, 29, 10, 12))
+    const m = readFileSync(yol, "utf8")
+    expect(m).toContain("Durum: sürüyor")
+    expect(m).toContain("- 2026-11-29 10:12  `ssh app01 'systemctl restart chronyd'`  · çalıştı · doğrulama: bekliyor")
+    yapilanEkle(join(d, "dn", "31234"), "ssh app02 false", false)
+    expect(readFileSync(yol, "utf8")).toContain("· HATA ·")
+  })
+
+  test("açık işler: bitti ve eski olanlar listelenmez, en yeni önce", () => {
+    const d = kok()
+    writeFileSync(join(d, "dn", "31234", "memory.md"), "# H\nDurum: sürüyor\nSıradaki: app03 chrony\n")
+    writeFileSync(join(d, "is", "20261129-kriz-elektrik", "memory.md"), "# H\nDurum: bitti\nSıradaki: -\n")
+    mkdirSync(join(d, "is", "20261001-kurulum-eski"))
+    writeFileSync(join(d, "is", "20261001-kurulum-eski", "memory.md"), "Durum: sürüyor\n")
+    const eski = (Date.now() - 30 * 86400000) / 1000
+    utimesSync(join(d, "is", "20261001-kurulum-eski", "memory.md"), eski, eski)
+    const isler = acikIsler(d)
+    expect(isler.map((i) => i.ad)).toEqual(["dn/31234"])
+    const h = hatirlatma(isler, d)
+    expect(h).toContain("kullanıcı yazmadı")
+    expect(h).toContain("dn/31234 · sürüyor · sıradaki: app03 chrony")
+    expect(hatirlatma([], d)).toBe("")
+  })
+
+  test("kök: OPS_CALISMA_KOK önce, sabit kök yoksa çalışma dizini", () => {
+    expect(calismaKoku("/cwd", { OPS_CALISMA_KOK: "/x/y" })).toBe("/x/y")
+    expect(calismaKoku("/cwd", { OPS_SABIT_KOK: "/yok/boyle/dizin" })).toBe("/cwd")
+  })
+})

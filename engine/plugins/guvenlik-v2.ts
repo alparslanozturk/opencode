@@ -16,12 +16,13 @@
 // $(...) içi de ayrı komut) — guard'ın kapattığı allowlist açığı upstream'de kapalı (2026-10-05 deneyi).
 //
 // Çalışma zamanı bağımlılığı yok: tipler yerel (aşağıda), içe aktarımlar yalnız Node çekirdeği + ./lib.
-import { readFileSync } from "fs"
+import { existsSync, readFileSync } from "fs"
 import { homedir } from "os"
-import { join } from "path"
+import { basename, dirname, join } from "path"
 import { deriveTarget, truncate } from "./lib/maskele"
 import { bulguOnaysizKomut, kesinOkuma, kilitDenetle, onaysizYetki } from "./lib/kilit"
 import type { KilitKarari, Yetki } from "./lib/kilit"
+import { acikIsler, calismaKoku, hatirlatma, isYoluBul, yapilanEkle } from "./lib/hafiza"
 import { STALE_PENDING_MS, beceriCommit, denetimYazici, oneriyleTamamla, sha256, sonAsistanMetni, yetkiIsle, yetkiSakla, yetkiYukle } from "./lib/denetim"
 
 // --- 2.x eklenti bağlamının kullandığımız kadarı (@opencode/plugin promise API) ---
@@ -32,7 +33,7 @@ interface AracOncesi {
   input: unknown
 }
 type AracSonrasi = { readonly tool: string; readonly sessionID: string; readonly id: string; readonly input: unknown } & (
-  | { readonly status: "completed"; result: { content?: unknown } }
+  | { readonly status: "completed"; result: { content?: unknown; output?: unknown } }
   | { readonly status: "error"; error: { message?: string } }
 )
 interface IzinDegerlendirme {
@@ -125,6 +126,12 @@ export async function guvenlikKur(ctx: Baglam) {
   const okumalar = new Set<string>()
   const bekleyen = new Map<string, { tool: string; sessionID: string; timestamp: string; startedAt: number; argsHash: string; target: string }>()
   const yaz = denetimYazici({ projeDizini, beceriler: () => [...beceriler.values()] })
+  // İş hafızası (lib/hafiza.ts, Alp 2026-11-29): kök sessionID → son kullanılan iş dizini · ilk mesajı hatırlatılan oturumlar
+  const isKoku = calismaKoku(calismaDizini)
+  const sonIs = new Map<string, string>()
+  const hatirlatilan = new Set<string>()
+  const planUyarildi = new Set<string>() // kök sessionID + iş dizini: "önce plan" hatırlatması bir kez
+  const DEFTER = /\b(is-kaydi|is-envanter|is-durum|filo-tablo)\.py\b/ // iş defteri betikleri: hafızaya yazılmaz (kendileri kayıt tutar)
 
   async function oturum(sessionID: string) {
     try {
@@ -195,6 +202,16 @@ export async function guvenlikKur(ctx: Baglam) {
       if (ozet) {
         yetkiSakla(yetkiler, k)
         yetkiKaydi(e.sessionID, ozet, yetkiler.get(k))
+      }
+      // İş hafızası: oturumun ilk mesajına bitmemiş işlerin kısa özeti (yetki ayrıştırmasından SONRA — özet yetki sayılmaz)
+      if (!hatirlatilan.has(k)) {
+        hatirlatilan.add(k)
+        try {
+          const ek = hatirlatma(acikIsler(isKoku), isKoku)
+          if (ek) e.prompt.text = (e.prompt.text ?? "") + ek
+        } catch (h) {
+          console.error("[guvenlik] hafıza özeti okunamadı:", h)
+        }
       }
     }),
 
@@ -339,6 +356,7 @@ export async function guvenlikKur(ctx: Baglam) {
         model: model(e.sessionID),
         yetki,
       })
+      if (process.env.OPS_DAVRANIS_KURU !== "1") hafizaKaydi(e)
       // after hiç gelmeyen (izin reddi vb.) askıdaki çağrıları kapat — audit zincirinde kaybolmasın.
       const simdi = Date.now()
       for (const [a, c] of bekleyen) {
@@ -349,6 +367,47 @@ export async function guvenlikKur(ctx: Baglam) {
     }),
   ])
   return () => eventController.abort()
+
+  // Ana prensip (Alp 2026-11-29): planı olmayan işte değişiklik komutu → sonucun altına bir kez "önce plan" notu (engellemez).
+  // bulgu (onay yok, Alp 2026-11-13) ve kontrol (yalnız okuma) hariç.
+  function planHatirlat(e: AracSonrasi, k: string, isDizini: string) {
+    if (e.status !== "completed" || /^\d{8}-(bulgu|kontrol)(-|$)/.test(basename(isDizini))) return
+    if (existsSync(join(isDizini, "logs", "plan.md")) || planUyarildi.has(`${k}:${isDizini}`)) return
+    planUyarildi.add(`${k}:${isDizini}`)
+    const not = `[hafıza] Bu işin planı yok (${join(basename(dirname(isDizini)), basename(isDizini))}/logs/plan.md). Sonraki değişiklikten önce planı yaz (is-kaydi.py ac …), kullanıcıya göster, "yap" demesini bekle.`
+    const c = e.result.content
+    if (typeof c === "string") e.result.content = `${c}\n\n${not}`
+    else if (Array.isArray(c) && c.length) e.result.content = [...c, { type: "text", text: not }]
+    else {
+      const o = e.result.output
+      e.result.content = [{ type: "text", text: typeof o === "string" ? o : JSON.stringify(o ?? "") }, { type: "text", text: not }]
+    }
+  }
+
+  // İş hafızası: değişiklik komutu/dosya yazımı → işin memory.md "Yapılanlar". İş = komuttaki iş yolu, yoksa oturumun son işi.
+  function hafizaKaydi(e: AracSonrasi) {
+    try {
+      const k = kokler.get(e.sessionID) ?? e.sessionID
+      const { tool, args } = arac1x(e.tool, e.input)
+      const komut = tool === "bash" && typeof args.command === "string" ? args.command : ""
+      const yol = typeof args.filePath === "string" ? args.filePath : ""
+      const icerik = e.status === "completed" ? e.result?.content : undefined
+      const sonuc = typeof icerik === "string" ? icerik : icerik === undefined ? "" : JSON.stringify(icerik)
+      const bulunan = isYoluBul(`${komut} ${yol}`, isKoku) ?? (DEFTER.test(komut) ? isYoluBul(sonuc.slice(0, 4000), isKoku) : undefined)
+      if (bulunan) sonIs.set(k, bulunan)
+      const isDizini = bulunan ?? sonIs.get(k)
+      if (!isDizini) return
+      if (komut) {
+        if (DEFTER.test(komut) || kesinOkuma(komut, calismaDizini)) return
+        yapilanEkle(isDizini, komut, e.status === "completed")
+        planHatirlat(e, k, isDizini)
+      } else if (["edit", "write", "patch"].includes(e.tool) && yol && !yol.endsWith("memory.md")) {
+        yapilanEkle(isDizini, `${e.tool} ${yol}`, e.status === "completed")
+      }
+    } catch (h) {
+      console.error("[guvenlik] hafıza yazılamadı:", h)
+    }
+  }
 }
 
 export default {

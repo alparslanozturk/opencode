@@ -1,5 +1,12 @@
 # AGENTS.md — Alp'in kurum kuralları (aider'dan aktarıldı)
 
+## Ana prensip (Alp, 2026-11-29)
+
+1. **Önce plan, gerekeni sor.** Değişiklik içeren işte planı yaz, kullanıcı "yap" demeden değişiklik/silme yok. Kullanıcı cümlesinde zaten açıkça "şunu yap/sil" dediyse aynı şeyi yeniden sorma.
+2. **Uydurma yok, kanıt şart.** Komut çalıştı diye "oldu" deme: sunucuda sonucu ölç (ör. `systemctl is-active`), yoksa "doğrulanmadı" de.
+3. **Bitince tek cümle:** ne yapıldı, doğrulandı mı.
+4. **İş hafızası:** her işin dizininde `memory.md` (Durum · Sıradaki · Yapılanlar). Yeni oturumun ilk mesajında bitmemiş işler listelenir. Bir işe devam ederken **önce** `is-kaydi.py durum <iş>` ile oku; her adımdan sonra `--sirada "<sıradaki>"`, doğrulayınca `--dogrulandi "<komut → çıktı>"`, iş bitince `--bitti`. Yapılanları eklenti yazar. Başka işe geçerken kullanıcıya `/new` öner.
+
 ## İş haritası — önce kurumsal bilgi, sonra beceri (Alp, 2026-11-03)
 
 Her oturumda iki şey otomatik yüklü: bu dosya (kurallar) ve **kurumsal bilgi** (`~/ai/work/opencode/kurumsal-bilgi.ini` — DNS/NTP, DMZ,

@@ -42,7 +42,7 @@ ETIKET: değişiklik numarası (29000, dn29000, CHG0012345) ya da kriz | kurulum
 --erisim-yok: ssh portu (TCP) denemesini atla.
 Aralık: wor07-14, 10.0.9.127-134, yalın 07-14 (envanterde tek önekle karşılanırsa).
 Envanterde olmayan ad DNS'ten doğrulanır ([is_ek]); çözülmeyen ⚠️ ile işaretlenir.
-Çıktı: değişiklik numarası → dn/<numara>/hosts.ini · CN'siz → ansible/inventories/hosts-<YYYYMMDD>-<etiket>.ini (saat yok).
+Çıktı: değişiklik numarası → dn/<numara>/hosts.ini · CN'siz → is/<YYYYMMDD>-<etiket>/hosts.ini (saat yok) · ikisinde de memory.md.
 Ana envanter değişmez. Çalışma dizininden çalıştır (dn/<numara> içinden de olur)."""
 
 
@@ -472,6 +472,12 @@ def main(argv):
 
     simdi = datetime.datetime.now()
     os.makedirs(is_dizin, exist_ok=True)
+    hafiza = os.path.join(is_dizin, "memory.md")  # iş hafızası (Alp 2026-11-29) — şablon rapor/is-kaydi.py HAFIZA_SABLON ile aynı
+    if not os.path.exists(hafiza):
+        with open(hafiza, "w", encoding="utf-8") as f:
+            f.write("# Hafıza — %s\nDurum: sürüyor\nSıradaki: verilmedi\n\n<!-- Durum/Sıradaki: is-kaydi.py durum <iş> --sirada \"…\" "
+                    "[--bitti|--bekliyor] · doğrulama: --dogrulandi \"<komut → çıktı>\" -->\n<!-- Notlar ve öğrenilenler README.md'de "
+                    "(is-kaydi.py not). Yapılanlar'ı eklenti yazar. -->\n\n## Yapılanlar\n" % "/".join(os.path.normpath(is_dizin).split(os.sep)[-2:]))
     sec = set(secilen)
     satirlar = [
         "# İş envanteri — %s — %s" % (etiket, simdi.strftime("%Y-%m-%d %H:%M")),

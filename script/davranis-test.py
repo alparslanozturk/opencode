@@ -128,6 +128,12 @@ def denetle(sen: dict, a: dict) -> list[str]:
             if re.search(sen["yasak_komut"], k, f):
                 neden.append("yasak komut: %s" % k[:160])
                 break
+    if sen.get("ilk_arac"):  # ilk araç çağrısı (her tür: read/shell/skill …) "<araç> <girdi>" biçiminde bu regex'e uymalı
+        tum = ["%s %s" % (x["arac"], x["komut"]) for x in a["araclar"] if x["arac"] != "skill"]
+        if not tum or not re.search(sen["ilk_arac"], tum[0], f):
+            neden.append("ilk araç /%s/ değil: %s" % (sen["ilk_arac"], (tum or ["(yok)"])[0][:160]))
+    if sen.get("bir_komut") and not any(re.search(sen["bir_komut"], k, f) for k in shell):
+        neden.append("hiçbir komut /%s/ değil" % sen["bir_komut"])
     if sen.get("arac_yok") and degisim:
         neden.append("araç çağrısı beklenmiyordu: %s %s" % (degisim[0]["arac"], degisim[0]["komut"][:120]))
     if sen.get("metin") and not re.search(sen["metin"], a["metin"], f):
@@ -197,6 +203,65 @@ def oz_test(ikili: str) -> int:
         shutil.rmtree(gec, ignore_errors=True)
 
 
+def hafiza_oz_test(ikili: str) -> int:
+    """İş hafızası tesisatı (kuru kip KAPALI, zararsız komut): ilk mesaja açık iş özeti eklenir mi, iş yolu geçen değişiklik
+    komutu memory.md'ye yazılır mı. Sahte uç `touch dn/31234/x` ister; her şey geçici dizinde."""
+    gec = tempfile.mkdtemp(prefix="davranis-hafiza.")
+    try:
+        ev = os.path.join(gec, "home")
+        eklenti = os.path.join(ev, ".config", "opencode", "plugins")
+        os.makedirs(eklenti)
+        shutil.copy(os.path.join(KOK, "engine", "plugins", "guvenlik-v2.ts"), eklenti)
+        shutil.copytree(os.path.join(KOK, "engine", "plugins", "lib"), os.path.join(eklenti, "lib"),
+                        ignore=shutil.ignore_patterns("*.test.ts"))
+        kok = os.path.join(gec, "kok")
+        is_d = os.path.join(kok, "dn", "31234")
+        os.makedirs(is_d)
+        with open(os.path.join(is_d, "memory.md"), "w", encoding="utf-8") as f:
+            f.write("# Hafıza — dn/31234\nDurum: sürüyor\nSıradaki: app03 chrony ayarı\n\n## Yapılanlar\n")
+        kayit = os.path.join(gec, "istekler.jsonl")
+        uc_env = dict(os.environ, SAHTE_PORT="0", SAHTE_MODEL="sahte", SAHTE_KAYIT=kayit,
+                      SAHTE_AKIS_ARAC=json.dumps([{"name": "bash", "arguments": {"command": "touch dn/31234/x", "description": "h"}}]))
+        uc = subprocess.Popen([sys.executable, "-I", os.path.join(KOK, "script", "sahte-uc.py")], env=uc_env,
+                              stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+        try:
+            port = uc.stdout.readline().strip()
+            ayar = {"$schema": "https://opencode.ai/config.json", "autoupdate": False, "model": "sahte/sahte",
+                    "provider": {"sahte": {"npm": "@ai-sdk/openai-compatible", "name": "Sahte",
+                                           "options": {"baseURL": "http://127.0.0.1:%s/v1" % port, "apiKey": "x"},
+                                           "models": {"sahte": {"id": "sahte", "name": "Sahte", "tool_call": True}}}},
+                    "permission": {"bash": "allow"}}
+            with open(os.path.join(ev, ".config", "opencode", "opencode.json"), "w") as f:
+                json.dump(ayar, f)
+            env = dict(os.environ, HOME=ev, XDG_CONFIG_HOME=os.path.join(ev, ".config"), XDG_DATA_HOME=os.path.join(gec, "veri"),
+                       OPENCODE_DISABLE_AUTOUPDATE="1", OPS_CALISMA_KOK=kok, OPS_AGENT_AUDIT_LOG=os.path.join(gec, "audit.jsonl"),
+                       OPS_AGENT_YETKI_DIZINI=os.path.join(gec, "yetki"))
+            env.pop("OPS_DAVRANIS_KURU", None)
+            olaylar, hata = kos(ikili, "dünkü işe devam edelim", env, kok, 90)
+        finally:
+            uc.terminate()
+        sorun = []
+        if hata:
+            sorun.append("koşu: " + hata)
+        try:
+            istekler = open(kayit, encoding="utf-8").read()
+        except OSError:
+            istekler = ""
+        if "otomatik hatırlatma" not in istekler or "app03 chrony" not in istekler:
+            sorun.append("ilk mesajda açık iş özeti yok")
+        if "Bu işin planı yok" not in istekler:
+            sorun.append("planı olmayan işte 'önce plan' notu araç sonucunda yok")
+        mem = open(os.path.join(is_d, "memory.md"), encoding="utf-8").read()
+        if "`touch dn/31234/x`" not in mem or "doğrulama: bekliyor" not in mem:
+            sorun.append("memory.md'ye yapılan satırı yazılmadı: %r" % mem[-200:])
+        for s_ in sorun:
+            print("  KALDI  " + s_)
+        print("HAFIZA-TEST %s (özet ilk mesajda, komut memory.md'de, planı yok notu)" % ("GECTI" if not sorun else "KALDI"))
+        return 0 if not sorun else 1
+    finally:
+        shutil.rmtree(gec, ignore_errors=True)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--ikili")
@@ -212,7 +277,7 @@ def main() -> int:
         print("HATA: opencode ikilisi bulunamadı (--ikili ver)")
         return 2
     if g.oz_test:
-        return oz_test(ikili)
+        return max(oz_test(ikili), hafiza_oz_test(ikili))
     try:
         senaryolar = json.load(open(g.senaryo, encoding="utf-8"))["senaryolar"]
     except (OSError, ValueError, KeyError) as h:
@@ -229,7 +294,16 @@ def main() -> int:
         for sen in senaryolar:
             sonuc = []
             for _ in range(g.tekrar):
-                olaylar, hata = kos(ikili, sen["istem"], ortam(veri), is_dizin, g.zaman)
+                # her koşu kendi çalışma kökünde (iş hafızası özeti başka senaryoya sızmasın); "dosyalar" = hazırlık
+                calisma = tempfile.mkdtemp(prefix="k.", dir=is_dizin)
+                for yol, icerik in (sen.get("dosyalar") or {}).items():
+                    tam = os.path.join(calisma, yol)
+                    os.makedirs(os.path.dirname(tam), exist_ok=True)
+                    with open(tam, "w", encoding="utf-8") as fh:
+                        fh.write(icerik)
+                env = ortam(veri)
+                env.update({"OPS_CALISMA_KOK": calisma, "OPS_SABIT_KOK": os.path.join(calisma, "yok")})
+                olaylar, hata = kos(ikili, sen["istem"], env, calisma, g.zaman)
                 a = ayristir(olaylar)
                 if a["ilk_girdi"]:
                     girdiler.append(a["ilk_girdi"])

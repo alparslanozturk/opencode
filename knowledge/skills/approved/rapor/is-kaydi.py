@@ -24,6 +24,9 @@
 #       --kaynak "komut: <kısa komut>"; çıkarım için --kaynak tahmin (satır "tahmin:" ile başlar). Başka kaynak reddedilir (çıkış 2).
 #       Parola: iş sırasında görülen otomatik parolalar (Redis, veritabanı, token) README'ye yazılır — Alp (2026-11-23): "otomatik gelen
 #       parolaların hepsini readme'ye kaydet"; kurumsal bilgiye girmez. İş kaydı sahada kalır, depoya girmez.
+#   is-kaydi.py durum <kayıt> [--sirada "<sıradaki adım>"] [--bitti | --bekliyor | --suruyor] [--dogrulandi "<komut → çıktı>" |
+#       --dogrulanmadi "<neden>"]   → işin memory.md'si (Alp 2026-11-29: iş hafızası). Seçeneksiz: memory.md'yi basar (devam ederken
+#       ÖNCE bunu oku). Yapılanlar satırlarını eklenti yazar; doğrulama son yapılan satırın altına "↳" ile eklenir (kanıt zorunlu).
 #   <kayıt> = değişiklik numarası (29000) | dizin yolu/adı | son   ("son" = en son AÇILAN kayıt; emin değilsen numarayı yaz)
 import datetime
 import os
@@ -186,6 +189,17 @@ def kayit_dizini(arg):
                      % (arg, DN_KOK, KOK))
 
 
+HAFIZA_SABLON = """# Hafıza — {ad}
+Durum: sürüyor
+Sıradaki: verilmedi
+
+<!-- Durum/Sıradaki: is-kaydi.py durum <iş> --sirada "…" [--bitti|--bekliyor] · doğrulama: --dogrulandi "<komut → çıktı>" -->
+<!-- Notlar ve öğrenilenler README.md'de (is-kaydi.py not). Yapılanlar'ı eklenti yazar. -->
+
+## Yapılanlar
+"""
+
+
 def yeni_dosya(yol):
     taban, uzanti = os.path.splitext(yol)
     i = 2
@@ -226,11 +240,12 @@ def ac(argv):
         yoksa_yaz(os.path.join(dizin, "README.md"), BENIOKU.format(etiket=etiket or "iş", **alanlar))
         yoksa_yaz(os.path.join(kayit, "plan.md"), PLAN.format(ad="%s %s" % (cn, etiket), **alanlar))
         yoksa_yaz(os.path.join(kayit, "sonuc.md"), SONUC.format(ad="%s %s" % (cn, etiket)))
+        yoksa_yaz(os.path.join(dizin, "memory.md"), HAFIZA_SABLON.format(ad="dn/" + no))
         print(dizin)
         if vardi:
             print("zaten açık (aynı değişiklik numarası) — bu dizinle devam et; yeni dizin açılmadı, var olan dosyalara dokunulmadı")
         else:
-            print("içinde: README.md (iş bilgisi) · logs/plan.md · logs/sonuc.md · logs/okuma/ — iş envanteri (hosts.ini) ve playbook'lar "
+            print("içinde: README.md (iş bilgisi) · memory.md (durum/sıradaki) · logs/plan.md · logs/sonuc.md · logs/okuma/ — iş envanteri (hosts.ini) ve playbook'lar "
                   "(01-<ad>.yaml …) da bu dizine")
         return 0
     ad = "-".join(x for x in (zaman("%Y%m%d"), etiket or "is") if x)
@@ -241,11 +256,12 @@ def ac(argv):
     yoksa_yaz(os.path.join(dizin, "README.md"), BENIOKU_IS.format(etiket=etiket or "is", ad=ad, **alanlar))
     yoksa_yaz(os.path.join(kayit, "plan.md"), PLAN.format(ad=ad, **alanlar))
     yoksa_yaz(os.path.join(kayit, "sonuc.md"), SONUC.format(ad=ad))
+    yoksa_yaz(os.path.join(dizin, "memory.md"), HAFIZA_SABLON.format(ad="is/" + ad))
     print(dizin)
     if vardi:
         print("zaten açık (aynı gün, aynı etiket) — bu dizinle devam et; yeni dizin açılmadı, var olan dosyalara dokunulmadı")
     else:
-        print("içinde: README.md · logs/plan.md · logs/sonuc.md · logs/okuma/ — iş envanteri: is-envanter.py %s <liste> (aynı dizine)" % (etiket or "is"))
+        print("içinde: README.md · memory.md (durum/sıradaki) · logs/plan.md · logs/sonuc.md · logs/okuma/ — iş envanteri: is-envanter.py %s <liste> (aynı dizine)" % (etiket or "is"))
     return 0
 
 
@@ -275,6 +291,59 @@ def not_ekle(arg, metin, kaynak="Alp"):
     with open(readme, "a", encoding="utf-8") as f:
         f.write(ek)
     print("%s ← %s" % (readme, metin))
+    return 0
+
+
+def is_dizini_coz(arg):
+    """Kayıt → iş dizini (dn/<no> ya da is/<ad>). plan.md'siz iş (yalnız is-envanter.py açtıysa) da kabul: hosts.ini / memory.md."""
+    try:
+        d = kayit_dizini(arg)
+        return os.path.dirname(d) if os.path.basename(d) == "logs" else d
+    except SystemExit:
+        if arg == "son":
+            raise
+    kisa = re.sub(r"^(dn|is)/", "", arg)
+    adaylar = ([os.path.join(DN_KOK, cn_dizin_adi(kisa)), os.path.join(KOK, kisa)] if not os.path.isabs(arg) and os.sep not in kisa else [])
+    adaylar.append(os.path.abspath(os.path.expanduser(arg)))
+    for yol in adaylar:
+        if any(icinde(k, yol) for k in (DN_KOK, KOK)) and yol not in (DN_KOK, KOK) and any(
+                os.path.isfile(os.path.join(yol, f)) for f in ("hosts.ini", "memory.md", "README.md")):
+            return yol
+    raise SystemExit("iş bulunamadı: %s — numara (29000), is/<gün>-<etiket> ya da \"son\" yaz (kökler: %s, %s)" % (arg, DN_KOK, KOK))
+
+
+def durum(argv):
+    is_dizini = is_dizini_coz(argv[0])
+    yol = os.path.join(is_dizini, "memory.md")
+    ad = ("dn/" if icinde(DN_KOK, is_dizini) else "is/") + os.path.basename(is_dizini)
+    yoksa_yaz(yol, HAFIZA_SABLON.format(ad=ad))
+    m = open(yol, encoding="utf-8").read()
+    yeni_durum = next((d for b, d in (("--bitti", "bitti"), ("--bekliyor", "bekliyor"), ("--suruyor", "sürüyor")) if b in argv), None)
+    sirada = secenek(argv, "--sirada", None)
+    dogru, yanlis = secenek(argv, "--dogrulandi", None), secenek(argv, "--dogrulanmadi", None)
+    if yeni_durum is None and sirada is None and dogru is None and yanlis is None:
+        print(yol)
+        print(m, end="" if m.endswith("\n") else "\n")
+        return 0
+    for deger, etiket in ((dogru, "--dogrulandi"), (yanlis, "--dogrulanmadi")):
+        if deger is not None and not " ".join(deger.split()):
+            print("REDDEDİLDİ: %s boş — kanıt yaz (ör. \"systemctl is-active chronyd → active\")" % etiket)
+            return 2
+    if yeni_durum:
+        m = re.sub(r"^Durum:.*$", "Durum: " + yeni_durum, m, count=1, flags=re.M) if re.search(r"^Durum:", m, re.M) else "Durum: %s\n%s" % (yeni_durum, m)
+    if sirada is not None:
+        sirada = " ".join(sirada.split()) or "verilmedi"
+        m = re.sub(r"^Sıradaki:.*$", lambda _: "Sıradaki: " + sirada, m, count=1, flags=re.M) if re.search(r"^Sıradaki:", m, re.M) \
+            else m.replace("\n", "\nSıradaki: %s\n" % sirada, 1)
+    if dogru is not None or yanlis is not None:
+        if not m.endswith("\n"):
+            m += "\n"
+        m += "  - ↳ %s %s: %s\n" % (zaman("%Y-%m-%d %H:%M"), "doğrulandı" if dogru is not None else "DOĞRULANMADI",
+                                    " ".join((dogru if dogru is not None else yanlis).split()))
+    with open(yol, "w", encoding="utf-8") as f:
+        f.write(m)
+    print("%s ← %s" % (yol, " · ".join(x for x in (yeni_durum and "durum: " + yeni_durum, sirada and "sıradaki: " + sirada,
+                                                   dogru and "doğrulandı", yanlis and "doğrulanmadı") if x)))
     return 0
 
 
@@ -370,7 +439,9 @@ def main(argv):
         return not_ekle(argv[1], " ".join(kalan), kaynak)
     if argv[0] == "liste":
         return liste(argv[1:])
-    print("alt komut: ac | ekle | sonuc | not | liste")
+    if argv[0] == "durum" and len(argv) > 1:
+        return durum(argv[1:])
+    print("alt komut: ac | ekle | sonuc | not | liste | durum")
     return 2
 
 

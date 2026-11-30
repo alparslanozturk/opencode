@@ -42,7 +42,7 @@ describe("iş hafızası", () => {
     expect(isler.map((i) => i.ad)).toEqual(["dn/31234"])
     const h = hatirlatma(isler, d)
     expect(h).toContain("kullanıcı yazmadı")
-    expect(h).toContain("dn/31234 · sürüyor · sıradaki: app03 chrony")
+    expect(h).toContain(`dn/31234 (${join(d, "dn", "31234")}) · sürüyor · sıradaki: app03 chrony`)
     expect(hatirlatma([], d)).toBe("")
   })
 

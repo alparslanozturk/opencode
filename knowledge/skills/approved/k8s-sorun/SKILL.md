@@ -8,7 +8,9 @@ description: Kubernetes ve Rancher üzerinde sorun ararken kullan — pod, deplo
 1. **Küme:** hangi küme — ad ya da bir master/worker adı yeter (`kume-bul` master'ı bulur); söylenmediyse sor, tahmin etme.
 2. **Belirti:** ne bozuk — hangi namespace / iş yükü / pod, hangi hata metni; yoksa genel durum özeti mi isteniyor.
 3. **Zaman:** ne zamandan beri; öncesinde değişiklik (deploy, yükseltme, node reboot, sertifika) var mı.
-4. **Kısıt:** yalnız inceleme mi; değişiklik gerekecekse CN var mı (silme / restart / drain onaysız yapılmaz — "Yan etkili komutlar").
+4. **Erişim yolu** (hata kullanıcının komutundaysa): komutu nereden çalıştırıyor (kendi makinesi / master / Rancher UI), kubeconfig'teki
+   `server:` adresi, `kubectl version` çıktısı. Master'da denemenin çalışması kullanıcının yolunu kanıtlamaz (saha 2026-11-30, port-forward).
+5. **Kısıt:** yalnız inceleme mi; değişiklik gerekecekse CN var mı (silme / restart / drain onaysız yapılmaz — "Yan etkili komutlar").
 
 Ölçülebileni sorma: node/pod durumu, restart sebebi, olaylar — `k8s-ozet.py` basar. Cevap beklerken yalnız okuyan fiiller.
 
@@ -39,7 +41,8 @@ API'si, token/kubeconfig üretmek (Rancher secret'ından kubeconfig çıkarıp `
 Kümenin master'ı bilinmiyorsa `kume-bul` ya da kullanıcıya sor.
 
 Namespace de aynı şekilde: `-n <ad>` vermezsen `default` kullanılır ve
-aradığın şey orada olmayabilir. Bilmiyorsan `-A` ile tüm namespace'lere bak.
+aradığın şey orada olmayabilir. Bilmiyorsan `-A` ile tüm namespace'lere bak. **Her kaynak için** (pod, svc, deploy, ingress …) ad ve
+namespace'i önce listeden al — `kubectl get <tür> -A | grep -i <ad>` — sonra o satırdaki ad + `-n` ile kullan (saha 2026-11-30: svc `-n`'siz denendi).
 Bileşenin namespace'ini **tahmin etme** (`kube-system` varsayma): önce bul — `kubectl get ds,deploy,sts -A | grep -i <ad>`.
 `No resources found` / `NotFound` alınca aynı namespace'te başka etiketle tekrar deneme, `-A` ile ara (saha G71:
 nfs-subdir-external-provisioner ve fluent-bit `kube-system`'de aranıp iki tur boşa gitti).

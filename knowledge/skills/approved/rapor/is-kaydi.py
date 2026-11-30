@@ -28,6 +28,7 @@
 #       --dogrulanmadi "<neden>"]   → işin memory.md'si (Alp 2026-11-29: iş hafızası). Seçeneksiz: memory.md'yi basar (devam ederken
 #       ÖNCE bunu oku). Yapılanlar satırlarını eklenti yazar; doğrulama son yapılan satırın altına "↳" ile eklenir (kanıt zorunlu).
 #   <kayıt> = değişiklik numarası (29000) | dizin yolu/adı | son   ("son" = en son AÇILAN kayıt; emin değilsen numarayı yaz)
+#   is-kaydi.py bitti <kayıt>                      — kısa yol: durum <kayıt> --bitti
 import datetime
 import os
 import re
@@ -413,6 +414,8 @@ def main(argv):
     if not argv or argv[0] in ("-h", "--help"):
         print(open(__file__, encoding="utf-8").read().split("import datetime")[0].replace("# ", "").replace("#!/usr/bin/env python3\n", ""))
         return 0
+    if argv[0] == "bitti" and len(argv) > 1:  # kısa yol: model "is-kaydi.py bitti <iş>" diye çağırıyor (saha 2026-11-30)
+        return durum(argv[1:] + ["--bitti"])
     if argv[0] == "ac" and len(argv) > 1:
         return ac(argv)
     if argv[0] == "ekle" and len(argv) > 2:

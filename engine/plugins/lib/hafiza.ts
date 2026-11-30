@@ -94,12 +94,12 @@ export function acikIsler(kok: string, simdi = Date.now(), gun = 14, azami = 5):
 /** Oturumun ilk mesajına eklenen kısa hatırlatma (kullanıcıya da görünür — gizli değil). */
 export function hatirlatma(isler: AcikIs[], kok: string): string {
   if (!isler.length) return ""
-  const satirlar = isler.map((i) => `- ${i.ad} · ${i.durum} · sıradaki: ${(i.sirada || "verilmedi").slice(0, 160)}`)
+  const satirlar = isler.map((i) => `- ${i.ad} (${join(kok, i.ad)}) · ${i.durum} · sıradaki: ${(i.sirada || "verilmedi").slice(0, 160)}`)
   return [
     "",
     "",
     `[hafıza — otomatik hatırlatma, kullanıcı yazmadı] Bitmemiş işler (${kok}):`,
     ...satirlar,
-    "Kullanıcı bunlardan birine devam istiyorsa önce o işin memory.md'sini oku (is-kaydi.py durum <iş>); istemiyorsa bu listeyi yok say.",
+    "Kullanıcı bunlardan birine devam istiyorsa önce o işin memory.md'sini oku (is-kaydi.py durum <iş> — parantezdeki dizin geçerli, sabit yol varsayma); istemiyorsa bu listeyi yok say.",
   ].join("\n")
 }

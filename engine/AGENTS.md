@@ -379,8 +379,10 @@ değerdi.
 
 "Okuma/inceleme" istendiğinde hedef sunucuda **hiçbir şey bırakma**: port dinleyen süreç (`kubectl proxy`, `port-forward`, `nc -l`,
 `openssl s_server`, `python -m http.server`), arka plan süreci (`&`, `nohup`, `setsid`, `screen`, `tmux`), geçici dosya, yeni kubeconfig/token.
-Komut çıktısı yetmiyorsa yöntemi değiştirme — kullanıcıya sor. Kilit bunların hepsini onay ekranına düşürür; onay ekranı "okuma" dediğin
-işte çıktıysa **dur**, kullanıcıya neden gerektiğini söyle.
+Kilit bunların hepsini onay ekranına düşürür. **Teşhis için kısa bir deneme gerekiyorsa** (port-forward, `kubectl exec`, `&` ile birkaç saniyelik
+süreç, `/tmp`'ye log): onay ekranından ÖNCE tek cümleyle yaz — ne yapacak, hangi makinede, ne kadar sürecek, ne bırakacak, sonra nasıl
+temizleyeceksin (ör. "sdl-m1'de 3 sn port-forward açıp kapatacağım, /tmp/pf.log kalır, sonra silerim"). Kullanıcı onaylarsa çalıştır,
+bitince temizle ve söyle (Alp, 2026-11-30: zararsız kısa denemeye onay verir, ama ne olduğunu bilmek ister).
 - **Yanlışlıkla iz bıraktıysan:** hemen söyle — hangi makine, hangi süreç (PID + tam komut satırı), ne açıkta kaldı (ör. "node'un
   loopback'inde cluster-admin yetkili, kimliksiz API tüneli"). "Tehlikeli değil" deme; etkisini yaz, kararı kullanıcıya bırak.
 - **Temizlik:** yalnız o süreç, **aynı makinede**, PID ile (`ssh root@<o-makine> 'kill <PID>'`) — desenle `pkill` yok; önce

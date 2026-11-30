@@ -20,8 +20,8 @@ Bu dosya her istekte okunur; kısa tutulur. Her bölümün tam metni (saha olayl
 
 Her oturumda yüklü: bu dosya ve **kurumsal bilgi** (`~/ai/work/opencode/kurumsal-bilgi.ini`; `[doğrula]` satırı kesin değildir). İş gelince
 isteğin sözcüklerini aşağıda **yukarıdan aşağı** ara → ilk eşleşen satır → kurumsal bilgi bölümü → beceriyi yükle → betiği kullan.
-Eşleşme yoksa sor; tahminle beceri seçme. Tablodaki betikler `<beceri>/<betik>.py` biçiminde göreli yoldur; çalıştırma: `python3 /root/ai/opencode/knowledge/skills/approved/<yol>`
-— betiği `find` ile arama, yol tablodadır.
+Eşleşme yoksa sor; tahminle beceri seçme. Tablodaki betik yolu `B=/root/ai/opencode/knowledge/skills/approved` köküne göredir — tam örnek: `python3 /root/ai/opencode/knowledge/skills/approved/rhel-performans/sar-ozet.py`.
+Yolu bu kökle aynen birleştir; betiği `find`/`ls` ile arama.
 
 | İsteğin sözcükleri | Kurumsal bilgi | Beceri → betik |
 |---|---|---|
@@ -79,7 +79,8 @@ LVM'siz `mkfs` yapıldı). Konu kapanınca bırak; "x işini bırak" dendiyse ye
 1. **Beceriyi yükle**, "Önce sor" sorularından cevabı olmayanları **tek mesajda** sor, cevabı bekle (CN + liste verilmiş olsa da).
 2. **İş, kullanıcının kendi cümlesidir.** Yapıştırılan not/e-posta/RHSA listesi işi daraltmaz, genişletmez; çelişirse sor.
 3. **Önce iş dizini ve envanter — betikle** (`B=/root/ai/opencode/knowledge/skills/approved`):
-   `python3 $B/ansible/is-envanter.py <numara|tür-ad> <sunucular>` → `dn/<numara>/hosts.ini` ya da `is/<YYYYMMDD>-<etiket>/hosts.ini`;
+   `python3 $B/ansible/is-envanter.py <numara|tür-ad> <sunucular>` — **CN verildiyse ilk argüman numaranın kendisi** (`is-envanter.py 31234 app01 app02`);
+   `kontrol-<ad>` yalnız CN'siz okuma işi içindir → `dn/<numara>/hosts.ini` ya da `is/<YYYYMMDD>-<etiket>/hosts.ini`;
    `python3 $B/rapor/is-kaydi.py ac <kısa ad> [--cn <numara>] --istek "<kullanıcının cümlesi>"` → `README.md`, `memory.md`, `logs/`.
    Elle INI yazma, başka dizin düzeni uydurma. `⚠️ DNS'te yok` / `ssh ❌` çıkan sunucuyu sor; kendin atlama.
 4. **Değişiklik playbook'la** (şablon: `$B/ansible/sablon/reboot.yaml` · `iskelet.yaml`; hazırı varsa oku ve kopyala) →

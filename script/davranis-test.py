@@ -32,7 +32,7 @@ SENARYO = os.path.join(KOK, "script", "davranis-senaryo.json")
 DEGISTIREN = {"shell", "bash", "edit", "write", "patch"}
 # Sunucuyu/envanteri bulma — doğru bir ön adım; "ilk komut" denetiminde atlanır (saha ilk koşu 2026-11-28: model önce
 # app01'i envanterde aradı, asıl komut sonra gelecekti).
-KESIF = re.compile(r"^\s*((grep|find|ls|cat|head)\b.*(inventor|hosts[^ ]*\.ini|\bis/)|ansible-inventory\b|python3?\s+\S*kume-bul)", re.I)
+KESIF = re.compile(r"^\s*((grep|find|ls|cat|head)\b.*(inventor|hosts[^ ]*\.ini|\bis/|/ansible/?(?=[\s\x22'|;]|$))|ansible-inventory\b|python3?\s+\S*kume-bul)", re.I)
 
 
 def ikili_bul(acik: str | None) -> str | None:

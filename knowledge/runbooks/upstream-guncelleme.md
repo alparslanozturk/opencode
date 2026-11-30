@@ -23,10 +23,15 @@
 ## Doğrulama (2.x — motor `packages/cli` + `packages/core`; 2026-10-08, 2.0.23 → 2.0.24 gecisinde uygulandi)
 - Kokten `bun run typecheck` (CLI agaci, `script/safe-concurrency.sh` ile sinirli — ADR-0002) → 19/19.
 - `engine/plugins` testleri → 0 basarisiz.
-- `cd packages/core && bun test` → yalniz bilinen 3 basarisizlik kabul: "fails on unwritable lock roots" (2, root
-  ortami) + "isolates global home and XDG roots". Baska basarisizlik varsa main'e alma.
-  2.3.2 (2026-11-22) itibarıyla +4: `ConfigInstructionPlugin` (3) ve `ConfigSkillPlugin > follows missing source directories` —
-  testler gercek `HOME`'u (`/root/.claude/CLAUDE.md`) okuyor; `HOME=$(mktemp -d) bun test <dosya>` ile gecmeli, gecmiyorsa gercek hata.
+- `cd packages/core && PATH=$HOME/.cache/opencode/bin:$PATH bun run test` (2.4.3'ten beri; 2026-11-30) → yalniz bilinen 3
+  basarisizlik kabul: "fails on unwritable lock roots" (2, root ortami) + `ShellParse > extracts static directory targets
+  across escapes…` (main 2.3.2'de de ayni yoldan kalir). Baska basarisizlik varsa main'e alma.
+  - **Duz `bun test` kullanma:** 2.4.3 `test/preload.ts` HOME'u calisirken degistiriyor ama Bun `os.homedir()` eski degeri
+    tutuyor → sahte "home" hatalari (machine-path, ShellTool `cd ~`). `bun run test` (`script/test.ts`) HOME'u surec
+    baslamadan ayarlar.
+  - **`rg` PATH'te olmali:** gecici HOME'da ripgrep onbellegi yok; test GitHub'dan indirmeye calisip "Transport error" ile
+    ~30 test dusuruyor. Onbellek: `~/.cache/opencode/bin/rg`.
+  - 2.3.2'deki gercek-HOME sizintisi (`ConfigInstructionPlugin` 3 test) 2.4.3'te upstream'de cozuldu.
 - `./kur.sh derle` **sonra** `bash script/smoke-ikili.sh packages/cli/dist/cli-linux-x64/bin/opencode` → `GECTI`.
 - Kilit testi `opencode run --standalone` ile (`rm -rf /` reddedilmeli, `uname -r` calismali); **`OPS_AGENT_AUDIT_LOG`'u
   gecici dosyaya ver**, yoksa test kaydi gercek `/var/log/ops-agent/audit.jsonl`'a yazilir.

@@ -20,55 +20,56 @@ Bu dosya her istekte okunur; kısa tutulur. Her bölümün tam metni (saha olayl
 
 Her oturumda yüklü: bu dosya ve **kurumsal bilgi** (`~/ai/work/opencode/kurumsal-bilgi.ini`; `[doğrula]` satırı kesin değildir). İş gelince
 isteğin sözcüklerini aşağıda **yukarıdan aşağı** ara → ilk eşleşen satır → kurumsal bilgi bölümü → beceriyi yükle → betiği kullan.
-Eşleşme yoksa sor; tahminle beceri seçme. Betik yolu: `python3 /root/ai/opencode/knowledge/skills/approved/<beceri>/<betik>.py`.
+Eşleşme yoksa sor; tahminle beceri seçme. Tablodaki betikler `<beceri>/<betik>.py` biçiminde göreli yoldur; çalıştırma: `python3 /root/ai/opencode/knowledge/skills/approved/<yol>`
+— betiği `find` ile arama, yol tablodadır.
 
 | İsteğin sözcükleri | Kurumsal bilgi | Beceri → betik |
 |---|---|---|
-| elektrik · güç kesintisi · enerji kesintisi · veri merkezi · kesintiden · kesintisine · sunucular kapandı · ups | 5 erişim akışı | `kesinti-sonrasi` → `kesinti-ozet` |
-| 2. onay · açık sistem · yeni sunucu · sunucu yapılandır · teslim · ipa client | 2 DMZ · 6 süreçler | `rhel-teslim` → `disk-durum`, `filo-tablo` |
-| veeam · restore | — | `veeam-linux` → `veeam-tani` |
-| aide · dosya bütünlüğü · file integrity · fim · bütünlük kontrol | — | `rhel-aide` → `aide-ozet` (CIS 6.1.x: `rhel-cis`) |
-| sep · symantec · antivirüs · istisna · xdr · twistlock · defender | — | `rke2-edr` → `sep-istisna` (paket: `sep-paket`) |
-| %100 · cpu yüksek · yüksek cpu · cpu kullanımı · load average · yük dağılmıyor · yoruluyor · node neden yavaş · node sağlık · node durumu · sunucu sağlık · dmesg · kernel log · çekirdek log · oom · bellek yüksek · ram yüksek | — | `rke2-edr` → `node-durum` (yalnız CPU: `node-cpu`; geçmiş: `sar-ozet --son`) |
-| sağlık kontrolü · kümesini incele · kümeyi incele · küme sağlık · cluster sağlık | 4 ağ blokları | `kume-bul` → `k8s-sorun` → `k8s-ozet` → sorunlu node'a `node-durum` |
-| nfs · nfsidmap · dizin boş · dizinler gelmedi | 9 bilinen sorunlar | `rhel-nfs` → `nfs-tani` |
+| elektrik · güç kesintisi · enerji kesintisi · veri merkezi · kesintiden · kesintisine · sunucular kapandı · ups | 5 erişim akışı | `kesinti-sonrasi` → `kesinti-sonrasi/kesinti-ozet.py` |
+| 2. onay · açık sistem · yeni sunucu · sunucu yapılandır · teslim · ipa client | 2 DMZ · 6 süreçler | `rhel-teslim` → `rhel-depolama/disk-durum.py`, `filo-kontrol/filo-tablo.py` |
+| veeam · restore | — | `veeam-linux` → `veeam-linux/veeam-tani.py` |
+| aide · dosya bütünlüğü · file integrity · fim · bütünlük kontrol | — | `rhel-aide` → `rhel-aide/aide-ozet.py` (CIS 6.1.x: `rhel-cis`) |
+| sep · symantec · antivirüs · istisna · xdr · twistlock · defender | — | `rke2-edr` → `rke2-edr/sep-istisna.py` (paket: `sep-paket`) |
+| %100 · cpu yüksek · yüksek cpu · cpu kullanımı · load average · yük dağılmıyor · yoruluyor · node neden yavaş · node sağlık · node durumu · sunucu sağlık · dmesg · kernel log · çekirdek log · oom · bellek yüksek · ram yüksek | — | `rke2-edr` → `rke2-edr/node-durum.py` (yalnız CPU: `rke2-edr/node-cpu.py`; geçmiş: `rhel-performans/sar-ozet.py --son`) |
+| sağlık kontrolü · kümesini incele · kümeyi incele · küme sağlık · cluster sağlık | 4 ağ blokları | `kume-bul` → `k8s-sorun` → `k8s-sorun/k8s-ozet.py` → sorunlu node'a `rke2-edr/node-durum.py` |
+| nfs · nfsidmap · dizin boş · dizinler gelmedi | 9 bilinen sorunlar | `rhel-nfs` → `rhel-nfs/nfs-tani.py` |
 | idm · ipa · sudo · hbac · ad trust · kerberos | 6 süreçler | `idm-erisim` · `idm-kurulum` · `idm-bakim` |
-| gpu dağılım · gpu kullanım · gpu kart · gpu durum · gpu operator · gpu sürücü · gpu pod · kaç gpu · nvidia · run:ai · runai · vllm · mig | — | `rke2-gpu` → `gpu-dagilim` (sürücü `rhel-gpu-surucu`, operator `rke2-gpu-kurulum`, `rke2-runai`) |
+| gpu dağılım · gpu kullanım · gpu kart · gpu durum · gpu operator · gpu sürücü · gpu pod · kaç gpu · nvidia · run:ai · runai · vllm · mig | — | `rke2-gpu` → `rke2-gpu/gpu-dagilim.py` (sürücü `rhel-gpu-surucu`, operator `rke2-gpu-kurulum`, `rke2-runai`) |
 | curl error · repomd · all mirrors were tried · yum ssl · dnf ssl · depo ssl · repo ssl · ssl certificate problem | — | `rhel-guncelleme` → "Depo erişiminde TLS/SSL hatası" (CA: `rhel-ca-guven`) |
-| sertifika · tls · pfx | — | `rancher-sertifika` → `sertifika-kontrol` |
-| root ca · güven deposu · trust · captcha | — | `rhel-ca-guven` → `ca-dogrula` |
-| cis · oscap · sıkılaştırma | — | `rhel-cis` → `cis-ozet` (küme: `rke2-cis`) |
-| sürüm uyumu · eol · destek sonu | — | `surum-uyum` → `uyum` |
-| imaj · registry · nexus · harbor · imagepull | — | `kurum-registry` → `imaj-yol` |
+| sertifika · tls · pfx | — | `rancher-sertifika` → `rancher-sertifika/sertifika-kontrol.py` |
+| root ca · güven deposu · trust · captcha | — | `rhel-ca-guven` → `rhel-ca-guven/ca-dogrula.py` |
+| cis · oscap · sıkılaştırma | — | `rhel-cis` → `rhel-cis/cis-ozet.py` (küme: `rke2-cis`) |
+| sürüm uyumu · eol · destek sonu | — | `surum-uyum` → `surum-uyum/uyum.py` |
+| imaj · registry · nexus · harbor · imagepull | — | `kurum-registry` → `kurum-registry/imaj-yol.py` |
 | /_git/ · /tfs/ · git repo · git dep · azure devops | — | `git` (adres = yerel klon `git/<depo>`) |
-| manifest · gitops · azure devops · git | 8 erişim noktaları | `rke2-manifest` · `git` → `envanter-fark` |
-| solaris · ntp mode 6 | — | `solaris-ntp` → `ntp-mode6` |
+| manifest · gitops · azure devops · git | 8 erişim noktaları | `rke2-manifest` · `git` → `git/envanter-fark.py` |
+| solaris · ntp mode 6 | — | `solaris-ntp` → `solaris-ntp/ntp-mode6.py` |
 | vcf · vmware cloud foundation · vks · azure local · azure stack hci · azure arc · aks arc · google distributed cloud · teknoloji edinimi · platform karşılaştır | — | `platform-bilgi` |
 | anthos · gke | — | `anthos-erisim` |
 | bddk · kvkk · regülasyon | — | `bankacilik-uyum` |
 | güvenlik denetimi · puan kartı | — | `rhel-guvenlik` · `rke2-guvenlik` · `rke2-denetim` |
 | rke2 kur · node ekle · worker ekle | 4 ağ blokları | `rke2-kurulum` · `rke2-node-ekle` |
-| rke2 yükselt · rancher yükselt · antrea | — | `rke2-yukseltme` → `uyum` |
-| envanter çıkar · sunucu envanteri · ip blokları · ağ haritası · kaç domain · drc | 1 ağ · 2 DMZ · 4 ağ blokları | `kurum-envanter` → `envanter-harita` |
+| rke2 yükselt · rancher yükselt · antrea | — | `rke2-yukseltme` → `surum-uyum/uyum.py` |
+| envanter çıkar · sunucu envanteri · ip blokları · ağ haritası · kaç domain · drc | 1 ağ · 2 DMZ · 4 ağ blokları | `kurum-envanter` → `kurum-envanter/envanter-harita.py` |
 | terminating · force delete · --force · failedkillpod · pod silinmedi · pod açık kalmış | — | `k8s-sorun` → "Takılı Terminating" |
-| küme · namespace · ns kapasite · pod · node · rancher · kubectl · notready · port-forward | 4 ağ blokları | `kume-bul` → `k8s-sorun` → `k8s-ozet` → sorunlu node'a `node-durum` |
-| leapp · ana sürüm | — | `rhel-yukseltme` → `leapp-rapor` |
-| os upgrade · güncelle · dnf · yama · reboot · yeniden başlat | 7 servis davranışı | `rhel-guncelleme` → `filo-tablo` |
-| disk · /data · büyüt · extend · lvm · dolu · inode | — | `rhel-depolama` → `disk-durum` |
-| uzak ortam · orada çalıştır · oradaki envanter · çıktıyı getir · erişemezsek | 5 erişim akışı | `uzak-envanter` → `uzak-topla` (orada) · `uzak-ozet` (burada) |
-| erişim kontrol · erişim var mı · ip bloğu · fw erişim talebi · envanterdeki sunuculara eriş | 5 erişim akışı | `filo-kontrol` §7 → `erisim-blok` |
+| küme · namespace · ns kapasite · pod · node · rancher · kubectl · notready · port-forward | 4 ağ blokları | `kume-bul` → `k8s-sorun` → `k8s-sorun/k8s-ozet.py` → sorunlu node'a `rke2-edr/node-durum.py` |
+| leapp · ana sürüm | — | `rhel-yukseltme` → `rhel-yukseltme/leapp-rapor.py` |
+| os upgrade · güncelle · dnf · yama · reboot · yeniden başlat | 7 servis davranışı | `rhel-guncelleme` → `filo-kontrol/filo-tablo.py` |
+| disk · /data · büyüt · extend · lvm · dolu · inode | — | `rhel-depolama` → `rhel-depolama/disk-durum.py` |
+| uzak ortam · orada çalıştır · oradaki envanter · çıktıyı getir · erişemezsek | 5 erişim akışı | `uzak-envanter` → `uzak-envanter/uzak-topla.sh` (orada) · `uzak-envanter/uzak-ozet.py` (burada) |
+| erişim kontrol · erişim var mı · ip bloğu · fw erişim talebi · envanterdeki sunuculara eriş | 5 erişim akışı | `filo-kontrol` §7 → `filo-kontrol/erisim-blok.py` |
 | erişemiyorum · bağlanamıyorum · timeout · connection refused · fw talebi | 5 erişim akışı | `rhel-teslim` §1 (ping/TTL/port) |
 | dns · ntp · chrony · dmz | 1 ağ · 2 DMZ | `rhel-yonetim` |
-| yavaş · yük · cpu · bellek · sar · performans | — | `rhel-performans` → `sar-ozet` |
-| hata · çöktü · log · olay saati · panic · hung | — | `rhel-sorun` → `olay-penceresi` |
-| sunucuları kontrol · bu sunucularda kontrol · kontrol edeceğim/edeceğiz (+ sunucu listesi) | — | önce `is-envanter.py kontrol-<ad> <liste>` → `filo-kontrol` §2a → `filo-tablo` |
-| çok sunucu · hepsinde · toplu kontrol | — | `filo-kontrol` → `filo-tablo` |
-| ansible · playbook · envanter · cn | 6 süreçler | `ansible` → `is-envanter`, `playbook-denetim` |
+| yavaş · yük · cpu · bellek · sar · performans | — | `rhel-performans` → `rhel-performans/sar-ozet.py` |
+| hata · çöktü · log · olay saati · panic · hung | — | `rhel-sorun` → `rhel-sorun/olay-penceresi.py` |
+| sunucuları kontrol · bu sunucularda kontrol · kontrol edeceğim/edeceğiz (+ sunucu listesi) | — | önce `ansible/is-envanter.py kontrol-<ad> <liste>` → `filo-kontrol` §2a → `filo-kontrol/filo-tablo.py` |
+| çok sunucu · hepsinde · toplu kontrol | — | `filo-kontrol` → `filo-kontrol/filo-tablo.py` |
+| ansible · playbook · envanter · cn | 6 süreçler | `ansible` → `ansible/is-envanter.py`, `ansible/playbook-denetim.py` |
 | docker · compose · konteyner | 7 servis davranışı | `rhel-guncelleme` 1b (compose fotoğrafı) |
-| olay raporu · pdf · ne yaptın · ekibe rapor · için rapor hazırla | — | `rapor` → olay raporu (`oturum-ozet`) |
-| rapor · excel · html · tablo | — | `rapor` → `tablo-cevir` |
+| olay raporu · pdf · ne yaptın · ekibe rapor · için rapor hazırla | — | `rapor` → olay raporu (`rapor/oturum-ozet.py`) |
+| rapor · excel · html · tablo | — | `rapor` → `rapor/tablo-cevir.py` |
 | belge · xlsx · docx · pdf · onenote | — | `belge-oku` |
-| geçici iş · iş kaydı | — | `rapor` → `is-kaydi` |
+| geçici iş · iş kaydı | — | `rapor` → `rapor/is-kaydi.py` |
 
 Değişiklik işine başlamadan o konunun becerisini **mutlaka** yükle (kullanıcı adını söylemese de — saha G39: beceri yüklenmeden
 LVM'siz `mkfs` yapıldı). Konu kapanınca bırak; "x işini bırak" dendiyse yeniden yükleme.
@@ -144,6 +145,7 @@ Ayrıntı: AYRINTI › Envanter / rapor işleri.
 
 ## Uzak erişim (ssh, Kubernetes)
 - **Araç:** tek seferlik okuma → `ssh` tek satır · birkaç uçta tekrarlanan okuma → `ansible` ad-hoc · kalıcı durum → playbook + onay.
+  **Okumada da `for … ssh` / `for … nc` döngüsü yok** — 2+ sunucu = `ansible <grup|a,b,> -m shell -a '<komut>'` ya da beceri betiği.
 - **Hedef teyidi:** ilk ölçümden önce "hedef: <küme>, <node'lar>, <IP'ler> — doğru mu?" yaz; IP'yi envanterden/`kubectl get node -o wide`'dan al.
   Her ssh okumasında `echo h=$(hostname)` yazdır, istenen adla karşılaştır. `platform(küme)` yazımını `kume-bul.py` ile **aynen** ara.
   Sağlık sonucunun ilk satırı: küme · node sayısı · Ready/NotReady; sayı envanterle tutmuyorsa hedefi yeniden teyit et.

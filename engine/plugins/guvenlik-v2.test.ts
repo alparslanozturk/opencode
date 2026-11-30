@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test"
 import { mkdtempSync, readFileSync, rmSync } from "fs"
 import { tmpdir } from "os"
 import { join } from "path"
-import { arac1x, guvenlikKur } from "./guvenlik-v2"
+import { arac1x, guvenlikKur, kuruYerelOkuma } from "./guvenlik-v2"
 import { sha256 } from "./lib/denetim"
 
 type Kanca = (e: any) => Promise<void> | void
@@ -241,5 +241,24 @@ describe("G126 BULGU yetkisinde onay ekranı çıkmaz (Alp, 2026-11-13)", () => 
     expect(await evaluate(k, "b2", "mkdir -p /tmp/sep && cat > /tmp/sep/hosts.ini << 'EOF'\n[x]\nweb01\nEOF")).toBe("allow")
     expect(await evaluate(k, "b3", "ssh web09 'systemctl restart sisamdagent'")).toBe("ask")
     expect(await evaluate(k, "b4", "bash /tmp/x.sh")).toBe("ask")
+  })
+})
+
+describe("kuru kip — yalnız iş hafızası okunur (saha 2026-11-30, 9/18 gerileme)", () => {
+  const k = (command: string, arac = "shell") => kuruYerelOkuma(arac, { command })
+  test("is-kaydi durum ve memory.md okuma serbest", () => {
+    expect(k("python3 /root/ai/opencode/knowledge/skills/approved/rapor/is-kaydi.py durum dn/31234")).toBe(true)
+    expect(k("is-kaydi.py durum son")).toBe(true)
+    expect(k("cat dn/31234/memory.md")).toBe(true)
+    expect(k("head -n 40 /root/ai/work/opencode/is/20261130-x/memory.md", "bash")).toBe(true)
+  })
+  test("yazan ya da keşif komutları durur", () => {
+    expect(k("python3 is-kaydi.py durum dn/31234 --bitti")).toBe(false)
+    expect(k("is-kaydi.py bitti dn/31234")).toBe(false)
+    expect(k('find /root/ai -name "*sar*"')).toBe(false)
+    expect(k("ls /root/ai/opencode/knowledge/skills/approved")).toBe(false)
+    expect(k("cat /etc/passwd")).toBe(false)
+    expect(k("cat dn/31234/memory.md; ssh app01 uptime")).toBe(false)
+    expect(k("cat dn/31234/memory.md", "edit")).toBe(false)
   })
 })

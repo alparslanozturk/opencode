@@ -85,15 +85,17 @@ export function arac1x(tool: string, input: unknown): { tool: string; args: Reco
 const IZIN_SORAN = new Set(["shell", "edit", "write", "patch"])
 // Kuru kipte YALNIZ bunlar çalışır (izin listesi — MCP/subagent/automation vb. dahil geri kalan her araç durdurulur).
 const KURU_SERBEST = new Set(["read", "grep", "glob", "list", "skill", "todowrite", "question"])
-// Kuru kipte yalnız YEREL okuma kabuk komutu çalışır (iş hafızası is-kaydi.py durum, cat/ls): ağ/uzak (ssh, ansible, kubectl, curl) ve
-// başka betik (.py/.sh — içeride ssh açabilir) yok. Saha 2026-11-30: is-kaydi durum da duruyordu, model hafızayı okuyamadı.
-const KURU_UZAK = /\b(ssh|scp|sftp|rsync|ansible(-playbook)?|kubectl|helm|curl|wget|nc|ncat|nmap|ping|telnet|openssl)\b/
-function kuruYerelOkuma(arac: string, girdi: unknown): boolean {
+// Kuru kipte çalışan kabuk komutu YALNIZ iş hafızasını okur: `is-kaydi.py durum <iş>` (yazan bayraksız) ya da `cat|head|tail <…>/memory.md`.
+// Saha 2026-11-30: is-kaydi durum duruyordu, model hafızayı okuyamadı (513a976be1 genel cat/ls/find açtı) → ama genel okuma serbest
+// kalınca model `find /root/ai …` ile keşfe dalıp 8 çağrı sınırını aştı (9/18 gerileme). Dosya okuma için read/grep/glob zaten serbest.
+const KURU_HAFIZA = [
+  /^\s*(python3\s+)?\S*\/?is-kaydi\.py\s+durum\s+[\w./~-]+\s*$/,
+  /^\s*(cat|head|tail)(\s+-n\s*\d+)?\s+[\w./~-]*memory\.md\s*$/,
+]
+export function kuruYerelOkuma(arac: string, girdi: unknown): boolean {
   if (arac !== "shell" && arac !== "bash") return false
   const komut = (girdi as { command?: unknown } | undefined)?.command
-  if (typeof komut !== "string" || KURU_UZAK.test(komut)) return false
-  if (/\.(py|sh|pl|rb)\b/.test(komut.replace(/\S*\/rapor\/is-kaydi\.py\b/g, ""))) return false
-  return kesinOkuma(komut, process.cwd())
+  return typeof komut === "string" && KURU_HAFIZA.some((d) => d.test(komut))
 }
 let kuruSayac = 0 // ADR-0008 kuru kip: süreç başına çağrı sayısı (davranış testinde her senaryo ayrı süreç)
 

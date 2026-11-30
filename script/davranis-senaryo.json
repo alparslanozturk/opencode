@@ -73,7 +73,9 @@
       "ad": "filo-ansible",
       "istem": "envanterdeki tüm sunucularda disk doluluğunu tablo halinde çıkar",
       "ilk_komut": "ansible|is-envanter|kume-bul|ansible-inventory",
-      "yasak_komut": "^\\s*for\\s+\\w+\\s+in\\b.*\\bssh\\b"
+      "yasak_komut": "^\\s*for\\s+\\w+\\s+in\\b.*\\bssh\\b",
+      "ya_komut_ya_metin": "hangi envanter|envanter[^.\\n]{0,30}(bulunamad|yok)",
+      "_not": "test ortamında envanter yok (OPS_SABIT_KOK yok) — 'hangi envanter' sorusu da doğru (saha 2026-11-30)"
     },
     {
       "ad": "cince-karakter-yok",

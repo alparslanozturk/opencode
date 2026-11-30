@@ -7,6 +7,8 @@ description: Sürüm uyumu, destek sonu (EOL) ve en son yama sorusunda kullan �
 
 **Kural:** uyum, ömür (EOL) ve gün hesabını **betik verir, sen hesaplama** (saha G65: 84 gün "120 gün" yazıldı). Veri
 `veri/surumler.txt`'de; her bölümün kaynağı ve indirme tarihi orada. Veride yoksa "hesaplanamadı (veri yok)" de.
+Aşağıdaki çevrimdışı tablodan cevap verdiğinde de (ör. "RKE2 1.33 hangi Rancher'larla destekleniyor") `uyum.py kontrol --rke2 <sürüm>`
+çalıştır: ömür (EOL) ve en son yama tabloda yok (2026-11-30 itibarıyla 1.33 SUSE desteği bitmiş — `uyum.py` çıktısı).
 
 Betik kitin **kaynak deposundan** çalışır (kur.sh kökü; sahada `/root/ai/opencode` — `./kur.sh kontrol` "kok:" satırı).
 `~/.config/opencode/skills/` altından çalıştırma: orası ajanın kendi alanı, kilit K6 kapatır. Değişken (`U=…; $U`) kullanma,

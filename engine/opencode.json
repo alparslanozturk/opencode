@@ -46,6 +46,9 @@
     }
   },
   "permission": {
+    "opencode_worktree_create": "deny",
+    "opencode_worktree_list": "deny",
+    "opencode_session_move": "deny",
     "skill": {
       "*": "allow",
       "report": "deny"

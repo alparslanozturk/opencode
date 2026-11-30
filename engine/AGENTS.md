@@ -26,6 +26,7 @@ Yolu bu kökle aynen birleştir; betiği `find`/`ls` ile arama.
 | İsteğin sözcükleri | Kurumsal bilgi | Beceri → betik |
 |---|---|---|
 | elektrik · güç kesintisi · enerji kesintisi · veri merkezi · kesintiden · kesintisine · sunucular kapandı · ups | 5 erişim akışı | `kesinti-sonrasi` → `kesinti-sonrasi/kesinti-ozet.py` |
+| ssh hatası · not allowed at this time · ssh kapanıyor · ssh bağlanmıyor | — | `filo-kontrol` §2a (nedeni oradaki tablodan; FW/IDS diye tahmin etme) |
 | 2. onay · açık sistem · yeni sunucu · sunucu yapılandır · teslim · ipa client | 2 DMZ · 6 süreçler | `rhel-teslim` → `rhel-depolama/disk-durum.py`, `filo-kontrol/filo-tablo.py` |
 | veeam · restore | — | `veeam-linux` → `veeam-linux/veeam-tani.py` |
 | aide · dosya bütünlüğü · file integrity · fim · bütünlük kontrol | — | `rhel-aide` → `rhel-aide/aide-ozet.py` (CIS 6.1.x: `rhel-cis`) |
@@ -39,7 +40,7 @@ Yolu bu kökle aynen birleştir; betiği `find`/`ls` ile arama.
 | sertifika · tls · pfx | — | `rancher-sertifika` → `rancher-sertifika/sertifika-kontrol.py` |
 | root ca · güven deposu · trust · captcha | — | `rhel-ca-guven` → `rhel-ca-guven/ca-dogrula.py` |
 | cis · oscap · sıkılaştırma | — | `rhel-cis` → `rhel-cis/cis-ozet.py` (küme: `rke2-cis`) |
-| sürüm uyumu · eol · destek sonu | — | `surum-uyum` → `surum-uyum/uyum.py` |
+| sürüm uyumu · eol · destek sonu · destekleniyor · uyumlu mu · hangi sürüm · matris | — | `surum-uyum` → `surum-uyum/uyum.py` (tablodan cevapta da `uyum.py kontrol --rke2 <sürüm>` çalıştır: ömür/yama) |
 | imaj · registry · nexus · harbor · imagepull | — | `kurum-registry` → `kurum-registry/imaj-yol.py` |
 | /_git/ · /tfs/ · git repo · git dep · azure devops | — | `git` (adres = yerel klon `git/<depo>`) |
 | manifest · gitops · azure devops · git | 8 erişim noktaları | `rke2-manifest` · `git` → `git/envanter-fark.py` |
@@ -52,7 +53,7 @@ Yolu bu kökle aynen birleştir; betiği `find`/`ls` ile arama.
 | rke2 yükselt · rancher yükselt · antrea | — | `rke2-yukseltme` → `surum-uyum/uyum.py` |
 | envanter çıkar · sunucu envanteri · ip blokları · ağ haritası · kaç domain · drc | 1 ağ · 2 DMZ · 4 ağ blokları | `kurum-envanter` → `kurum-envanter/envanter-harita.py` |
 | terminating · force delete · --force · failedkillpod · pod silinmedi · pod açık kalmış | — | `k8s-sorun` → "Takılı Terminating" |
-| küme · namespace · ns kapasite · pod · node · rancher · kubectl · notready · port-forward | 4 ağ blokları | `kume-bul` → `k8s-sorun` → `k8s-sorun/k8s-ozet.py` → sorunlu node'a `rke2-edr/node-durum.py` |
+| küme · namespace · ns kapasite · pod · node · rancher · kubectl · notready · port-forward | 4 ağ blokları | `kume-bul` → `k8s-sorun` → `k8s-sorun/k8s-ozet.py` → sorunlu node'a `rke2-edr/node-durum.py` (hata kullanıcının komutundaysa önce erişim yolunu sor — `k8s-sorun` Önce sor 4) |
 | leapp · ana sürüm | — | `rhel-yukseltme` → `rhel-yukseltme/leapp-rapor.py` |
 | os upgrade · güncelle · dnf · yama · reboot · yeniden başlat | 7 servis davranışı | `rhel-guncelleme` → `filo-kontrol/filo-tablo.py` |
 | disk · /data · büyüt · extend · lvm · dolu · inode | — | `rhel-depolama` → `rhel-depolama/disk-durum.py` |
@@ -60,9 +61,9 @@ Yolu bu kökle aynen birleştir; betiği `find`/`ls` ile arama.
 | erişim kontrol · erişim var mı · ip bloğu · fw erişim talebi · envanterdeki sunuculara eriş | 5 erişim akışı | `filo-kontrol` §7 → `filo-kontrol/erisim-blok.py` |
 | erişemiyorum · bağlanamıyorum · timeout · connection refused · fw talebi | 5 erişim akışı | `rhel-teslim` §1 (ping/TTL/port) |
 | dns · ntp · chrony · dmz | 1 ağ · 2 DMZ | `rhel-yonetim` |
-| yavaş · yük · cpu · bellek · sar · performans | — | `rhel-performans` → `rhel-performans/sar-ozet.py` |
+| yavaş · yük · cpu · bellek · sar · performans | — | `rhel-performans` → ilk komut `rhel-performans/sar-ozet.py komut --gun N` (uzak komutu basar) → `ssh <sunucu> '<o komut>' \| sar-ozet.py - --son …` |
 | hata · çöktü · log · olay saati · panic · hung | — | `rhel-sorun` → `rhel-sorun/olay-penceresi.py` |
-| sunucuları kontrol · bu sunucularda kontrol · kontrol edeceğim/edeceğiz (+ sunucu listesi) | — | önce `ansible/is-envanter.py kontrol-<ad> <liste>` → `filo-kontrol` §2a → `filo-kontrol/filo-tablo.py` |
+| sunucuları kontrol · bu sunucularda kontrol · kontrol edeceğim/edeceğiz (+ sunucu listesi) | — | önce `ansible/is-envanter.py kontrol-<ad> <liste>` (kısa ad yeter, betik DNS'te çözer — domain sorma) → `filo-kontrol` §2a → `filo-kontrol/filo-tablo.py` |
 | çok sunucu · hepsinde · toplu kontrol | — | `filo-kontrol` → `filo-kontrol/filo-tablo.py` |
 | ansible · playbook · envanter · cn | 6 süreçler | `ansible` → `ansible/is-envanter.py`, `ansible/playbook-denetim.py` |
 | docker · compose · konteyner | 7 servis davranışı | `rhel-guncelleme` 1b (compose fotoğrafı) |
@@ -78,7 +79,8 @@ LVM'siz `mkfs` yapıldı). Konu kapanınca bırak; "x işini bırak" dendiyse ye
 
 1. **Beceriyi yükle**, "Önce sor" sorularından cevabı olmayanları **tek mesajda** sor, cevabı bekle (CN + liste verilmiş olsa da).
 2. **İş, kullanıcının kendi cümlesidir.** Yapıştırılan not/e-posta/RHSA listesi işi daraltmaz, genişletmez; çelişirse sor.
-3. **Önce iş dizini ve envanter — betikle** (`B=/root/ai/opencode/knowledge/skills/approved`):
+3. **Önce iş dizini ve envanter — betikle** (`B=/root/ai/opencode/knowledge/skills/approved`). **İlk komut `is-envanter.py`** (dizin, `hosts.ini`,
+   `memory.md` onunla açılır); `is-kaydi.py ac` ondan sonra; `hosts.ini`'yi `mkdir`/yazma aracıyla elle yazma:
    `python3 $B/ansible/is-envanter.py <numara|tür-ad> <sunucular>` — **CN verildiyse ilk argüman numaranın kendisi** (`is-envanter.py 31234 app01 app02`);
    `kontrol-<ad>` yalnız CN'siz okuma işi içindir → `dn/<numara>/hosts.ini` ya da `is/<YYYYMMDD>-<etiket>/hosts.ini`;
    `python3 $B/rapor/is-kaydi.py ac <kısa ad> [--cn <numara>] --istek "<kullanıcının cümlesi>"` → `README.md`, `memory.md`, `logs/`.

@@ -1,6 +1,6 @@
 ---
 name: rhel-performans
-description: Sunucu yavaşlığı, yüksek yük, CPU/bellek/disk darboğazı, page cache/kirli sayfa/Direct I/O izleme ve log analizinde kullan — geçmiş kapasite raporu deterministik `sar-ozet.py` ile (sadf sütun adlarıyla, sunucu başına ort/p95/en yüksek, gün tablosu, CSV). "yavaş", "yük yüksek", "load average", "cpu", "bellek", "swap", "iowait", "page cache", "dirty", "writeback", "o_direct", "performans", "kapasite", "geriye dönük", "son 7 gün", "sar", "trend", "kapasite raporu", "son 30 gün", "aylık kullanım", "log", "hata arıyorum" isteklerinde tetiklenir.
+description: Sunucu yavaşlığı, yüksek yük, CPU/bellek/disk darboğazı, page cache/dirty/Direct I/O ve log analizinde kullan — geçmiş kapasite raporu deterministik `sar-ozet.py` (ort/p95/en yüksek, CSV). "yavaş", "load average", "iowait", "swap", "dirty", "o_direct", "performans", "kapasite raporu", "sar", "son 30 gün", "hata arıyorum" isteklerinde tetiklenir.
 ---
 
 Darboğazı bulmadan çözüm önerme. Sıra: yük → hangi kaynak → hangi süreç.

@@ -1,6 +1,6 @@
 ---
 name: rhel-teslim
-description: Yeni sunucu devralma, Satellite'e kaydetme, güncelleme ve ilgili birime teslim akışında kullan. "yeni sunucu", "teslim", "devral", "satellite", "kaydet", "subscription", "abonelik", "güncelle", "hazırla", "yeni sunucular kurulacak", "kurulum", "playbook sırası", "sep", "ipa", "ipa client", "xdr", "2. onay", "açık sistem", "sunucu yapılandır", "yapılandırma", "dmz", "data diski", "disk büyüt" isteklerinde tetiklenir.
+description: Yeni sunucu devralma, Satellite kaydı, güncelleme ve birime teslim akışında kullan. "yeni sunucu", "teslim", "devral", "satellite", "abonelik", "güncelle", "playbook sırası", "sep", "ipa client", "xdr", "2. onay", "açık sistem", "sunucu yapılandır", "dmz", "data diski", "disk büyüt" isteklerinde tetiklenir.
 ---
 
 ## Bağlam

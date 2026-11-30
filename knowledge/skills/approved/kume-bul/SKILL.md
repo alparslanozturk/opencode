@@ -1,6 +1,6 @@
 ---
 name: kume-bul
-description: Envanter ve küme kimliği — bir sunucu adı/kısa ad/IP'nin hangi RKE2/Kubernetes kümesine ve hangi Rancher platformuna ait olduğunu, bir Rancher'ın hangi kümeleri yönettiğini, kümenin node'larını, ingress adlarını ve Rancher sertifikasının CN/SAN'ını bulurken kullan. Deterministik `kume-bul.py`: envanter eşleme (ad ↔ IP ↔ grup, dosya:satır) + master'dan gelen kubectl JSON'unu çözme (`k8s`, sertifika dahil) + Rancher haritasını envantere kaydetme (`--kaydet`). "hangi kümede", "hangi cluster", "hangi kümeye ait", "kümesi ne", "hangi platform", "hangi rancher", "rancher hangi kümeleri yönetiyor", "kümeler neler", "kümeleri listele", "downstream", "envanterden bak", "envanterde ara", "sertifikadan bak", "sertifikayı oku", "CN", "ingress", "kimlik", "master mı worker mı", "küme bul" isteklerinde tetiklenir. Sertifika değiştirme işi için `rancher-sertifika`.
+description: Sunucu adı/IP'nin hangi RKE2 kümesine ve Rancher'a ait olduğunu, Rancher'ın kümelerini, node'ları ve sertifika CN/SAN'ını bulurken kullan — deterministik `kume-bul.py` (envanter + kubectl JSON, `--kaydet`). "hangi kümede", "hangi rancher", "kümeleri listele", "envanterde ara", "sertifikadan bak", "master mı worker mı", "küme bul" isteklerinde tetiklenir. Sertifika değiştirme `rancher-sertifika`.
 ---
 
 # Envanter ve küme kimliği — `kume-bul.py`

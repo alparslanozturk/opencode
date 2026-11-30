@@ -1,6 +1,6 @@
 ---
 name: rke2-denetim
-description: Rancher'ın yönettiği RKE2 kümesini (test, nonprod, prod) uçtan uca denetlerken kullan — sürüm envanteri ve matris, control plane (etcd, apiserver), node NotReady/Unavailable/donma/kısa takılma, Antrea/OVS, conntrack, sistem pod'ları, node işletim sistemi. "kümeyi incele", "küme denetimi", "kümede neler oluyor", "node unavailable", "notready", "node düşüyor", "donma", "takılma", "rke2 incele", "rancher kümesi", "antrea", "ovs", "antrea-ovs restart", "liveness", "ovs soketi", "tmpmounts", "nfs mi", "etcd", "control plane", "kube-system" isteklerinde tetiklenir. GPU kümesi için ayrıca `rke2-gpu`, EDR/AV ajanları (SEP, XDR, Twistlock) için `rke2-edr`, güvenlik için `rke2-guvenlik`, yükseltme için `rke2-yukseltme`. Yalnız okur; değişiklik önerir, uygulamaz.
+description: Rancher'ın yönettiği RKE2 kümesini uçtan uca denetlerken kullan — sürüm envanteri, etcd/apiserver, node NotReady/donma, Antrea/OVS, conntrack, sistem pod'ları. "kümeyi incele", "küme denetimi", "node unavailable", "notready", "donma", "antrea", "ovs", "etcd", "kube-system" isteklerinde tetiklenir. GPU `rke2-gpu`, EDR `rke2-edr`, güvenlik `rke2-guvenlik`, yükseltme `rke2-yukseltme`. Yalnız okur.
 ---
 
 # RKE2 küme denetimi (her küme)

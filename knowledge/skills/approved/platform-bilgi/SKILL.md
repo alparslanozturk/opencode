@@ -1,6 +1,6 @@
 ---
 name: platform-bilgi
-description: Kurumun kullandığı ya da değerlendirdiği altyapı platformları hakkında teknoloji bilgisi ve edinim (satın alma/geçiş) sorularında kullan — VMware Cloud Foundation (VCF 9.x, vSphere, VKS), Google Distributed Cloud (eski adı Anthos / GKE on-prem), Azure Local (eski adı Azure Stack HCI) + Azure Arc + AKS Arc; RHEL'in bu platformlardaki yeri, harici SAN, bağlantısız çalışma, sorulacak edinim soruları. "vcf", "vmware cloud foundation", "vsphere", "vks", "tanzu", "azure local", "azure stack hci", "azure arc", "aks arc", "on-prem azure", "google distributed cloud", "gdc", "anthos sürüm", "teknoloji edinimi", "platform karşılaştır", "hangi platform" isteklerinde tetiklenir. Anthos kümesine erişim/teşhis `anthos-erisim`; RKE2 sürüm uyumu `surum-uyum`.
+description: Altyapı platformu bilgisi ve edinim (satın alma/geçiş) sorularında kullan — VMware Cloud Foundation (VCF, vSphere, VKS), Google Distributed Cloud (Anthos), Azure Local + Arc + AKS Arc; RHEL'in yeri, SAN, bağlantısız çalışma. "vcf", "vsphere", "tanzu", "azure local", "azure arc", "gdc", "teknoloji edinimi", "hangi platform" isteklerinde tetiklenir. Anthos erişimi `anthos-erisim`.
 ---
 
 # Platform bilgisi — VCF · Google Distributed Cloud (Anthos) · Azure Local

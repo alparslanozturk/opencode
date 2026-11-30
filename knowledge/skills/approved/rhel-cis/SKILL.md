@@ -1,6 +1,6 @@
 ---
 name: rhel-cis
-description: RHEL 9/10 sunucularda CIS Level 1 / Level 2 uyumunu OpenSCAP (SCAP Security Guide) ile ölçerken, maddeleri tek tek denetlerken, kurum istisnalarını (SELinux, firewalld, root ssh) ayırırken ve uygulanacak maddeleri Ansible'a çevirirken kullan — deterministik `cis-ozet.py` (oscap çıktısı → CIS madde no + L1/L2, kurum kararı ayrı). "cis", "cis level 1", "cis level 2", "l1", "l2", "benchmark", "openscap", "oscap", "scap", "sıkılaştırma", "hardening", "tailoring", "autotailor", "uyum taraması", "madde madde kontrol" isteklerinde tetiklenir. Genel güvenlik sağlığı (yama, reboot, ssh) `rhel-guvenlik`; Kubernetes CIS `rke2-cis`; bankacılık regülasyonu eşlemesi `bankacilik-uyum`. Tarama yalnız okur; düzeltme yetki ister.
+description: RHEL 9/10'da CIS L1/L2 uyumunu OpenSCAP ile ölçerken, kurum istisnalarını ayırırken, maddeleri Ansible'a çevirirken kullan — deterministik `cis-ozet.py`. "cis", "openscap", "oscap", "sıkılaştırma", "hardening", "tailoring", "uyum taraması" isteklerinde tetiklenir. Genel güvenlik `rhel-guvenlik`; Kubernetes CIS `rke2-cis`; regülasyon `bankacilik-uyum`. Tarama yalnız okur; düzeltme yetki ister.
 ---
 
 # RHEL CIS Level 1 / Level 2 — ölç, ayır, uygula

@@ -1,6 +1,6 @@
 ---
 name: rke2-runai
-description: RKE2 üzerindeki NVIDIA Run:ai (self-hosted) kümesini denetlerken, kurulum/yükseltme ön koşullarını hazırlarken ve "Disconnected / Service issues" durumunu incelerken kullan — Run:ai ↔ Kubernetes ↔ GPU Operator matrisi (uyum.py --runai), runai / runai-backend / runai-reservation namespace'leri, runaiconfig durumu, node rolleri (runai-system / runai-gpu-worker), kesirli GPU (gpu-fraction, gpu-memory, reservation pod'u), FQDN + wildcard DNS + 3 TLS secret, Prometheus, Knative, PSA privileged, kapalı ağ paketi, yedek (helm values + runaiconfig). "runai", "run:ai", "runai sürümü", "runai matris", "runai disconnected", "gpu fraction", "kesirli gpu", "runai-reservation", "runai kurulum", "runai yükseltme" isteklerinde tetiklenir. GPU dağılım tablosu `rke2-gpu` (gpu-dagilim.py); GPU Operator `rke2-gpu-kurulum`. Yalnız okur; düzeltmeyi önerir.
+description: RKE2 üzerindeki NVIDIA Run:ai kümesini denetlerken, kurulum/yükseltme ön koşullarını hazırlarken kullan — matris (`uyum.py --runai`), runaiconfig, node rolleri, kesirli GPU. "runai", "run:ai", "runai disconnected", "gpu fraction", "kesirli gpu", "runai kurulum", "runai yükseltme" isteklerinde tetiklenir. GPU dağılımı `rke2-gpu`; Operator `rke2-gpu-kurulum`. Yalnız okur.
 ---
 
 # NVIDIA Run:ai (self-hosted) — RKE2

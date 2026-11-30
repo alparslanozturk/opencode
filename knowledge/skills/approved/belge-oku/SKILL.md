@@ -1,6 +1,6 @@
 ---
 name: belge-oku
-description: Kurum belgesini (Excel .xlsx, Word .docx, PowerPoint .pptx, PDF, OneNote dışa aktarımı .mht/.pdf/.docx, HTML) okurken kullan — deterministik `belge-oku.py` belgeyi yer bilgili düz metne çevirir (sayfa!hücre, paragraf, slayt, PDF sayfa.satır); büyük belgede daraltma, kaynak gösterme, belge ↔ canlı sistem ayrımı. "excel'e bak", "xlsx", "onenote", "word belgesi", "docx", "pdf'i oku", "belgede ne yazıyor", "dokümanı incele", "şu dosyada" isteklerinde tetiklenir. Rapor/Excel ÜRETMEK için `rapor`.
+description: Kurum belgesini (xlsx, docx, pptx, PDF, OneNote .mht, HTML) okurken kullan — deterministik `belge-oku.py` belgeyi yer bilgili düz metne çevirir; daraltma, kaynak gösterme, belge ↔ canlı sistem ayrımı. "excel'e bak", "xlsx", "onenote", "docx", "pdf'i oku", "belgede ne yazıyor", "şu dosyada" isteklerinde tetiklenir. Rapor/Excel ÜRETMEK için `rapor`.
 ---
 
 # Kurum belgesini okuma — `belge-oku.py`

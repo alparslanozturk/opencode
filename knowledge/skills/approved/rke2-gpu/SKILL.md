@@ -1,6 +1,6 @@
 ---
 name: rke2-gpu
-description: GPU kümesini (gpu-dtx, gpu-prod — H200/B300) denetlerken kullan — GPU dağılımı deterministik `gpu-dagilim.py` ile (pod başına GPU/Run:ai kesir/vLLM parametreleri/shm/NCCL); NVIDIA GPU Operator, sürücü/CUDA, vLLM pod limitleri ve shm, Run:ai, hostPath /models (RAID10/NVMe), GPU node işletim sistemi, ölçüm. "gpu", "gpu kümesi", "h200", "b300", "nvidia", "gpu operator", "vllm", "runai", "/models", "dcgm", "nvlink", "limitler doğru mu", "gpu-dtx", "gpu-prod" isteklerinde tetiklenir. Temel katmanlar (sürüm, control plane, node, Antrea) için önce `rke2-denetim`. Sürücü kurulumu `rhel-gpu-surucu`, GPU Operator/containerd kurulumu `rke2-gpu-kurulum`, Run:ai sağlık/matris `rke2-runai`. Yalnız okur; değişiklik önerir, uygulamaz.
+description: GPU kümesini (gpu-dtx, gpu-prod — H200/B300) denetlerken kullan — dağılım `gpu-dagilim.py` (pod başına GPU/Run:ai kesir/vLLM/shm/NCCL). "gpu", "h200", "b300", "nvidia", "gpu operator", "vllm", "nvlink", "limitler doğru mu", "gpu-dtx", "gpu-prod" isteklerinde tetiklenir. Temel katman `rke2-denetim`; sürücü `rhel-gpu-surucu`; Operator kurulumu `rke2-gpu-kurulum`; Run:ai `rke2-runai`. Yalnız okur.
 ---
 
 # GPU kümesi denetimi

@@ -1,6 +1,6 @@
 ---
 name: rhel-nfs
-description: RHEL NFS istemcisi — açılışta NFS dizini boş/eksik görünüyor, yeniden bağlayınca (mount) dizinler geliyor, uygulama/konteyner NFS'e yazamıyor ya da yerel diske yazmış olabilir, NFS yavaş. Deterministik `nfs-tani.py` (salt-okunur: fstab/etkin seçenekler, bu açılıştaki bağlama zamanı ve hataları, docker/podman konteynerinin NFS'ten önce başlayıp başlamadığı, motor servis sırası, readahead) + kaynaklı karar. "nfs", "mount", "dizin gelmiyor", "dizin boş", "açılışta", "reboot sonrası", "yeniden mount", "remount", "nfsidmap", "idmapd", "readahead", "nfsiostat", "mountstats", "nfs performans", "nfs yavaş", "nfsv3", "nfsv4", "nfs v3", "nfs v4", "vers=3", "vers=4", "nconnect", "retrans", "soft mount", "rsize", "wsize", "nofail", "_netdev", "medya kayıtları", "/ab" isteklerinde tetiklenir.
+description: RHEL NFS istemcisi — açılışta dizin boş, remount ile geliyor, konteyner NFS'e yazamıyor/yerel diske yazmış, NFS yavaş. Deterministik `nfs-tani.py` (salt-okunur; fstab, bağlama zamanı, konteyner/servis sırası, readahead). "nfs", "mount", "dizin gelmiyor", "reboot sonrası", "remount", "nfsidmap", "nfsiostat", "nfs yavaş", "vers=3", "nconnect", "_netdev", "/ab" isteklerinde tetiklenir.
 ---
 
 # NFS istemcisi — açılış sırası, konteyner, performans

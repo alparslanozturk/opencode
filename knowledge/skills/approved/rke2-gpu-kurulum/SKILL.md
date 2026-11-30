@@ -1,6 +1,6 @@
 ---
 name: rke2-gpu-kurulum
-description: RKE2 kümesine NVIDIA GPU Operator kurarken/yükseltirken ve containerd ayarını (config.toml / config-v3.toml.tmpl, nvidia runtime, CDI, NRI) yaparken kullan — HelmChart manifesti sürüme göre (v25.3 / v25.10 / v26.3), CONTAINERD_SOCKET, sürücü host'ta mı operator'de mi (driver.enabled, toolkit.enabled), kapalı ağ (özel registry, repoConfig), containerd yeniden yüklemesinin RKE2'yi yeniden başlatması, doğrulama pod'u. "gpu operator kur", "gpu operator yükselt", "helmchart gpu", "config.toml", "config-v3.toml.tmpl", "containerd nvidia", "nvidia runtime", "runtimeclass", "cdi", "nri", "device plugin", "air-gap gpu", "FailedCreatePodSandBox", "nvidia-container-runtime no such file", "GPU node'unda pod açılmıyor", "antrea install-cni Init" isteklerinde tetiklenir (§6). Host sürücüsü `rhel-gpu-surucu`; mevcut kümeyi denetleme `rke2-gpu`; Run:ai `rke2-runai`. Kurulum değişikliktir (yetki).
+description: RKE2'ye NVIDIA GPU Operator kurarken/yükseltirken ve containerd ayarını (config-v3.toml.tmpl, nvidia runtime, CDI, NRI) yaparken kullan — driver.enabled, kapalı ağ. "gpu operator kur", "containerd nvidia", "runtimeclass", "cdi", "nri", "FailedCreatePodSandBox", "GPU node'unda pod açılmıyor" isteklerinde tetiklenir. Host sürücüsü `rhel-gpu-surucu`; denetim `rke2-gpu`; Run:ai `rke2-runai`.
 ---
 
 # GPU Operator + containerd — RKE2

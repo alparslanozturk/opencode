@@ -1,6 +1,6 @@
 ---
 name: kurum-registry
-description: Kümeye uygulama/helm kurarken imaj NEREDEN çekilecek — kurum registry'leri (amiral gemisi Nexus `registry.{kurum}`, eski platform Harbor `cr` / `cr-test`), düğümün RKE2 `registries.yaml` aynaları, imaj yolunu Harbor'a çevirme, kurulum sonrası çekme hatası kontrolü. Deterministik `imaj-yol.py` (imajlar · yol · cekme). "imaj çekemiyor", "ImagePullBackOff", "ErrImagePull", "registry", "nexus", "harbor", "proxy cache", "imaj yolu", "image path", "registries.yaml", "mirror", "ayna", "helm kur", "chart kur", "imaj nereden geliyor" isteklerinde tetiklenir. Manifest uygulama akışı `rke2-manifest`, küme bulma `kume-bul`; registry'yi podman ile kullanma parked `nexus-registry`.
+description: Kümeye uygulama/helm kurarken imaj NEREDEN çekilecek — kurum registry'leri (Nexus, Harbor `cr`/`cr-test`), RKE2 `registries.yaml` aynaları, imaj yolu çevirme, çekme hatası. Deterministik `imaj-yol.py`. "ImagePullBackOff", "ErrImagePull", "registry", "nexus", "harbor", "registries.yaml", "helm kur", "imaj nereden geliyor" isteklerinde tetiklenir. Manifest `rke2-manifest`, küme bulma `kume-bul`.
 ---
 
 # Kurum registry'leri — imaj nereden çekilir, çekildi mi?

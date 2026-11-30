@@ -1,6 +1,6 @@
 ---
 name: idm-erisim
-description: IdM'e katılmış RHEL sunucularda kimin ssh ile girebildiğini ve sudo yetkisini denetlerken, AD grubunu IdM'e eşlerken (external grup → POSIX grup), HBAC ve sudo kuralı tasarlarken ve "kullanıcı giremiyor / sudo çalışmıyor" sorununu okurken kullan — ipa hbactest, sssctl user-checks, sudo -l -U, allow_all kuralı, birincil grup kısıtı, AD grup kapsamı (global/universal), CIS root-ssh istisnasının telafi kanıtı. "hbac", "sudo kuralı", "sudo rule", "ad grubu", "grup eşleme", "external group", "kim girebilir", "ssh erişimi", "giriş yapamıyor", "sssd", "sssctl", "allow_all", "idm erişim" isteklerinde tetiklenir. IdM/trust kurulumu `idm-kurulum`. Denetim yalnız okur; kural değişikliği yetki ister.
+description: IdM'e katılmış RHEL sunucularda ssh girişi ve sudo yetkisini denetlerken, AD grubunu IdM'e eşlerken (external → POSIX), HBAC/sudo kuralı tasarlarken kullan — ipa hbactest, sssctl, sudo -l -U. "hbac", "sudo kuralı", "ad grubu", "grup eşleme", "kim girebilir", "giriş yapamıyor", "sssd", "idm erişim" isteklerinde tetiklenir. Kurulum/trust `idm-kurulum`. Yalnız okur; kural değişikliği yetki ister.
 ---
 
 # IdM erişim denetimi — HBAC, sudo, AD grup eşleme

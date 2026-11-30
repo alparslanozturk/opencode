@@ -1,6 +1,6 @@
 ---
 name: filo-kontrol
-description: Aynı kontrolü birden çok sunucuda çalıştırıp sorunluları ayıklarken kullan — ansible ad-hoc + `--tree` + deterministik `filo-tablo.py` (sunucu başına durum, sapmalar, çıktı grupları, anahtar=değer tablosu; çıktısı gelmeyen sunucular). "tüm sunucularda", "filoda", "hepsinde kontrol et", "kaç sunucuda", "toplu", "hangi sunucularda", "tablo", "karşılaştır", "hepsinde aynı mı", "erişim var mı", "fw talebi", "ip bloğu", "hangi sunuculara erişemiyoruz" isteklerinde tetiklenir. Envanter ve playbook ayrıntıları için `ansible`.
+description: Aynı kontrolü birden çok sunucuda çalıştırıp sorunluları ayıklarken kullan — ansible ad-hoc + `--tree` + `filo-tablo.py` (sunucu başına durum, sapmalar, anahtar=değer tablosu, çıktısı gelmeyenler). "filoda", "hepsinde kontrol et", "kaç sunucuda", "hangi sunucularda", "hepsinde aynı mı", "erişim var mı", "fw talebi", "ip bloğu" isteklerinde tetiklenir. Envanter/playbook için `ansible`.
 ---
 
 Doğrulandı: ansible-core 2.16.16, AlmaLinux 10.2 — 2026-08-29

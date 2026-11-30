@@ -1,6 +1,6 @@
 ---
 name: rke2-edr
-description: RKE2/Kubernetes node'larındaki ve RHEL sunuculardaki (SEP yüksek CPU, NFS taraması, istisnalar, donma — §2b) güvenlik ajanlarının (EDR/AV — Symantec SEP, Palo Alto Cortex XDR/Traps, Prisma Cloud/Twistlock Defender) node takılmasına, antrea-ovs/containerd beklemesine, yüksek CPU/belleğe etkisini incelerken ve "ajanı kapattım, düzeldi mi" sorusunu doğrularken kullan. "edr", "xdr", "cortex", "traps", "traps_pmd", "pmd", "sep", "symantec", "sisamddaemon", "antivirüs", "av", "twistlock", "prisma", "defender", "güvenlik ajanı", "xdr kaldırdım", "sep kapat", "sep sınır", "sep limit", "cpu %100", "%100 cpu", "cpu yüksek", "master cpu", "load average", "yük dağılmıyor", "node sağlık", "node durumu", "dmesg", "kernel log", "oom", "erişilemeyen node", "sdcss.slice", "cpuquota", "memorymax", "scan.threads", "ajan kapatınca düzeldi" isteklerinde tetiklenir. Node takılmasının genel incelemesi `rke2-denetim` §4. Yalnız okur; ajanı durdurmak/kaldırmak/istisna eklemek kullanıcının ve güvenlik ekibinin işi.
+description: RKE2 node'larında ve RHEL'de güvenlik ajanlarının (SEP, Cortex XDR/Traps, Prisma Defender) takılma, yüksek CPU/bellek, NFS taraması etkisini incelerken, "ajanı kapattım, düzeldi mi" doğrularken kullan. "edr", "xdr", "traps", "sep", "twistlock", "güvenlik ajanı", "sep limit", "cpu %100", "sdcss.slice", "ajan kapatınca düzeldi" isteklerinde tetiklenir. Genel takılma `rke2-denetim` §4. Yalnız okur.
 ---
 
 # Güvenlik ajanları (EDR/AV) ve node takılması

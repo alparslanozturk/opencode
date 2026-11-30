@@ -1,6 +1,6 @@
 ---
 name: rancher-sertifika
-description: Rancher sunucusunun (ingress / web arayüzü) TLS sertifikasını yenilerken ya da değiştirirken kullan — deterministik `sertifika-kontrol.py` (dosya türü, kalan gün, anahtar eşleşmesi, zincir, eski yaprak, canlı secret ile aynı CA mı), kurumun aynı-CA yenileme akışı (old/ dizini, aynı dosya adları, apply), "aynı CA mı yeni CA mı" kararı, dosya hazırlama (PKCS#8 anahtar, .cer DER/PEM, zincir sırası, Windows CRLF), doğrulama, yedek ve geri alma, CA değiştiyse Rancher pod'ları + ajanların CATTLE_CA_CHECKSUM'u + Fleet. "rancher sertifika", "sertifika yenile", "sertifikaları değiştir", "sertifika yükle", "yeni sertifika geldi", "tls.crt", "tls.key", "cacerts.pem", "chain.pem", "pfx", "tls-rancher-ingress", "tls-ca", "privateCA", "ingress sertifikası", "not secure", "x509", "certificate signed by unknown authority", "sertifika ne zaman bitiyor", "kaç gün kaldı", "sertifikayı kontrol et" isteklerinde tetiklenir. RKE2'nin kendi iç sertifikaları (etcd, apiserver) bu beceri değil: `rke2-denetim`, `rke2-guvenlik`.
+description: Rancher ingress TLS sertifikasını yenilerken/değiştirirken kullan — deterministik `sertifika-kontrol.py` (kalan gün, zincir, aynı CA), geri alma, CA değiştiyse CATTLE_CA_CHECKSUM, Fleet. "rancher sertifika", "yeni sertifika geldi", "tls-rancher-ingress", "cacerts.pem", "x509", "certificate signed by unknown authority", "kaç gün kaldı" isteklerinde tetiklenir. RKE2 iç sertifikası `rke2-denetim`.
 ---
 
 # Rancher sunucu sertifikası — yenileme / değiştirme

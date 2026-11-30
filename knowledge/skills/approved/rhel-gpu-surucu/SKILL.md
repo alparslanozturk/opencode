@@ -1,6 +1,6 @@
 ---
 name: rhel-gpu-surucu
-description: NVIDIA veri merkezi GPU sürücüsünü (H200, B300; L40S VM) RHEL 9/10 host'a kurarken, yükseltirken, sürüm kilitlerken ve doğrularken kullan — yol seçimi (yerel repo RPM / Satellite repo / RHEL 10 önderlenmiş kmod / DKMS / .run / CUDA runfile), açık çekirdek modülleri, Fabric Manager + NVLSM (NVSwitch), persistenced, çekirdek güncellemesi etkisi, /tmp noexec. "nvidia sürücü", "driver kur", "nvidia-open", "kmod-nvidia", "dkms", "cuda kur", "cuda toolkit", "runfile", ".run", "fabricmanager", "nvlsm", "h200", "b300", "h300", "sürücü sürümü", "versionlock" isteklerinde tetiklenir. Sürücüyü GPU Operator kuracaksa `rke2-gpu-kurulum`; kümedeki GPU denetimi `rke2-gpu`. Kurulum değişikliktir (yetki).
+description: NVIDIA veri merkezi GPU sürücüsünü (H200, B300, L40S) RHEL host'a kurarken, yükseltirken, kilitlerken ve doğrularken kullan — yol seçimi (RPM/kmod/DKMS/.run), Fabric Manager, NVLSM. "nvidia sürücü", "nvidia-open", "kmod-nvidia", "cuda kur", "fabricmanager", "nvlsm", "versionlock" isteklerinde tetiklenir. GPU Operator kuracaksa `rke2-gpu-kurulum`; küme denetimi `rke2-gpu`. Değişikliktir (yetki).
 ---
 
 # NVIDIA sürücüsü — RHEL 9/10 host kurulumu

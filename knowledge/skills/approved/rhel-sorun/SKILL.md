@@ -1,6 +1,6 @@
 ---
 name: rhel-sorun
-description: Bir hata, çöken iş ya da beklenmeyen davranış araştırırken kullan — önce genel kanıt disiplini, çekirdek kaynaklıysa log → canlı gözlem (bpftrace/perf) → döküm (kdump); olay penceresi (yerel↔UTC, saDD, hazır journalctl/sar/UTC grep komutları) deterministik `olay-penceresi.py` ile. "hata", "çalışmıyor", "bug", "neden böyle", "debug", "troubleshooting", "olay saati", "o saatte ne oldu", "utc", "saat farkı", "pencere", "sorun giderme", "kernel", "çekirdek", "dmesg", "call trace", "panic", "oops", "lockup", "donma", "hung task", "kdump", "vmcore", "crash", "bpftrace", "ebpf", "perf", "gecikme", "latency", "throttling", "runqlat", "timerlat" isteklerinde tetiklenir. Genel yavaşlık için `rhel-performans`.
+description: Hata ya da beklenmeyen davranış araştırırken kullan — kanıt disiplini, çekirdekte log → bpftrace/perf → kdump; olay penceresi (yerel↔UTC, sar, journalctl) `olay-penceresi.py` ile. "hata", "çalışmıyor", "o saatte ne oldu", "utc", "kernel", "dmesg", "call trace", "panic", "hung task", "kdump", "vmcore", "bpftrace", "perf", "latency" isteklerinde tetiklenir. Genel yavaşlık `rhel-performans`.
 ---
 
 Bu beceri iki bölüm: **A. Genel disiplin** (her hata için) ve **B. Çekirdek teşhisi** (kernel kaynaklı belirti varsa).

@@ -1,6 +1,6 @@
 ---
 name: rhel-yukseltme
-description: RHEL ana sürüm yükseltmesini (yerinde, Leapp) planlarken ve uygularken kullan — RHEL 8 → 9 ve 9 → 10 desteklenen yollar, ön koşullar (x86-64-v3, SHA-1 imzalı paket, LUKS, FIPS, network-scripts), Satellite hazırlığı (kaynak + hedef BaseOS/AppStream repolarının hedef minor sürümüyle senkronu, Content View, activation key, hammer doğrulaması, Satellite Leapp işleri), `leapp preupgrade` raporu (`leapp-rapor.py` — ENGEL önce), `leapp answer`, `leapp upgrade`, sonrası doğrulama ve temizlik, Leapp'in YAPILMADIĞI sunucular (IdM, Satellite/Capsule, AAP, JBoss EAP). "leapp", "rhel 8'den 9'a", "rhel 9'dan 10'a", "major yükseltme", "ana sürüm yükseltme", "in-place upgrade", "yerinde yükseltme", "preupgrade", "inhibitor", "engel", "leapp raporu", "content view leapp", "rhel 10'a geçiş" isteklerinde tetiklenir. Minor güncelleme / yama `rhel-guncelleme`. Yükseltme değişikliktir (kurulum yetkisi + sunucular).
+description: RHEL ana sürüm yükseltmesi (Leapp, 8→9, 9→10) planlarken ve uygularken kullan — ön koşullar, Satellite hazırlığı (repo senkronu, Content View), `leapp-rapor.py` (ENGEL önce), answer/upgrade, sonrası doğrulama; Leapp yapılmayan sunucular. "leapp", "rhel 8'den 9'a", "ana sürüm yükseltme", "in-place upgrade", "preupgrade", "inhibitor" isteklerinde tetiklenir. Minor/yama `rhel-guncelleme`.
 ---
 
 # RHEL ana sürüm yükseltmesi — Leapp (8 → 9, 9 → 10)

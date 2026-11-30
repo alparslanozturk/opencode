@@ -1,6 +1,6 @@
 ---
 name: k8s-sorun
-description: Kubernetes ve Rancher üzerinde sorun ararken kullan — pod, deployment, node, namespace, log, event; küme durum özeti deterministik `k8s-ozet.py` ile (NotReady node + süre + lease, sürüm sapması, altyapı/uygulama pod'ları, restart son çıkış sebebi OOM/exit kodu, DaemonSet, olaylar). "kubernetes", "k8s", "rancher", "pod", "kubectl", "deployment", "node", "namespace", "kümede neler oluyor", "notready", "restart", "crashloop", "oom", "durum özeti" isteklerinde tetiklenir. Küme dışı tek makinedeki konteynerler için `podman-docker`.
+description: Kubernetes ve Rancher üzerinde sorun ararken kullan — pod, deployment, node, log, event; küme durum özeti deterministik `k8s-ozet.py` ile (NotReady, sürüm sapması, restart sebebi OOM/exit, DaemonSet, olaylar). "kubernetes", "k8s", "rancher", "pod", "kubectl", "kümede neler oluyor", "notready", "crashloop", "oom", "durum özeti" isteklerinde tetiklenir. Küme dışı konteyner için `podman-docker`.
 ---
 
 ## Önce sor (tek mesaj, numaralı — oturumda/kurumsal bilgide cevabı varsa sorma)

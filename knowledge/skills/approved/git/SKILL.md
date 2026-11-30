@@ -1,6 +1,6 @@
 ---
 name: git
-description: Kurum git depolarında çalışırken kullan — Azure DevOps Server (kurum içi, on-prem) depoları: ansible (playbook, iş envanteri), envanter, Kubernetes manifestleri, dokümanlar (MD). İlk klon (`git/{depo}`), kurum CA/TLS hatası, depodan bilgi okuma, mükerrer bilgiyi karşılaştırma (ENVANTER.md ↔ ansible envanteri, `envanter-fark.py`), playbook/doküman ekleyip main'e push, parola sorma hatası, Semaphore'un okuyacağı düzen. "git", "repo", "depo", "commit", "push", "pull", "main", "envanter deposu", "azure devops", "tfs", "_git/ adresi", "bu adrese erişiyor musun", "manifest deposu", "dokümanı depoya koy" isteklerinde tetiklenir. Playbook yazımı ve çalıştırma `ansible`.
+description: Kurum git depolarında (Azure DevOps Server, on-prem) çalışırken kullan — ilk klon, kurum CA/TLS hatası, depodan okuma, ENVANTER.md ↔ ansible envanteri karşılaştırma (`envanter-fark.py`), playbook/doküman ekleyip main'e push. "git", "repo", "depo", "commit", "push", "azure devops", "tfs", "_git/ adresi", "manifest deposu", "dokümanı depoya koy" isteklerinde tetiklenir. Playbook yazımı `ansible`.
 ---
 
 Doğrulandı: git 2.52, 2026-10-23 (yerel ölçüm; sahadaki sürüm `git --version`)

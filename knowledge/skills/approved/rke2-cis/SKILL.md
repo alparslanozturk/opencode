@@ -1,6 +1,6 @@
 ---
 name: rke2-cis
-description: RKE2 kümesini CIS Kubernetes Benchmark'a göre ölçerken ve "hangi maddeler uygulanabilir" kararını hazırlarken kullan — RKE2 sürümü ↔ CIS öz-değerlendirme rehberi, `profile: cis`'in yaptıkları ve kırdıkları (PSA restricted → GPU Operator/Run:ai/Antrea), Rancher Compliance taraması (rancher-compliance, kube-bench), manuel maddeler, audit policy, etcd kullanıcısı. "k8s cis", "kubernetes cis", "rke2 cis", "cis benchmark", "kube-bench", "compliance scan", "rancher compliance", "hardening guide", "profile cis", "psa restricted" isteklerinde tetiklenir. Genel küme güvenlik puan kartı `rke2-guvenlik`; node işletim sistemi CIS'i `rhel-cis`. Yalnız okur; profil/ayar değişikliğini önerir.
+description: RKE2 kümesini CIS Kubernetes Benchmark'a göre ölçerken ve uygulanabilir maddeleri hazırlarken kullan — `profile: cis` etkileri (PSA restricted → GPU Operator/Run:ai/Antrea), Rancher Compliance, kube-bench. "rke2 cis", "cis benchmark", "kube-bench", "rancher compliance", "profile cis", "psa restricted" isteklerinde tetiklenir. Küme puan kartı `rke2-guvenlik`; node CIS `rhel-cis`. Yalnız okur.
 ---
 
 # RKE2 CIS Kubernetes Benchmark

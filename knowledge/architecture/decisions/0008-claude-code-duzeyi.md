@@ -59,8 +59,8 @@ MobaXterm'in bu terminal pano isteğini (OSC 52) destekleyip desteklemediği **�
 | Faz | İş | Kabul ölçütü |
 |---|---|---|
 | 0 ✅ | BÜTÇE satırı · `script/davranis-test.py` + `davranis-senaryo.json` (15 genel senaryo) · eklentide kuru kip (`OPS_DAVRANIS_KURU=1`) · `./kur.sh davranis` | öz-test (kuru kip engelliyor; ters deneme kalıyor) + denetim birim testi 21/21 burada; sahada ilk sayı: **10/15, 60,7K token** (kalanlar: 3'ü testin katılığı — model önce sunucuyu envanterde aradı → keşif adımı artık atlanıyor; 2'si metin cevabı, ayrıntı bekleniyor) |
-| 1 | Beceri standardı: şablon + denetimde açıklama ≤ 400 uyarısı; 5 büyük beceri ek dosyalara bölünür | açıklama toplamı < 18 bin; davranış sayısı düşmez |
-| 2 | AGENTS.md sadeleştirme (60 → ≤ 25 bin) | davranış sayısı düşmez, açılış bağlamı ölçülür |
+| 1 ◐ | Beceri standardı: şablon + denetimde açıklama ≤ 400 uyarısı; 5 büyük beceri ek dosyalara bölünür | açıklama toplamı < 18 bin; davranış sayısı düşmez — 2026-11-30: 42 açıklama kısaltıldı, toplam **17 bin**, 0 beceri > 400 (bölme sırada); sahada sayı bekleniyor |
+| 2 ◐ | AGENTS.md sadeleştirme (60 → ≤ 25 bin) | davranış sayısı düşmez, açılış bağlamı ölçülür — 2026-11-30: **21 bin**; eski tam metin `knowledge/policy/SAHA-KURALLARI-AYRINTI.md` (aynen, kural kaybı yok); en başta "önce kısa plan" (Alp); sahada sayı bekleniyor |
 | 3 | Kuralları eklentiye taşı (döngü, envanter ipucu) | ilgili senaryolar metinden bağımsız geçer |
 | 4 | Upstream 2.4.x + fare testi sonucu | davranış testi yeşil; ADR-0006 tablosu güncel |
 

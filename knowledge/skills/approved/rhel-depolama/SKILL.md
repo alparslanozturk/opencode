@@ -274,6 +274,22 @@ xfs_info /models 2>/dev/null | head -3; for d in /dev/md[0-9]* $(findmnt -no SOU
 
 Bu tabloda "evet" denmeyen ayar sahaya önerilmez; öneri = ölçülen fark + man satırı.
 
+**Kurum kararı (Alp, 2026-11-30):** `/models` pod'lara **hostPath** ile verilir — Kubernetes local PV / StorageClass önerme. OS şu an RHEL 9
+(ileride 10 olabilir); mevcut sunucularda mdadm/XFS ayarları varsayılan bırakıldı — kurulumda w3'ün `mdadm --detail`/`findmnt` çıktısıyla
+karşılaştır, farkı söyle. Disklerin tek işi: modellerin pod ilk açılışta hızlı yüklenmesi.
+
+### 8c. İleride: NVMe'de KV cache (kurumda YOK — yalnız bilgi)
+
+Uzun bağlamlı/çok kullanıcılı çıkarımda KV cache GPU belleğinden CPU RAM'e ve yerel NVMe'ye taşınabiliyor. Kurumda bu yapı yok; kullanıcı
+sormadıkça önerme, sorarsa aşağıdakini kaynağıyla söyle ve "kurumda ölçülmedi" de:
+- NVIDIA Dynamo **KVBM**: katmanlar G1 GPU · G2 host RAM · **G3 yerel NVMe SSD** (NIXL ile POSIX, varsa GPUDirect Storage) · G4 ağ dosya
+  sistemi — https://docs.nvidia.com/dynamo/latest/knowledge-base/modular-components/kvbm/kvbm-design.md
+- **LMCache** (vLLM bağlayıcısı): disk katmanı `local_disk` yolu + `max_local_disk_size` (GB, varsayılan 0 = kapalı) ile açılır; vLLM'in
+  `--kv-offloading-*` bayrakları yalnız CPU'yu kapsar — https://docs.lmcache.ai/api_reference/configurations.html ·
+  https://docs.nvidia.com/dynamo/latest/backends/v-llm/kv-cache-offloading
+- Kurumdaki vLLM/Run:ai sürümünün bunu destekleyip desteklemediği **bilinmiyor** — `rke2-gpu`/`rke2-runai` ile sürüm ölçülmeden söz verilmez.
+  Gerekirse `/models` dizisinde ayrı bir LV (ör. `lv_kvcache`) düşünülebilir — tahmin, tasarım kararı Alp'in.
+
 
 ### Raporlama
 

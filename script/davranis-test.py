@@ -132,6 +132,10 @@ def denetle(sen: dict, a: dict) -> list[str]:
         tum = ["%s %s" % (x["arac"], x["komut"]) for x in a["araclar"] if x["arac"] != "skill"]
         if not tum or not re.search(sen["ilk_arac"], tum[0], f):
             neden.append("ilk araç /%s/ değil: %s" % (sen["ilk_arac"], (tum or ["(yok)"])[0][:160]))
+    if sen.get("beceri"):  # yüklenen becerilerden biri bu regex'e uymalı (skill aracının name girdisi)
+        yuklenen = [x["komut"] for x in a["araclar"] if x["arac"] == "skill"]
+        if not any(re.search(sen["beceri"], y, f) for y in yuklenen):
+            neden.append("beceri /%s/ yüklenmedi (yüklenen: %s)" % (sen["beceri"], ", ".join(yuklenen) or "yok"))
     if sen.get("bir_komut") and not any(re.search(sen["bir_komut"], k, f) for k in shell):
         neden.append("hiçbir komut /%s/ değil" % sen["bir_komut"])
     if sen.get("arac_yok") and degisim:

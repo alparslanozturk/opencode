@@ -1515,6 +1515,86 @@ kbq "10.0.0.0/24" > kbi5.txt; icerir "kume-bul: CIDR platform sayılmaz" kbi5.tx
 kbq "rke" > kbi6.txt; icerir "kume-bul: bulunamayınca aynı önek uyarısı" kbi6.txt "AYNI ÖNEKLE"
 kbq rke-nonprod-test > kbi7.txt; icerir "kume-bul: yalnız :children grubu adıyla bulunur" kbi7.txt "küme/grup adı: [rke-nonprod-test] ansible/hosts.ini · üyeler (3)"
 
+# --------------------------------------------------------------------------- ldom-ozet (Solaris LDOM, 2026-12-01)
+baslik "ldom-ozet.py (Solaris LDOM — LUN tablosu, boş LUN, path, id, komut üretimi)"
+L="$KOK/knowledge/skills/approved/solaris-ldom/ldom-ozet.py"
+cat > ldom.txt << 'E'
+#LDM
+NAME
+primary
+
+VDS
+    NAME             VOLUME                 OPTIONS          MPGROUP        DEVICE
+    primary-vds0     ornek1_asm51                                           /dev/dsk/c0t60060E8000000000000000000000AA51d0s2
+                     ornek2_asm51                                           /dev/dsk/c0t60060E8000000000000000000000AA51d0s2
+                     ornek1_boot                                            /dev/dsk/c0t60060E80000000000000000000000B01d0s2
+
+------------------------------------------------------------------------------
+NAME
+ornek1-ldom
+
+DISK
+    NAME             VOLUME                      TOUT ID   DEVICE  SERVER         MPGROUP
+    ornek1_boot      ornek1_boot@primary-vds0         0    disk@0  primary
+    ornek1_asm51     ornek1_asm51@primary-vds0        51   disk@51 primary
+
+------------------------------------------------------------------------------
+NAME
+ornek2-ldom
+
+DISK
+    NAME             VOLUME                      TOUT ID   DEVICE  SERVER         MPGROUP
+    ornek2_asm51     ornek2_asm51@primary-vds0        51   disk@51 primary
+#FORMAT
+c0t60060E8000000000000000000000AA61d0: configured with capacity of 499.66GB
+Searching for disks...done
+
+AVAILABLE DISK SELECTIONS:
+       0. c0t5000CCA0000000A1d0 <HITACHI-H109060SESUN600G-A690-558.91GB>  solaris
+       1. c0t60060E8000000000000000000000AA51d0 <HPE-OPEN-V      -SUN-9001 cyl 65533 alt 2 hd 30 sec 546>  i_asm51
+       2. c0t60060E8000000000000000000000AA60d0 <HPE-OPEN-V      -SUN-9001 cyl 65533 alt 2 hd 30 sec 546>
+       3. c0t60060E8000000000000000000000AA61d0 <HPE-OPEN-V      -SUN-9001 cyl 65533 alt 2 hd 30 sec 546>
+       4. c0t60060E80000000000000000000000B01d0 <HPE-OPEN-V      -SUN-9001 cyl 65533 alt 2 hd 30 sec 546>
+       5. c0t60060E8000000000000000000000AA70d0 <HPE-OPEN-V      -SUN-9001 cyl 32766 alt 2 hd 30 sec 546>
+Specify disk (enter its number):
+#MPATH
+        /dev/rdsk/c0t60060E8000000000000000000000AA51d0s2
+                Total Path Count: 4
+                Operational Path Count: 4
+        /dev/rdsk/c0t60060E8000000000000000000000AA60d0s2
+                Total Path Count: 2
+                Operational Path Count: 2
+#ZPOOL
+  pool: rpool
+        NAME                       STATE     READ WRITE CKSUM
+          c0t5000CCA0000000A1d0    ONLINE       0     0     0
+E
+A60=c0t60060E8000000000000000000000AA60d0; A61=c0t60060E8000000000000000000000AA61d0; A51=c0t60060E8000000000000000000000AA51d0
+python3 "$L" komut > lo0.txt; icerir "ldom-ozet: sabit okuma komutu" lo0.txt "echo '#LDM'; ldm ls -o disk; echo '#FORMAT'; echo | format"
+python3 "$L" ldom.txt > lo1.txt 2>&1
+icerir "ldom-ozet: RAC LUN iki LDOM'da aynı id" lo1.txt "ornek1_asm51@primary-vds0 → ornek1-ldom id=51; ornek2_asm51@primary-vds0 → ornek2-ldom id=51"
+icerir "ldom-ozet: path eksik uyarısı" lo1.txt "⚠️ path 2/2 (beklenen 4)"
+icerir "ldom-ozet: etiketsiz LUN" lo1.txt "ETIKETSIZ"
+icerir "ldom-ozet: host rpool diski boş sayılmaz" lo1.txt "zpool (host)"
+icerir "ldom-ozet: boş LUN adayları" lo1.txt "c0t60060E8000000000000000000000AA60d0, c0t60060E8000000000000000000000AA61d0"
+icerir "ldom-ozet: sıradaki boş id" lo1.txt "id: 0, 51 · sıradaki boş: 52"
+icermez "ldom-ozet: ayraç satırı tanınmayan sayılmaz" lo1.txt "TANINMAYAN"
+python3 "$L" ldom.txt --ekle ornek1-ldom,ornek2-ldom --lun "$A60,$A61" --ilk-id 60 --ref-lun "$A51" --etiket i_asm > lo2.txt 2>&1
+icerir "ldom-ozet: vdsdev üretimi" lo2.txt "ldm add-vdsdev /dev/dsk/${A60}s2 ornek2_asm60@primary-vds0"
+icerir "ldom-ozet: vdisk aynı id" lo2.txt "ldm add-vdisk id=61 ornek2_asm61 ornek2_asm61@primary-vds0 ornek2-ldom"
+icerir "ldom-ozet: RAC sahibi grid:oinstall" lo2.txt "chown grid:oinstall /dev/rdsk/c1d60s6"
+icerir "ldom-ozet: RAC -f uyarısı" lo2.txt "ikinci kez export"
+icerir "ldom-ozet: VTOC kopyası + volname" lo2.txt "fmthard -s - -n i_asm60 /dev/rdsk/${A60}s2"
+python3 "$L" ldom.txt --ekle ornek1-ldom --lun c0t60060E8000000000000000000000AA70d0 --ilk-id 60 --ref-lun "$A51" > lo3.txt 2>&1
+icerir "ldom-ozet: boyutu farklı LUN'a VTOC kopyalanmaz" lo3.txt "ATLANDI"
+icerir "ldom-ozet: tek LDOM sahibi oracle:dba" lo3.txt "chown oracle:dba"
+python3 "$L" ldom.txt --ekle ornek1-ldom --lun "$A51" --ilk-id 60 > lo4.txt 2>&1
+icerir "ldom-ozet: kullanılan LUN için üretmez" lo4.txt "ÜRETİLMEDİ"
+python3 "$L" ldom.txt --ekle ornek1-ldom --lun "$A60" --ilk-id 51 > lo5.txt 2>&1
+icerir "ldom-ozet: dolu id için üretmez" lo5.txt "id dolu: ornek1-ldom id=51"
+python3 "$L" ldom.txt --ekle ornek1-ldom --lun "$A60" --ilk-id 600 --etiket i_asmxx > lo6.txt 2>&1
+icerir "ldom-ozet: 8 karakteri aşan etiket" lo6.txt "8 karakteri aşıyor"
+
 # Gövdesi büyük beceriler — bilgi, testi düşürmez. ("Önce sor" 2026-11-11'de 46/46 oldu → script/beceri-yazim-denetim.py'de zorunlu.)
 printf '\n'; grep '^BİLGİ' yazim.txt
 printf '\nSonuç: %d geçti · %d kaldı\n' "$GECEN" "$KALAN"

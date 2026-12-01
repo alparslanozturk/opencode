@@ -26,6 +26,7 @@ Yolu bu kökle aynen birleştir; betiği `find`/`ls` ile arama.
 | İsteğin sözcükleri | Kurumsal bilgi | Beceri → betik |
 |---|---|---|
 | elektrik · güç kesintisi · enerji kesintisi · veri merkezi · kesintiden · kesintisine · sunucular kapandı · ups | 5 erişim akışı | `kesinti-sonrasi` → `kesinti-sonrasi/kesinti-ozet.py` |
+| beceri yaz · yetenek yaz · skill oluştur · beceriye çevir · notlardan beceri | — | `beceri-yaz` (yer: `~/ai/work/opencode/.opencode/skills/<ad>/`) |
 | ssh hatası · not allowed at this time · ssh kapanıyor · ssh bağlanmıyor | — | `filo-kontrol` §2a (nedeni oradaki tablodan; FW/IDS diye tahmin etme) |
 | 2. onay · açık sistem · yeni sunucu · sunucu yapılandır · teslim · ipa client | 2 DMZ · 6 süreçler | `rhel-teslim` → `rhel-depolama/disk-durum.py`, `filo-kontrol/filo-tablo.py` |
 | veeam · restore | — | `veeam-linux` → `veeam-linux/veeam-tani.py` |
@@ -44,7 +45,8 @@ Yolu bu kökle aynen birleştir; betiği `find`/`ls` ile arama.
 | imaj · registry · nexus · harbor · imagepull | — | `kurum-registry` → `kurum-registry/imaj-yol.py` |
 | /_git/ · /tfs/ · git repo · git dep · azure devops | — | `git` (adres = yerel klon `git/<depo>`) |
 | manifest · gitops · azure devops · git | 8 erişim noktaları | `rke2-manifest` · `git` → `git/envanter-fark.py` |
-| solaris · ntp mode 6 | — | `solaris-ntp` → `solaris-ntp/ntp-mode6.py` |
+| solaris ntp · ntp mode 6 | — | `solaris-ntp` → `solaris-ntp/ntp-mode6.py` |
+| ldom · ldm · lun ekle · asm disk · vdisk · vdsdev · raw disk · solaris disk · mpathadm · solaris · sparc | — | `solaris-ldom` → `solaris-ldom/ldom-ozet.py` (VM durdur/başlat komutunu kullanıcıya ver; format/çıkarma onaylı) |
 | vcf · vmware cloud foundation · vks · azure local · azure stack hci · azure arc · aks arc · google distributed cloud · teknoloji edinimi · platform karşılaştır | — | `platform-bilgi` |
 | anthos · gke | — | `anthos-erisim` |
 | bddk · kvkk · regülasyon | — | `bankacilik-uyum` |

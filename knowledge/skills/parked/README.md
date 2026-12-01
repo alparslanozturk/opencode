@@ -59,12 +59,12 @@ bu beceri şu an fiilen kullanılamaz durumda, MCP entegrasyonu gelene kadar par
 (`ansible` ↔ `filo-kontrol` adayı — ikisi de çekirdekte kaldığı için burada değil, ayrıca
 değerlendirilmeli.)
 
-## Tam liste (25 — `rhel-depolama` 2026-09-26'da, `rhel-teslim` 2026-10-13'te, `git-azuredevops` 2026-10-23'te `git` adıyla onaylıya taşındı)
+## Tam liste (23 — `rhel-depolama` 2026-09-26'da, `rhel-teslim` 2026-10-13'te, `git-azuredevops` 2026-10-23'te `git` adıyla, `beceri-yaz` ve `solaris-ldom` 2026-12-01'de onaylıya taşındı)
 
 ```
-ag-teshis, beceri-gelistir, beceri-yaz, belge-yaz, guvenlik-ajani,
+ag-teshis, beceri-gelistir, belge-yaz, guvenlik-ajani,
 guvenlik-incelemesi, idm-yonetim, kod-inceleme, mcp-ekle, nexus-registry, nfs-mount,
 podman-docker, rhel-surumleri, sadelestir, satellite-yonetim, selinux, sertifika-tls,
-servis-teshis, solaris-ldom, splunk-forwarder, sssd-adtrust, test-yaz,
+servis-teshis, splunk-forwarder, sssd-adtrust, test-yaz,
 upstream-birlestir, web-sunucu, yerel-ai
 ```

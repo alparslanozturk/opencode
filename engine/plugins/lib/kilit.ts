@@ -720,7 +720,7 @@ export const SISTEM_KOKLERI = new Set([
   "/", "/bin", "/boot", "/dev", "/etc", "/home", "/lib", "/lib64", "/media", "/mnt", "/opt",
   "/proc", "/root", "/run", "/sbin", "/srv", "/sys", "/usr", "/var",
 ])
-export const BLOK_AYGIT_RE = /^\/dev\/(sd|hd|vd|xvd|nvme|mmcblk|mapper\/|dm-|md|loop|disk\/)/
+export const BLOK_AYGIT_RE = /^\/dev\/(sd|hd|vd|xvd|nvme|mmcblk|mapper\/|dm-|md|loop|disk\/|dsk\/|rdsk\/|zvol\/)/ // dsk/rdsk/zvol: Solaris (2026-12-01)
 
 export interface Baglam {
   workdir: string
@@ -807,6 +807,9 @@ export const BILINEN_ARAC = new Set([
   "firewall-cmd", "iptables", "ip6tables", "nft", "sysctl", "mount", "swapon", "dmesg", "crontab", "sed", "find",
   "subscription-manager", "realm", "ipa", "kubectl", "oc", "helm", "docker", "podman", "nvidia-smi", "mdadm", "nvme",
   "svcs", "svcprop", "ntpq", // Solaris SMF / NTP (saha, 2026-10-27)
+  // Solaris LDOM / disk (Alp, 2026-12-01 — solaris-ldom): okuma biçimleri saltOkunur'da, yıkıcılar tekKomut'ta
+  "ldm", "format", "fmthard", "zpool", "zfs", "luxadm", "cfgadm", "mpathadm", "fmadm", "pkg", "swap", "prctl", "projadd", "projmod",
+  "ipadm", "dladm", "devfsadm", "raidconfig", "zoneadm",
   "cpupower", "crictl", "vmware-toolbox-cmd", "etcdctl", "ctr", "containerd", "tuned-adm", "authselect", "rke2",
   "hammer", "sshd", "perf", "command", "chronyc", "localectl", "awk", "gawk", "showmount", "rpcinfo", "nfsstat",
   "sssctl", "oscap", "dkms", "ipactl", "ipa-healthcheck", "nvidia-ctk", "ipa-cacert-manage", "umask", // IdM / CIS / GPU (2026-10-24)
@@ -849,6 +852,8 @@ export const SALT_OKUNUR = new Set([
   "locale", "ntpq", "nc", "curl", "wget", "openssl", "ansible", "cd", "xfs_info",
   "pidstat", "fincore", "sadf", "iotop", "slabtop", "numastat", "lsns", "lslocks", "lsipc",
   "mountpoint", "nfsiostat", "mountstats", // NFS/bağlama teşhisi (G71)
+  "prtvtoc", "prtconf", "prtdiag", "psrinfo", "isainfo", "zonename", // Solaris donanım/etiket okuma (2026-12-01)
+  "man", "col", // yardım sayfası okuma (beceri: komutu sunucunun man sayfasıyla teyit et — 2026-12-01)
   "base64", "base32", // yalnız stdout'a kodlar/çözer — dosya yazmaz (G82: secret'tan sertifika okuma)
   // kabuk sözdizimi (saha G62): döngü/koşul kapanışları ve `read` kendi başına bir şey değiştirmez; gövdedeki
   // komutlar ayrı segment olarak ayrıca incelenir
@@ -951,6 +956,17 @@ function mountListeler(a: string[]): boolean {
 export function wipefsOkur(a: string[]): boolean {
   if (a.some((x) => x === "-n" || x === "--no-act" || /^-[a-zA-Z]*n[a-zA-Z]*$/.test(x))) return true
   return !a.some((x) => x === "--all" || x === "--offset" || x.startsWith("--offset=") || x === "-o" || /^-[a-zA-Z]*[ao][a-zA-Z]*$/.test(x) || x === "--force" || x === "-f" || x === "--backup" || x === "-b")
+}
+
+// ldm alt komutu (Alp, 2026-12-01): okuma serbest · VM'i durdurup başlatan/silen komutu AJAN ÇALIŞTIRMAZ, kullanıcıya verir ·
+// disk/aygıt çıkarma her seferinde onay · ekleme/ayar normal değişiklik akışı (CN/kriz/onay ekranı).
+export function ldmTur(a: string[]): "okur" | "kullanici" | "onay" | "degisiklik" {
+  const s = a.find(secenekDegil) ?? ""
+  if (s === "") return a.length > 0 && a.every((x) => ["-V", "--version", "--help", "-h"].includes(x)) ? "okur" : "degisiklik"
+  if (/^(list|ls)(-|$)/.test(s)) return "okur"
+  if (/^(stop|start|bind|unbind|panic|migrate)(-domain)?$/.test(s) || /^(remove|rm)-domain$/.test(s)) return "kullanici"
+  if (/^(remove|rm)-/.test(s)) return "onay"
+  return "degisiklik"
 }
 
 export function saltOkunur(argv: string[]): boolean {
@@ -1176,6 +1192,37 @@ export function saltOkunur(argv: string[]): boolean {
     case "ansible-doc":
     case "ansible-config":
       return true
+    // Solaris (Alp, 2026-12-01 — solaris-ldom becerisi; man ldm/format/cfgadm/prctl sahada teyit edilir)
+    case "ldm":
+      return ldmTur(a) === "okur"
+    case "format":
+      return a.length === 0 // `echo | format`: disk listesini basar, seçim beklemeden çıkar; disk/-f/-d/-e verilirse değişiklik
+    case "zpool":
+      return ["list", "status", "get", "iostat", "history"].includes(ilk)
+    case "zfs":
+      return ["list", "get"].includes(ilk)
+    case "luxadm":
+      return ["display", "probe"].includes(ilk)
+    case "cfgadm":
+      // -l/-al/-alv listeler (-o show_FCP_dev listeleme seçeneği); -c (yapılandır), -x (donanıma özel), -t (test), -f değiştirir
+      return a.some((x) => /^-[a-zA-Z]*l/.test(x)) && !a.some((x) => /^-[a-zA-Z]*[cxtf]/.test(x))
+    case "mpathadm":
+      return ["list", "show"].includes(ilk)
+    case "fmadm":
+      return ["faulty", "list", "config"].includes(ilk)
+    case "pkg":
+      return ["list", "info", "publisher", "contents", "search", "history", "verify", "property", "facet", "variant", "mediator"].includes(ilk)
+    case "swap":
+      return a.length > 0 && a.every((x) => /^-[lsh]+$/.test(x))
+    case "prctl":
+      // -n/-i/-t/-P okur; -r (değiştir), -s (ayarla), -x (sil), -e/-d (eylem aç/kapa) değiştirir
+      return !a.some((x) => /^-[a-zA-Z]*[rsxed]/.test(x))
+    case "ipadm":
+    case "dladm":
+      return ilk.startsWith("show")
+    case "raidconfig":
+    case "zoneadm":
+      return ilk === "list"
   }
   return SALT_OKUNUR.has(p) && !(p === "curl" && curlYazar(a)) && !(p === "wget" && wgetYazar(a)) && !okumaGibiAmaIzBirakir(p, a)
 }
@@ -1191,7 +1238,7 @@ const OKUYAN_BETIKLER = ["kurum-registry/imaj-yol.py", "rhel-ca-guven/ca-dogrula
   "rhel-yukseltme/leapp-rapor.py", "rke2-gpu/gpu-dagilim.py", "surum-uyum/uyum.py", "rapor/oturum-ozet.py", "kurum-envanter/envanter-harita.py",
   "kesinti-sonrasi/kesinti-ozet.py", "git/envanter-fark.py", "filo-kontrol/erisim-blok.py", "uzak-envanter/uzak-ozet.py",
   "rhel-aide/aide-ozet.py", "rhel-guncelleme/rhsa-kontrol.py",
-  "ansible/is-durum.py"]
+  "ansible/is-durum.py", "solaris-ldom/ldom-ozet.py"]
 export const OKUYAN_BECERI_BETIGI = new Set(
   OKUYAN_BETIKLER.flatMap((x) => {
     const home = userInfo().homedir
@@ -1543,6 +1590,17 @@ export function tekKomut(k: Komut, b: Baglam): Bulgu[] {
     const of = a.find((x) => x.startsWith("of="))
     if (of && BLOK_AYGIT_RE.test(of.slice(3))) out.push(diskBulgu(`dd ${of}`, [b.uzak ?? "localhost"]))
   }
+  // Solaris (Alp, 2026-12-01): VM durdur/başlat/sil = kullanıcı çalıştırır (K5 mesajı komutu ona bırakır); etiket/slice ve aygıt çıkarma = her seferinde onay
+  if (p === "ldm") {
+    const tur = ldmTur(a)
+    const s = a.filter(secenekDegil).join(" ")
+    if (tur === "kullanici") out.push(sert(`ldm ${s} — LDOM'u durdurur/başlatır/taşır ya da siler: ajan çalıştırmaz, komutu kullanıcıya ver`))
+    else if (tur === "onay") out.push(diskBulgu(`ldm ${s}`, diskHedef))
+  }
+  if (p === "format" && a.length > 0) out.push(diskBulgu(`format ${a.join(" ")}`, diskHedef))
+  if (p === "fmthard") out.push(diskBulgu(`fmthard ${a.join(" ")}`, diskHedef))
+  if ((p === "zpool" || p === "zfs") && a.find(secenekDegil) === "destroy") out.push(diskBulgu(`${p} ${a.join(" ")}`, diskHedef))
+  if (p === "luxadm" && a.includes("offline")) out.push(diskBulgu(`luxadm ${a.join(" ")}`, diskHedef))
   if (p === "shred" && a.some((x) => BLOK_AYGIT_RE.test(x))) out.push(diskBulgu(`shred ${a.filter((x) => BLOK_AYGIT_RE.test(x)).join(" ")}`, [b.uzak ?? "localhost"]))
   if (p === "kill" && /(^|\s)(-\d+|-[A-Z]+|-s\s+\S+|--)\s+-1(\s|$)/.test(a.join(" "))) out.push(sert("kill … -1 (tüm süreçler)"))
   if (p === "git" && a.includes("push") && a.some((x) => /^(-f|--force|--force-with-lease.*|--force-if-includes|--mirror)$/.test(x) || /^\+/.test(x)))
@@ -2146,7 +2204,7 @@ export function kilitDenetle(
     return {
       kilit: "K5",
       sor: true,
-      mesaj: `[kilit — ONAY: YIKICI DİSK KOMUTU] ${[...new Set(diskler.map((x) => x.neden))].join("; ")} → hedef: ${[...new Set(diskler.flatMap((x) => x.hedefler))].join(", ")}${yetki?.tur ? ` (yetki: ${yetkiOzeti(yetki)})` : ""}. Diskteki veri GERİ GELMEZ. Onaylamadan önce bu aygıtın o sunucuda "BOŞ ADAY" olduğunu gör (rhel-depolama disk-durum.py — reboot sonrası harfler değişebilir). Emin değilsen reddet. (Ajan için: reddedilirse başka yazımla deneme.)`,
+      mesaj: `[kilit — ONAY: YIKICI DİSK KOMUTU] ${[...new Set(diskler.map((x) => x.neden))].join("; ")} → hedef: ${[...new Set(diskler.flatMap((x) => x.hedefler))].join(", ")}${yetki?.tur ? ` (yetki: ${yetkiOzeti(yetki)})` : ""}. ${diskler.every((x) => x.neden.startsWith("ldm ")) ? "Aygıt LDOM'dan çıkarılır — misafirde kullanılıyorsa (ASM, pool) kesinti olur. Onaylamadan önce solaris-ldom ldom-ozet.py ile hangi LDOM/disk olduğunu gör." : "Diskteki veri GERİ GELMEZ. Onaylamadan önce bu aygıtın o sunucuda \"BOŞ ADAY\" olduğunu gör (Linux: rhel-depolama disk-durum.py — reboot sonrası harfler değişebilir · Solaris: solaris-ldom ldom-ozet.py)."} Emin değilsen reddet. (Ajan için: reddedilirse başka yazımla deneme.)`,
     }
   return null
 }

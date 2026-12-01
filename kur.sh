@@ -1523,8 +1523,10 @@ kontrol_kurulum() {
   # 5b) Kurum dışı beceriler: 2.x, kendi dizinimiz dışında ~/.claude/skills, ~/.agents/skills ve çalışma dizininden köke kadar
   # .claude/.agents/.opencode altındaki skills'i de yükler (core/src/config/discovery.ts, config/plugin/skill.ts). İlk dördü 2.x
   # ikilisi + `serve` ile ölçüldü (2026-11-25); .opencode, üst dizinler ve <ayar>/skill koddan (ölçülmedi). opencode ÇALIŞTIRILMAZ, dizinler sayılır: `debug skill` 2.x'te yok, `api GET /api/skill` eklentiler yüklenmeden boş döner.
-  local bc_ek=" · dis beceri yok" bc_dizin bc_yol bc_kok bc_dis=0 bc_kaynak="" bc_ad="" bc_gor=" " bc_f
+  local bc_ek=" · dis beceri yok" bc_dizin bc_yol bc_kok bc_dis=0 bc_kaynak="" bc_ad="" bc_gor=" " bc_f bc_yerel="" bc_yerel_n=0 bc_yerel_ad=""
   bc_dizin="${OPS_CALISMA_KOK:-$HOME/ai/work/opencode}"
+  # Sahada yazılan kurum becerileri (beceri-yaz, Alp 2026-12-01): iş kökündeki .opencode/skills — kurum dışı sayılmaz, adıyla gösterilir
+  bc_yerel="$(cd "$bc_dizin/.opencode/skills" 2> /dev/null && pwd -P)" || bc_yerel=""
   [ -d "$bc_dizin" ] || bc_dizin="$HOME"
   bc_dizin="$(cd "$bc_dizin" 2> /dev/null && pwd -P)" || bc_dizin="$HOME" # göreli yol: dirname "." döngüsü olmasın
   local -a bc_kokler=("$HOME/.claude/skills" "$HOME/.agents/skills" "$ayar_dizin/skill")
@@ -1540,6 +1542,14 @@ kontrol_kurulum() {
     case "$bc_gor" in *" $bc_kok "*) continue ;; esac
     bc_gor="$bc_gor$bc_kok "
     [ "$bc_kok" = "$(cd "$ayar_dizin/skills" 2> /dev/null && pwd -P)" ] && continue
+    if [ -n "$bc_yerel" ] && [ "$bc_kok" = "$bc_yerel" ]; then
+      while IFS= read -r bc_f; do
+        [ -n "$bc_f" ] || continue
+        bc_yerel_n=$((bc_yerel_n + 1))
+        bc_yerel_ad="$bc_yerel_ad $(basename "$(dirname "$bc_f")")"
+      done < <(find -L "$bc_kok" -name SKILL.md -type f 2> /dev/null)
+      continue
+    fi
     while IFS= read -r bc_f; do
       [ -n "$bc_f" ] || continue
       bc_dis=$((bc_dis + 1))
@@ -1548,6 +1558,7 @@ kontrol_kurulum() {
     done < <(find -L "$bc_kok" -name SKILL.md -type f 2> /dev/null)
   done
   [ "$bc_dis" -eq 0 ] || bc_ek=""
+  [ "$bc_yerel_n" -eq 0 ] || bc_ek="$bc_ek · yerel $bc_yerel_n ($(echo $bc_yerel_ad | tr ' ' ','))"
 
   # 5) beceriler + AGENTS.md
   local onayli park kurulu_beceri

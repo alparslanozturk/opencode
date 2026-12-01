@@ -17,7 +17,7 @@ gerektiğinde `skill` aracıyla içeriği çeker → bağlam şişmez.
 Dosya biçimi her üç dizinde aynı: `<ad>/SKILL.md`, frontmatter'da `name` + `description`.
 
 **Kural (2026-09-28):** `approved/`'daki her beceri `./kur.sh` ile sahaya kurulur — ayrı bir liste yok,
-sayı hedefi yok (eski "6-10" hedefi kaldırıldı; şu an **46**, 2026-11-11). Kullanılmayan beceri silinmez, `parked/`'a taşınır.
+sayı hedefi yok (eski "6-10" hedefi kaldırıldı; şu an **48**, 2026-12-01). Kullanılmayan beceri silinmez, `parked/`'a taşınır.
 
 ## Düstur: önce sor, her şey kanıtlı (Alp, 2026-11-03 — "her yetenek için genel anlamda böyle sorması ve kanıtlı olması gerekir")
 
@@ -105,7 +105,7 @@ platformda bir iş**; ortak veri/araç tek yerde (`surum-uyum/uyum.py`), diğerl
 - **vcf-** (VMware VCF): veri gelince `vcf-denetim` · `vcf-yukseltme`
 - **rhel-**: `rhel-ca-guven` (CA yükle + kanıtla) · `rhel-yonetim` · `rhel-guncelleme` · `rhel-guvenlik` · `rhel-cis` (CIS L1/L2, OpenSCAP) · `rhel-aide` (dosya bütünlüğü) · `platform-bilgi` (VCF / Google Distributed Cloud / Azure Local bilgi kartı) · `rhel-gpu-surucu` (NVIDIA sürücü/CUDA/FM) · `rhel-depolama` · `rhel-nfs` (açılış sırası, konteyner, üç eksen performans) · `rhel-performans` · `rhel-sorun` · `rhel-teslim` · `rhel-yukseltme` (Leapp 8 → 9 → 10, Satellite CV)
 - **veeam-**: `veeam-linux` (restore hatası, servisler, /tmp noexec)
-- **solaris-**: `solaris-ntp` (mode 6 bulgusu: noquery + svcadm restart, playbook şablonu) · parked `solaris-ldom` (genel keşif)
+- **solaris-**: `solaris-ntp` (mode 6 bulgusu: noquery + svcadm restart, playbook şablonu) · `solaris-ldom` (LDOM host'unda LUN etiketle/ekle, `ldom-ozet.py` tablo + komut üretimi) · sahada yazılan yerel beceriler: `beceri-yaz` → `~/ai/work/opencode/.opencode/skills/`
 - **idm-** (Red Hat IdM + AD trust): `idm-kurulum` · `idm-erisim` (HBAC, sudo, AD grup eşleme) · `idm-bakim` (log şişmesi, logrotate, SSSD debug, KDC'yi yoran istemci)
 - **genel**: `bankacilik-uyum` (BDDK/KVKK/PCI ↔ kanıt) · `ansible` · `kurum-registry` (imaj nereden çekilir: Nexus/Harbor, RKE2 aynaları, çekme hatası) · `belge-oku` (kurum belgesi: Excel/Word/PDF/OneNote) · `git` · `filo-kontrol` · `uzak-envanter` (erişilemeyen ortam: orada topla, burada incele — `uzak-topla.sh` / `uzak-ozet.py`) · `kesinti-sonrasi` (elektrik kesintisi sonrası filo taraması — `kesinti-ozet.py`) · `kurum-envanter` (3 harf → sunucu sayısı, domain, IP blokları; DMZ/DRC — `envanter-harita.py`) · `kume-bul` (envanter + küme kimliği: ad/IP → küme/platform, Rancher haritası, sertifika — `kume-bul.py`) · `rapor` · `sep-paket`
 - **ortak**: `surum-uyum` (uyum.py + çevrimdışı matris/EOL verisi — tüm platformlar)

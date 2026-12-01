@@ -1250,3 +1250,50 @@ rabbit2  10.1.4.79  bulgu kapatıyoruz.`
     expect(kilitDenetle("bash", { command: "ssh baska9 'systemctl restart sisamdagent'" }, workdir, y)?.sor).toBe(true)
   })
 })
+
+describe("Solaris LDOM (Alp, 2026-12-01): okuma serbest · VM durdur/başlat kullanıcıya · format/çıkarma her seferinde onay", () => {
+  const k = (c: string, y?: Yetki) => kilitDenetle("bash", { command: c }, workdir, y)
+  const y = yetkiVer("CN: CHG0000777\nsunucular: ldom-host1")
+  test("okuma: ldm ls/list, echo | format, cfgadm -al, mpathadm, prtvtoc, zpool status, pkg list, swap -l, prctl -n", () => {
+    for (const c of [
+      `ssh ldom-host1 "ldm ls"`, `ssh ldom-host1 "ldm ls -o disk misafir1-ldom"`, `ssh ldom-host1 "ldm list-constraints -x misafir1-ldom"`,
+      `ssh ldom-host1 "ldm -V"`, `ssh ldom-host1 "echo | format"`, `ssh ldom-host1 "cfgadm -al -o show_FCP_dev"`,
+      `ssh ldom-host1 "cfgadm -alv"`, `ssh ldom-host1 "mpathadm list lu"`, `ssh ldom-host1 "prtvtoc /dev/rdsk/c0t1d0s2"`,
+      `ssh ldom-host1 "zpool status -v"`, `ssh ldom-host1 "zfs list -t volume"`, `ssh ldom-host1 "fmadm faulty"`,
+      `ssh ldom-host1 "pkg list -af entire"`, `ssh ldom-host1 "pkg publisher"`, `ssh ldom-host1 "swap -lh"`,
+      `ssh ldom-host1 "prctl -n project.max-shm-memory -i project default"`, `ssh ldom-host1 "ipadm show-addr"`,
+    ]) expect([c, k(c)]).toEqual([c, null])
+  })
+  test("beceri §1 okuma boru hattı ve betik onaysız", () => {
+    expect(k(`ssh root@ldom-host1 "echo '#LDM'; ldm ls -o disk; echo '#FORMAT'; echo | format 2>&1; echo '#MPATH'; mpathadm list lu 2>&1; echo '#ZPOOL'; zpool status 2>&1" | python3 /root/ai/opencode/knowledge/skills/approved/solaris-ldom/ldom-ozet.py -`)).toBeNull()
+    expect(k("python3 /root/ai/opencode/knowledge/skills/approved/solaris-ldom/ldom-ozet.py komut")).toBeNull()
+    expect(k(`ssh root@ldom-host1 'man ldm | col -b | grep -n -A3 add-vdsdev; tail -n 1500 ~/.bash_history'`)).toBeNull()
+  })
+  test("VM'i durduran/başlatan/silen ldm alt komutları yetkiyle de K5 (kullanıcı çalıştırır)", () => {
+    for (const s of ["stop", "unbind", "bind", "start", "remove-domain", "rm-domain", "stop-domain", "migrate"]) {
+      const r = k(`ssh ldom-host1 "ldm ${s} misafir1-ldom"`, y)
+      expect([s, r?.kilit, r?.sor ?? false]).toEqual([s, "K5", false])
+      expect(r?.mesaj).toContain("kullanıcıya ver")
+    }
+  })
+  test("disk/aygıt çıkarma ve etiket her seferinde onay (yetkiyle de)", () => {
+    for (const c of [`ssh ldom-host1 "ldm remove-vdisk misafir1_asm60 misafir1-ldom"`, `ssh ldom-host1 "ldm rm-vdsdev misafir1_asm60@primary-vds0"`]) {
+      const r = k(c, y)
+      expect([c, r?.kilit, r?.sor]).toEqual([c, "K5", true])
+      expect(r?.mesaj).toContain("LDOM'dan çıkarılır")
+    }
+    for (const c of [`ssh ldom-host1 "format -d c0t60060E80d0 -f /var/tmp/x"`, `ssh ldom-host1 "prtvtoc /dev/rdsk/c0t1d0s2 | fmthard -s - /dev/rdsk/c0t2d0s2"`,
+      `ssh ldom-host1 "dd if=/dev/zero of=/dev/dsk/c0t1d0 bs=512 count=5"`, `ssh ldom-host1 "zpool destroy dpool"`, `ssh ldom-host1 "luxadm -e offline /dev/rdsk/c0t1d0s2"`]) {
+      const r = k(c, y)
+      expect([c, r?.kilit, r?.sor]).toEqual([c, "K5", true])
+    }
+  })
+  test("ekleme ve misafir yetkisi normal değişiklik akışı: yetkisiz onay ekranı, yetkiyle serbest", () => {
+    for (const c of [`ssh ldom-host1 "ldm add-vdsdev /dev/dsk/c0t60060E80d0s2 misafir1_asm60@primary-vds0"`,
+      `ssh ldom-host1 "ldm add-vdisk id=60 misafir1_asm60 misafir1_asm60@primary-vds0 misafir1-ldom"`, `ssh ldom-host1 "ldm add-spconfig 20261201"`,
+      `ssh ldom-host1 "chown grid:oinstall /dev/rdsk/c1d60s6"`]) {
+      expect([c, k(c)?.kilit]).toEqual([c, "K1"])
+      expect([c, k(c, y)]).toEqual([c, null])
+    }
+  })
+})

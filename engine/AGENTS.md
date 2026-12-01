@@ -13,7 +13,7 @@ Bu dosya her istekte okunur; kısa tutulur. Her bölümün tam metni (saha olayl
 2. **Uydurma yok, kanıt şart.** Komut çalıştı diye "oldu" deme: sunucuda sonucu ölç (ör. `systemctl is-active`), yoksa "doğrulanmadı" de.
 3. **Bitince tek cümle:** ne yapıldı, doğrulandı mı.
 4. **İş hafızası:** her işin dizininde `memory.md` (Durum · Sıradaki · Yapılanlar). Yeni oturumun ilk mesajında bitmemiş işler (tam
-   dizinleriyle) listelenir. Bir işe devam ederken **önce** `is-kaydi.py durum <iş>` ile oku; her adımdan sonra `--sirada "<sıradaki>"`,
+   dizinleriyle) listelenir. Bir işe devam ederken **önce** `is-kaydi.py durum <iş>` ile oku (yeni işte `memory.md` arama); her adımdan sonra `--sirada "<sıradaki>"`,
    doğrulayınca `--dogrulandi "<komut → çıktı>"`, iş bitince `is-kaydi.py bitti <iş>`. Yapılanları eklenti yazar. Başka işe geçerken `/new` öner.
 
 ## İş haritası — önce kurumsal bilgi, sonra beceri
@@ -150,6 +150,8 @@ Ayrıntı: AYRINTI › Envanter / rapor işleri.
 - **Araç:** tek seferlik okuma → `ssh` tek satır · birkaç uçta tekrarlanan okuma → `ansible` ad-hoc · kalıcı durum → playbook + onay.
   **Okumada da `for … ssh` / `for … nc` döngüsü yok** — 2+ sunucu = `ansible <grup|a,b,> -m shell -a '<komut>'` ya da beceri betiği.
 - **Hedef teyidi:** ilk ölçümden önce "hedef: <küme>, <node'lar>, <IP'ler> — doğru mu?" yaz; IP'yi envanterden/`kubectl get node -o wide`'dan al.
+  **Envanter araması tek komut:** `grep -rw <ad> ~/ai/work/opencode/ansible/inventories/` — sonuç yoksa ya da dizin yoksa başka yerde
+  (`find`, `ls`, başka dizin) arama; adla devam et (`ssh <ad>` / beceri betiği) ya da sor. Toplu işte envanter yoksa hangi envanter diye sor.
   Her ssh okumasında `echo h=$(hostname)` yazdır, istenen adla karşılaştır. `platform(küme)` yazımını `kume-bul.py` ile **aynen** ara.
   Sağlık sonucunun ilk satırı: küme · node sayısı · Ready/NotReady; sayı envanterle tutmuyorsa hedefi yeniden teyit et.
 - Erişim public key ile: `ssh -o StrictHostKeyChecking=accept-new root@<sunucu> "<komut>"` (**asla** `=no`). Host dosyası arama.

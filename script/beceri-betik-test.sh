@@ -145,6 +145,9 @@ python3 "$B/ansible/playbook-denetim.py" pd-tirnak.yml > pd4.txt 2>&1
 icermez "tırnak içindeki | kabuk işlemi sayılmaz" pd4.txt "command-kabuk"
 python3 "$B/ansible/playbook-denetim.py" "$B/solaris-ntp/solaris-ntp-noquery.yaml" > pd5.txt 2>&1; echo "rc=$?" >> pd5.txt
 icerir "solaris-ntp playbook'u denetimden temiz" pd5.txt "rc=0"
+python3 "$B/ansible/playbook-denetim.py" "$B/rhel-depolama/sablon/models-raid10.yaml" > pd6.txt 2>&1
+icermez "RAID10 şablonu: Jinja filtresi (| join) kabuk borusu sayılmaz" pd6.txt "ENGEL"
+icermez "RAID10 şablonu: tekrar uyarısı yok" pd6.txt "tekrar"
 
 # --------------------------------------------------------------------------- envanter-fark
 baslik "envanter-fark.py (mükerrer envanter, Alp 2026-10-26)"
@@ -187,6 +190,10 @@ icerir "yetki = ağ açık" eb.txt "yetki — ağ açık"
 icerir "çıktısı gelmeyen sunucu anılır" eb.txt "app3"
 icerir "IP'siz sunucu ayrı" eb.txt "DNS çözülemedi"
 icerir "erişilemeyen var → çıkış 1" eb.txt "rc=1"
+printf '[a]\nyk1 ansible_host=192.0.2.31\n' > eb2.ini; mkdir -p eb2
+echo '{"unreachable":true,"msg":"Password authentication is disabled to avoid man-in-the-middle attacks.\r\nroot@192.0.2.31: Permission denied (publickey,gssapi-keyex,gssapi-with-mic,password)."}' > eb2/yk1
+python3 "$B/filo-kontrol/erisim-blok.py" eb2 -i eb2.ini > eb2.txt 2>&1
+icerir "yeniden kurulan IdM istemcisi: host anahtarı (yetki değil) → idm-kurulum §5a" eb2.txt "idm-kurulum §5a"
 
 # --------------------------------------------------------------------------- uzak-envanter (uçtan uca, yerel bağlantı)
 baslik "uzak-envanter: uzak-topla.sh → tgz → uzak-ozet.py (Alp 2026-11-04)"
@@ -1594,6 +1601,48 @@ python3 "$L" ldom.txt --ekle ornek1-ldom --lun "$A60" --ilk-id 51 > lo5.txt 2>&1
 icerir "ldom-ozet: dolu id için üretmez" lo5.txt "id dolu: ornek1-ldom id=51"
 python3 "$L" ldom.txt --ekle ornek1-ldom --lun "$A60" --ilk-id 600 --etiket i_asmxx > lo6.txt 2>&1
 icerir "ldom-ozet: 8 karakteri aşan etiket" lo6.txt "8 karakteri aşıyor"
+
+# --------------------------------------------------------------------------- playbook-katalog (Alp 2026-12-01)
+baslik "playbook-katalog.py (kitaplık yerinde, iş envanteri eşleşmesi, kopya farkı)"
+mkdir -p pk/ansible/playbooks pk/dn/31234
+cat > pk/ansible/playbooks/03-ntp.yaml << 'E'
+- name: Chrony yapilandir
+  hosts: all
+  vars:
+    ntp_sunucu: ntp1.ornek.local
+  tasks:
+    - name: chrony.conf yaz
+      ansible.builtin.template: src=chrony.j2 dest=/etc/chrony.conf
+E
+cat > pk/ansible/playbooks/05-ipa.yaml << 'E'
+- hosts: ipa_istemci
+  name: IPA istemci kurulumu
+  vars_prompt:
+    - name: ipa_parola
+      prompt: parola
+  tasks:
+    - name: kayit
+      ansible.builtin.command: ipa-client-install --domain={{ ipa_alan }} -w {{ ipa_parola }} -U
+      register: sonuc
+E
+printf '[gpu]\nornekw2\n' > pk/dn/31234/hosts.ini
+sed 's/ntp1/ntp9/' pk/ansible/playbooks/03-ntp.yaml > pk/dn/31234/01-ntp.yaml
+PK="$B/ansible/playbook-katalog.py"
+OPS_CALISMA_KOK="$PWD/pk" python3 "$PK" > pk1.txt 2>&1
+icerir "katalog: play adı" pk1.txt "IPA istemci kurulumu"
+icerir "katalog: dışarıdan değişken (vars/register sayılmaz)" pk1.txt "ipa_alan  · SORAR: ipa_parola"
+icermez "katalog: vars ile tanımlı değişken dışarıdan sayılmaz" pk1.txt "ntp_sunucu"
+OPS_CALISMA_KOK="$PWD/pk" python3 "$PK" --ara İPA --envanter pk/dn/31234/hosts.ini > pk2.txt 2>&1
+icerir "katalog: Türkçe İ ile arama" pk2.txt "1 playbook · arama: ipa"
+icerir "katalog: iş envanterinde grup yoksa 0 host + is-envanter --ad" pk2.txt "0 host — grup yok: is-envanter.py <etiket> <sunucu> --ad ipa_istemci"
+OPS_CALISMA_KOK="$PWD/pk" python3 "$PK" --ara ntp --envanter pk/dn/31234/hosts.ini > pk3.txt 2>&1
+icerir "katalog: hosts all → iş envanterinin sunucuları" pk3.txt "bu envanterde → 1 host: ornekw2"
+OPS_CALISMA_KOK="$PWD/pk" python3 "$PK" --fark pk/dn/31234/01-ntp.yaml > pk4.txt 2>&1
+icerir "katalog: kopya kitaplıktan farklı (numara öneki farklı da olsa eşleşir)" pk4.txt "FARKLI: kopya ↔ kitaplık"
+icerir "katalog: fark satırı" pk4.txt "+    ntp_sunucu: ntp9.ornek.local"
+cp pk/ansible/playbooks/05-ipa.yaml pk/dn/31234/02-ipa.yaml
+OPS_CALISMA_KOK="$PWD/pk" python3 "$PK" --fark pk/dn/31234/02-ipa.yaml > pk5.txt 2>&1
+icerir "katalog: aynı kopya" pk5.txt "AYNI:"
 
 # Gövdesi büyük beceriler — bilgi, testi düşürmez. ("Önce sor" 2026-11-11'de 46/46 oldu → script/beceri-yazim-denetim.py'de zorunlu.)
 printf '\n'; grep '^BİLGİ' yazim.txt

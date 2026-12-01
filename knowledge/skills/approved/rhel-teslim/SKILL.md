@@ -1,6 +1,6 @@
 ---
 name: rhel-teslim
-description: Yeni sunucu devralma, Satellite kaydı, güncelleme ve birime teslim akışında kullan. "yeni sunucu", "teslim", "devral", "satellite", "abonelik", "güncelle", "playbook sırası", "sep", "ipa client", "xdr", "2. onay", "açık sistem", "sunucu yapılandır", "dmz", "data diski", "disk büyüt" isteklerinde tetiklenir.
+description: Yeni sunucu devralma, Satellite kaydı, güncelleme ve birime teslim akışında kullan. "yeni sunucu", "teslim", "devral", "satellite", "abonelik", "güncelle", "playbook sırası", "sep", "ipa client", "xdr", "2. onay", "açık sistem", "sunucu yapılandır", "yeniden kurulum", "gibi kur", "dmz", "data diski", "disk büyüt" isteklerinde tetiklenir.
 ---
 
 ## Bağlam
@@ -43,8 +43,20 @@ playbook'larıyla yapılandırır (Alp, 2026-11-03). Kullanıcı vermediyse tek 
 
 ## 0. Kurumun kurulum playbook seti (Alp, 2026-10-13; 2026-11-03 güncel)
 
-Kurulum elle komutla değil, çalışma dizinindeki `ansible/playbooks/` ile yapılır. Önce dizini listele
-(adlar değişebilir), her playbook'u çalıştırmadan önce oku ve ne yapacağını/hangi değişkeni istediğini söyle.
+Kurulum elle komutla değil, çalışma dizinindeki `ansible/playbooks/` (kitaplık) ile yapılır — yeniden kurulumda da (Alp, 2026-12-01:
+saha W2 yeniden kurulumunda ssh ile tek tek komut, uydurma Satellite URL'si ile chrony, sunucudan sunucuya scp denendi; hazır 03-ntp/04-subs/
+05-ipa kullanılmadı). Sıra:
+1. `is-envanter.py` → işin `hosts.ini`'si (yalnız kurulan sunucu).
+2. Katalog: `python3 /root/ai/opencode/knowledge/skills/approved/ansible/playbook-katalog.py --envanter <iş>/hosts.ini` — adlar değişebilir,
+   tablo dizinden okunur; ne yaptığını ve istediği değişkeni tablodan söyle.
+3. **Plan tablosu (kısa):** adım · playbook (kitaplık `NN-…` / yazılacak / kullanıcı elle / **başka ekip — yapılmaz**, ör. kümeye join) ·
+   değişken. Lokal/DMZ önce ölçülür (aşağıda) ve playbook/değer seti ona göre seçilir; emin değilsen sor. Kullanıcının verdiği adımı
+   (ör. "toolkit `tar xzf` ile açılır") genişletme — ek komut ekleme.
+4. "yap" → playbook **yerinde**, `-i <iş>/hosts.ini … --list-hosts` ile hedef göster → koş → doğrula (`ansible` §1c).
+
+**"X'i Y gibi kur"** = benzer kur, kopyala değil: Y (kurulu, referans) **envantere girmez**, yalnız ssh ile okunur (`lsblk`, `rpm -qa`,
+`systemctl list-unit-files --state=enabled`, `mdadm --detail`) ve farklar tabloya konur; X'in yapılandırması kitaplıktan gelir. Y'de
+değişiklik yok. Y'den dosya gerekiyorsa kontrol makinesi üzerinden (`fetch` → `copy`) ve önce kullanıcıya sor.
 Sıra (2026-10-13 itibarıyla):
 
 ```

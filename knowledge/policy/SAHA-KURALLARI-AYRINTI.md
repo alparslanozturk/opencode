@@ -373,7 +373,7 @@ değerdi.
   disable) — bunları "açın" diye önerme, sorun teşhisinde sebep sayma. Yeni sunucuda IPv6 kapatılmış olabilir (IdM sunucusu
   çekirdekte IPv6 ister — `idm-kurulum`). **root ssh kapatılmaz** (kurum politikası; CIS 5.1.20 istisnası) — erişim IdM + AD trust,
   HBAC/sudo kurallarıyla (`idm-erisim`); "PermitRootLogin no yapın" diye önerme. DNS ve NTP MS AD'den.
-- **ssh güvenliği:** `StrictHostKeyChecking=accept-new` kullan — **asla `no`**.
+- **ssh güvenliği:** `StrictHostKeyChecking=accept-new` kullan — `no` yalnız yeniden kurulan sunucuya ilk bağlantıda (`idm-kurulum` §5a, Alp 2026-12-01).
 - **🚫 dahili-bulut erişilemez** (bilinen kısıt): `dahili-bulut.ornek.local` / `192.0.2.x` / `198.51.100.x` —
   bu adreslere ssh **denenmez**; envantere "erişilemez (bilinen kısıt)" notuyla konur (gerçek
   kurum adı/aralığı için Alp'e sor — burada bilinçli olarak genelleştirildi, 2026-09-16, K2).

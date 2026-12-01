@@ -22,6 +22,8 @@ SINIFLAR = [
     (r"Connection timed out|Operation timed out|timed out during banner", "zaman", "zaman aşımı (cevap yok)"),
     (r"No route to host|Network is unreachable", "yol", "yol yok"),
     (r"Connection refused", "acik", "reddedildi — ağ açık, sshd kapalı/başka port"),
+    # Alp 2026-12-01: yeniden kurulan IdM istemcisi — IdM'deki eski host anahtarı; mesajın sonunda "Permission denied" da var, önce bu
+    (r"Password authentication is disabled to avoid man-in-the-middle", "acik", "host anahtarı değişti (yeniden kurulum?) — ağ açık, idm-kurulum §5a"),
     (r"Permission denied|Authentication failed|Too many authentication failures", "acik", "yetki — ağ açık, anahtar/kullanıcı"),
     (r"Host key verification failed|REMOTE HOST IDENTIFICATION HAS CHANGED", "acik", "host anahtarı — ağ açık"),
     (r"Connection reset|Connection closed|kex_exchange", "acik", "bağlantı kapandı — ağ açık, ssh bozuk"),

@@ -819,9 +819,18 @@ describe("G101: --limit'siz ansible-playbook — hedef -i ile verilen (iş) enva
     expect(kilitDenetle("bash", pb("hosts-kotu-20261022-1430.ini"), dz, y(["sdlaiworker01", "10.0.5.11"]))?.kilit).toBe("K1")
     expect(kilitDenetle("bash", pb("hosts-grupvars-20261022-1430.ini"), dz, y(["sdlaiworker01", "10.0.5.99"]))?.kilit).toBe("K1")
   })
-  test("-i yok (ansible.cfg envanteri) → hedef belirsiz, K1", () => {
+  test("-i yok (ansible.cfg = ana envanter) ve --limit yok → K5 (Alp 2026-12-01)", () => {
     const yy = y(["sdlaiworker01", "10.0.5.11"])
-    expect(kilitDenetle("bash", { command: "cd ansible && ansible-playbook playbooks/12-cert.yaml" }, dz, yy)?.kilit).toBe("K1")
+    const r = kilitDenetle("bash", { command: "cd ansible && ansible-playbook playbooks/12-cert.yaml" }, dz, yy)
+    expect(r?.kilit).toBe("K5")
+    expect(r?.mesaj).toContain("ana envanter")
+  })
+  test("ana envanter + -l → K1 (onay), ana envanter limitsiz → K5", () => {
+    writeFileSync(dz + "/ansible/inventories/hosts.ini", "[g]\nsdlaiworker01 ansible_host=10.0.5.11\nsdlaiworker02 ansible_host=10.0.5.12\n")
+    expect(kilitDenetle("bash", pb("hosts.ini"), dz, undefined)?.kilit).toBe("K5")
+    expect(kilitDenetle("bash", { command: "cd ansible && ansible-playbook -i inventories/hosts.ini playbooks/12-cert.yaml -l sdlaiworker01" }, dz, undefined)?.kilit).toBe("K1")
+    expect(kilitDenetle("bash", { command: "cd ansible && ansible-playbook -i inventories/hosts.ini playbooks/12-cert.yaml --limit=sdlaiworker01" }, dz, y(["sdlaiworker01", "10.0.5.11"]))).toBeNull()
+    expect(kilitDenetle("bash", { command: "cd ansible && ansible-playbook -i inventories/hosts.ini playbooks/12-cert.yaml --list-hosts" }, dz, undefined)).toBeNull()
   })
 })
 
@@ -1295,5 +1304,27 @@ describe("Solaris LDOM (Alp, 2026-12-01): okuma serbest · VM durdur/başlat kul
       expect([c, k(c)?.kilit]).toEqual([c, "K1"])
       expect([c, k(c, y)]).toEqual([c, null])
     }
+  })
+})
+
+describe("Kitaplık + RAID10 şablonu (Alp, 2026-12-01)", () => {
+  const { mkdirSync, writeFileSync, readFileSync } = require("fs")
+  const dz = workdir + "-raid10"
+  mkdirSync(dz + "/dn/31234", { recursive: true })
+  writeFileSync(dz + "/dn/31234/hosts.ini", "[gpu]\nornekw2\n")
+  writeFileSync(dz + "/dn/31234/01-models-raid10.yaml",
+    readFileSync(`${import.meta.dir}/../../../knowledge/skills/approved/rhel-depolama/sablon/models-raid10.yaml`, "utf8"))
+  const y: Yetki = { tur: "CN", cn: "31234", krizMetni: false, sunucular: ["ornekw2"], zaman: Date.now(), esler: ["ornekw2"] }
+  const k = (c: string, yy?: Yetki) => kilitDenetle("bash", { command: c }, dz, yy)
+  test("RAID10 şablonu (mdadm --create, mkfs) yetki olsa da her çalıştırmada disk onayı (K5 sor)", () => {
+    const r = k("ansible-playbook -i dn/31234/hosts.ini dn/31234/01-models-raid10.yaml -l ornekw2 -e md_secenek=", y)
+    expect(r?.kilit).toBe("K5")
+    expect(r?.sor).toBe(true)
+  })
+  test("--list-hosts serbest", () => {
+    expect(k("ansible-playbook -i dn/31234/hosts.ini dn/31234/01-models-raid10.yaml -l ornekw2 --list-hosts")).toBeNull()
+  })
+  test("katalog betiği okuma", () => {
+    expect(k("python3 /root/ai/opencode/knowledge/skills/approved/ansible/playbook-katalog.py --ara ipa --envanter dn/31234/hosts.ini")).toBeNull()
   })
 })

@@ -152,6 +152,9 @@ bu makinede servis/paket/kullanıcı/ağ/disk komutları ve çalışma dizini d�
 (`df -h`, `systemctl is-active` …) ise yetki sorulmaz. Rol, include/import, bilinmeyen modül, Jinja'lı komut ya da
 okunamayan dosya → değişiklik sayılır (kilit devrede). Playbook içindeki `command`/`shell` komutlarına **K5 de
 uygulanır** (`rm -rf /` gibi yıkıcı komut, KURULUM/CN yetkisi olsa bile engellenir).
+**Ana envanter + `--limit`'siz** (Alp, 2026-12-01): `ansible-playbook -i …/inventories/hosts.ini` ya da `-i`'siz (ansible.cfg envanteri)
+değişiklik playbook'u `-l` olmadan → K5 (kurumun tüm sunucuları). İşin `hosts.ini`'si (`dn/<numara>/`, `is/<gün>-<etiket>/`) ile `-l`
+gerekmez — hedef o işin sunucularıdır; `--list-hosts`/`--check` her durumda serbest.
 
 ## Kilitlerin sınırları (dürüst liste)
 

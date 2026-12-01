@@ -63,7 +63,7 @@ Değişiklik numarası (CN/DN) verilen iş **tek dizinde** durur; tarih/saat ad'
 ```
 <çalışma dizini>/
   inventories/hosts.ini        ana envanter — KAYNAK, işe göre değiştirme
-  playbooks/                   hazır playbook'lar — okunur, iş dizinine kopyalanır
+  playbooks/                   kitaplık (altın kopya) — işi görüyorsa YERİNDE koşulur; güncel olan hep budur
   dn/29000/                    iş dizini (numara yazıldığı gibi; dn29000 → dn/29000)
     hosts.ini                  iş envanteri (is-envanter.py) — işin TÜM sunucuları, gruplarla: [dtl], [stl] …
     01-fstab-kontrol.yaml      playbook'lar: sıradaki numara + ad
@@ -79,7 +79,11 @@ Sıra — her adımda dur, kullanıcının o adım için onayını al:
 3. **Okuma:** `ansible all -i dn/<numara>/hosts.ini -m shell -a '<okuma>' -t cikti/filo/<etiket>` — okuma için ad-hoc serbest.
    `for … ssh` döngüsü yazma.
 4. **Playbook:** değişiklik (reboot, `dnf update`, dosya) **playbook'la** — `dn/<numara>/01-<ad>.yaml`, **şablondan** (§1c):
-   reboot → `sablon/reboot.yaml` kopyası, diğerleri `sablon/iskelet.yaml`. Hazırı varsa `ansible/playbooks/`'tan oku (§8), kopyala. `ansible … -m shell -a "dnf update -y | tail"` değişiklik yolu **değil**
+   reboot → `sablon/reboot.yaml` kopyası, diğerleri `sablon/iskelet.yaml`. **Önce kitaplık** (Alp, 2026-12-01): `playbook-katalog.py --ara
+   <sözcük> --envanter dn/<numara>/hosts.ini` — işi gören playbook **yerinde** koşar: `-i dn/<numara>/hosts.ini ansible/playbooks/<dosya>`,
+   farklı değer `-e` ile (kitaplık dosyasına yazma; Alp parola/değer düzeltmelerini orada yapar). `hosts:` iş envanterinde 0 host'a denk
+   geliyorsa katalog söyler → `is-envanter.py <numara> <sunucu> --ad <o grup>`. Uymuyorsa iş dizinine kopyala ya da yaz — **tek kullanımlık**;
+   sonraki işte yeniden kullanmadan önce `playbook-katalog.py --fark <kopya>`. `ansible … -m shell -a "dnf update -y | tail"` değişiklik yolu **değil**
    (`| tail` çıkış kodunu yutar — hata "ok" görünür, G26).
 5. **Denetim:** `playbook-denetim.py` + `--syntax-check` + `--list-hosts` → planı `logs/plan.md`'ye yaz, kullanıcıya göster, **onay bekle**.
 6. **Önce tek sunucu:** §1c standart komutu `-l <sunucu>` ile → `is-durum.py dn/<numara>` + hedefte doğrula, kullanıcıya göster.

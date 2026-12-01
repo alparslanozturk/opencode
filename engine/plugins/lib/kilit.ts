@@ -1238,7 +1238,7 @@ const OKUYAN_BETIKLER = ["kurum-registry/imaj-yol.py", "rhel-ca-guven/ca-dogrula
   "rhel-yukseltme/leapp-rapor.py", "rke2-gpu/gpu-dagilim.py", "surum-uyum/uyum.py", "rapor/oturum-ozet.py", "kurum-envanter/envanter-harita.py",
   "kesinti-sonrasi/kesinti-ozet.py", "git/envanter-fark.py", "filo-kontrol/erisim-blok.py", "uzak-envanter/uzak-ozet.py",
   "rhel-aide/aide-ozet.py", "rhel-guncelleme/rhsa-kontrol.py",
-  "ansible/is-durum.py", "solaris-ldom/ldom-ozet.py"]
+  "ansible/is-durum.py", "solaris-ldom/ldom-ozet.py", "ansible/playbook-katalog.py"]
 export const OKUYAN_BECERI_BETIGI = new Set(
   OKUYAN_BETIKLER.flatMap((x) => {
     const home = userInfo().homedir
@@ -1305,6 +1305,21 @@ export const COKLU_LIMIT =
   "ansible'da birden çok -l/--limit: yalnız SONUNCUSU uygulanır (öncekiler sessizce yok sayılır) — desenleri tek -l içinde ':' ile birleştir, ör. -l 'splast*:spd2ast*', önce --list-hosts ile doğrula"
 export function cokluLimit(a: string[]): boolean {
   return a.filter((x) => x === "-l" || x === "--limit" || x.startsWith("--limit=") || (/^-l./.test(x) && !x.startsWith("--"))).length > 1
+}
+
+// Alp (2026-12-01): kitaplık playbook'u ana envanterle --limit'siz koşarsa hedef kurumun TÜM sunucularıdır. İşin kendi hosts.ini'si
+// (is-envanter.py) ya da -l şart. -i yoksa ansible.cfg'nin envanteri (ana envanter) kullanılır.
+export const ANA_ENVANTER_LIMITSIZ =
+  "ansible-playbook ana envanterle (inventories/hosts.ini ya da -i yok) ve --limit'siz — kurumun tüm sunucularında koşar: işin envanterini kullan (-i dn/<numara>/hosts.ini · is/<gün>-<etiket>/hosts.ini, is-envanter.py) ya da -l <sunucu> ekle; önce --list-hosts"
+export function anaEnvanterLimitsiz(a: string[]): boolean {
+  if (secenekDegeri(a, "-l", "--limit") || a.some((x) => /^-l./.test(x) && !x.startsWith("--"))) return false
+  const iler: string[] = []
+  for (let i = 0; i < a.length; i++) {
+    const m = /^(?:-i|--inventory|--inventory-file)(?:=(.+))?$/.exec(a[i])
+    if (m) iler.push(m[1] ?? a[i + 1] ?? "")
+    else if (/^-i./.test(a[i])) iler.push(a[i].slice(2))
+  }
+  return iler.length === 0 || iler.some((x) => /(^|\/)inventories\/hosts\.ini$/.test(x))
 }
 
 export function secenekDegeri(a: string[], ...adlar: string[]): string | null {
@@ -1672,6 +1687,7 @@ export function tekKomut(k: Komut, b: Baglam): Bulgu[] {
       } else if (kitaplar.length > 0 && kitaplar.every((k) => playbookSaltOkunur(yolCoz(k, b), b))) return out
     }
     if (cokluLimit(a)) return [...out, sert(COKLU_LIMIT)]
+    if (anaEnvanterLimitsiz(a)) return [...out, sert(ANA_ENVANTER_LIMITSIZ)]
     const limit = secenekDegeri(a, "-l", "--limit")
     const hedefler = limit ? limitCoz(limit, a, b) : envanterHedefleri(a, b)
     return [...out, degisiklik(`ansible-playbook ${a.filter(secenekDegil).find((x) => /\.ya?ml$/.test(x)) ?? ""} (--check yok)`.trim(), hedefler)]

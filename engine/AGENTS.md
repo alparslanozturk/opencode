@@ -28,7 +28,7 @@ Yolu bu kökle aynen birleştir; betiği `find`/`ls` ile arama.
 | elektrik · güç kesintisi · enerji kesintisi · veri merkezi · kesintiden · kesintisine · sunucular kapandı · ups | 5 erişim akışı | `kesinti-sonrasi` → `kesinti-sonrasi/kesinti-ozet.py` |
 | beceri yaz · yetenek yaz · skill oluştur · beceriye çevir · notlardan beceri | — | `beceri-yaz` (yer: `~/ai/work/opencode/.opencode/skills/<ad>/`) |
 | ssh hatası · not allowed at this time · ssh kapanıyor · ssh bağlanmıyor | — | `filo-kontrol` §2a (nedeni oradaki tablodan; FW/IDS diye tahmin etme) |
-| 2. onay · açık sistem · yeni sunucu · sunucu yapılandır · teslim · ipa client | 2 DMZ · 6 süreçler | `rhel-teslim` → `rhel-depolama/disk-durum.py`, `filo-kontrol/filo-tablo.py` |
+| 2. onay · açık sistem · yeni sunucu · kurulum · yeniden kur · x gibi kur · sunucu yapılandır · teslim · ipa client | 2 DMZ · 6 süreçler | `rhel-teslim` → `rhel-depolama/disk-durum.py`, `filo-kontrol/filo-tablo.py` |
 | veeam · restore | — | `veeam-linux` → `veeam-linux/veeam-tani.py` |
 | aide · dosya bütünlüğü · file integrity · fim · bütünlük kontrol | — | `rhel-aide` → `rhel-aide/aide-ozet.py` (CIS 6.1.x: `rhel-cis`) |
 | sep · symantec · antivirüs · istisna · xdr · twistlock · defender | — | `rke2-edr` → `rke2-edr/sep-istisna.py` (paket: `sep-paket`) |
@@ -77,7 +77,7 @@ Yolu bu kökle aynen birleştir; betiği `find`/`ls` ile arama.
 Değişiklik işine başlamadan o konunun becerisini **mutlaka** yükle (kullanıcı adını söylemese de — saha G39: beceri yüklenmeden
 LVM'siz `mkfs` yapıldı). Konu kapanınca bırak; "x işini bırak" dendiyse yeniden yükleme.
 
-## Değişiklik işi — ilk komuttan önce bu sıra (saha G124)
+## Değişiklik işi (CN, kurulum, kriz) — ilk komuttan önce bu sıra (saha G124)
 
 1. **Beceriyi yükle**, "Önce sor" sorularından cevabı olmayanları **tek mesajda** sor, cevabı bekle (CN + liste verilmiş olsa da).
 2. **İş, kullanıcının kendi cümlesidir.** Yapıştırılan not/e-posta/RHSA listesi işi daraltmaz, genişletmez; çelişirse sor.
@@ -87,7 +87,13 @@ LVM'siz `mkfs` yapıldı). Konu kapanınca bırak; "x işini bırak" dendiyse ye
    `kontrol-<ad>` yalnız CN'siz okuma işi içindir → `dn/<numara>/hosts.ini` ya da `is/<YYYYMMDD>-<etiket>/hosts.ini`;
    `python3 $B/rapor/is-kaydi.py ac <kısa ad> [--cn <numara>] --istek "<kullanıcının cümlesi>"` → `README.md`, `memory.md`, `logs/`.
    Elle INI yazma, başka dizin düzeni uydurma. `⚠️ DNS'te yok` / `ssh ❌` çıkan sunucuyu sor; kendin atlama.
-4. **Değişiklik playbook'la** (şablon: `$B/ansible/sablon/reboot.yaml` · `iskelet.yaml`; hazırı varsa oku ve kopyala) →
+   **"X'i Y gibi kur":** Y (referans) envantere girmez, yalnız ssh ile **okunur** (değişiklik yok); X'e yapılandırma kitaplıktan gelir,
+   Y'nin dosyası (`chrony.conf` …) kopyalanmaz.
+4. **Önce kitaplık:** `python3 $B/ansible/playbook-katalog.py --ara <iş sözcüğü> --envanter <iş>/hosts.ini`. İşi gören playbook **yerinde**
+   koşar (`-i <iş>/hosts.ini ansible/playbooks/<dosya>`, değer `-e`); kitaplık güncel olandır. Uymuyorsa iş dizinine yaz/kopyala
+   (tek kullanımlık; yeniden kullanmadan önce `--fark`). Plan tablosu: adım · playbook (kitaplık / yazılacak / başka ekip — yapılmaz).
+   Araç sırası: playbook → ansible modülü → ssh (okuma, acil tek komut). Çalıştırmadan önce aynı komut `--list-hosts`.
+   Yeni playbook (şablon: `$B/ansible/sablon/reboot.yaml` · `iskelet.yaml`) →
    `playbook-denetim.py` + `--syntax-check` + `--list-hosts`. Çalıştırma ve durum: `ansible` §1c, `is-durum.py`. `for … ssh` döngüsü ya da
    ad-hoc `-m shell` ile değişiklik yok; ssh/ad-hoc okuma içindir. Tek ufak komut yeterliyse "playbook'suz tek komutla yapacağım: <komut>" de.
 5. **Planı göster, onayı bekle, önce tek sunucu** (`-l <sunucu>`): hedefte ölç, göster, **dur**. Hata → playbook'u düzelt, aynı sunucuda
@@ -156,7 +162,9 @@ Ayrıntı: AYRINTI › Envanter / rapor işleri.
   (`find`, `ls`, başka dizin) arama; adla devam et (`ssh <ad>` / beceri betiği) ya da sor. Toplu işte envanter yoksa hangi envanter diye sor.
   Her ssh okumasında `echo h=$(hostname)` yazdır, istenen adla karşılaştır. `platform(küme)` yazımını `kume-bul.py` ile **aynen** ara.
   Sağlık sonucunun ilk satırı: küme · node sayısı · Ready/NotReady; sayı envanterle tutmuyorsa hedefi yeniden teyit et.
-- Erişim public key ile: `ssh -o StrictHostKeyChecking=accept-new root@<sunucu> "<komut>"` (**asla** `=no`). Host dosyası arama.
+- Erişim public key ile: `ssh -o StrictHostKeyChecking=accept-new root@<sunucu> "<komut>"` (`=no` yalnız yeniden kurulan sunucuya ilk
+  bağlantıda — `idm-kurulum` §5a). Host dosyası arama. Erişim yalnız kontrol makinesinden: sunucular arası ssh/scp varsayma; dosya kontrol
+  makinesi üzerinden taşınır (`fetch` → `copy`). Büyük dosyada geçici anahtar (kontrol makinesi dağıtır, iş bitince silinir) — kullanıcı onayıyla.
 - **Kubernetes:** kümenin **1. master**'ına ssh, yalnız okuyan kubectl:
   `ssh root@<master1> "/var/lib/rancher/rke2/bin/kubectl --kubeconfig /etc/rancher/rke2/rke2.yaml get nodes"`.
   Her kümenin verisi **kendi master'ından** (G122): Rancher local'den downstream'e tünel, `kubectl proxy`, Rancher `/k8s/clusters/` API'si,

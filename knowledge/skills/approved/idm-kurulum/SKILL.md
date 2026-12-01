@@ -1,6 +1,6 @@
 ---
 name: idm-kurulum
-description: Red Hat IdM (FreeIPA) sunucu/replika kurarken, AD trust kurarken ve IdM sertifikasını (MSCA, subCA) yenilerken kullan — entegre DNS yok, AD DNS kayıt listesi. "idm kur", "freeipa", "ipa-server-install", "replica", "ad trust", "ipa-adtrust-install", "ldaps sertifika", "subca değişti", "getcert", "ipa-client-install" isteklerinde tetiklenir. HBAC/sudo/erişim `idm-erisim`. Değişikliktir (yetki).
+description: Red Hat IdM (FreeIPA) sunucu/replika, AD trust kurulumu, IdM sertifikası (MSCA, subCA) yenileme; istemci katılımı ve yeniden kurulan istemciye ssh. "idm kur", "freeipa", "ipa-server-install", "replica", "ad trust", "ldaps sertifika", "subca değişti", "getcert", "ipa-client-install", "force-join", "password authentication is disabled" isteklerinde. Erişim `idm-erisim`. Değişikliktir.
 ---
 
 # IdM sunucusu + AD trust — AD DNS'li ortam
@@ -130,6 +130,31 @@ Kurum düzeni: ana merkezde (`s…`) 2, DRC'de (`d…`) 1 IdM sunucusu — ad ka
 `ipa-client-install --domain idm.<ad-alan> --mkhomedir --no-ntp` (NTP AD'den) — sunucu bulma DNS SRV kayıtlarıyla; kayıtlar yoksa `--server`
 verilir (genel). Sonra `authselect current` (sssd profili beklenir) · `id <ad-kullanıcı>@<ad-alan>` · erişim kuralları → `idm-erisim`.
 CIS taramasından **önce** katıl (`rhel-cis` §3 authselect notu).
+
+## 5a. Yeniden kurulan istemciye ssh — "Password authentication is disabled to avoid man-in-the-middle" (Alp, 2026-12-01)
+
+**Neden:** IdM istemcisi olan kontrol makinesinde ssh, host anahtarını SSSD üzerinden IdM'deki host kaydından alır
+(`man sss_ssh_knownhosts`: `KnownHostsCommand /usr/bin/sss_ssh_knownhosts %H`; eski kurulumlarda `ProxyCommand sss_ssh_knownhostsproxy` +
+`GlobalKnownHostsFile /var/lib/sss/pubconf/known_hosts` — hangisi olduğunu kontrol makinesinde
+`grep -rhiE "KnownHostsCommand|ProxyCommand|GlobalKnownHostsFile" /etc/ssh/ssh_config /etc/ssh/ssh_config.d/` gösterir). İşletim sistemi
+yeniden kurulunca sunucunun anahtarı değişir, IdM'de **eskisi** durur → ssh anahtarı uyuşmaz der, parolayı da kapatır. Kayıt silinmez;
+yeniden katılım `--force-join` ile yapılır (Alp).
+[freeipa commit 7d54a6d](https://pagure.io/freeipa/c/7d54a6daaf0ef91d608d67b3c70e2d566868be05) (sss_ssh_knownhosts varsa KnownHostsCommand)
+
+1. **İlk bağlantı (IPA henüz kurulmadı) — tek seferlik, yalnız yeniden kurulan sunucu için:** sistem ssh ayarını (IPA eki dahil) devre dışı
+   bırak — `-F none` "no configuration files will be read" (`man ssh`):
+   `ssh -F none -o GlobalKnownHostsFile=/dev/null -o UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no root@<ip> 'hostname'`.
+   `-o ProxyCommand=none` yetmeyebilir — kontrol makinesi `KnownHostsCommand` kullanıyorsa o hâlâ çalışır (yukarıdaki grep).
+   Ansible'da aynı ayar: `-e "ansible_ssh_common_args='-F none -o GlobalKnownHostsFile=/dev/null -o UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no'"`
+   `[SAHA]` (sahada ölçülmedi — ilk kullanımda sonucu göster).
+2. **Yeniden katılım:** `05-ipa` (kurum playbook'u, `--force-join`) — işin `hosts.ini`'si ile. Yeniden katılım yeni SSH anahtarlarını IdM'e
+   yazar ([RHEL 10 — Re-enrolling an IdM client](https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/10/html/installing_identity_management/re-enrolling-an-idm-client)).
+   Zorla katılım, kayıt `host-disable` ile kapatılmadıysa ve istemci `--uninstall` ile kaldırılmadıysa çalışır
+   ([FreeIPA — Forced client re-enrollment](https://www.freeipa.org/page/V3/Forced_client_re-enrollment)).
+3. **Doğrula:** ayarsız `ssh root@<sunucu> hostname` çalışmalı. Hâlâ uyuşmazsa karşılaştır (okuma): sunucuda
+   `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` ↔ `ipa host-show <fqdn> --all | grep -i sshpubkeyfp`. IdM'deki eskiyse düzeltme
+   `ipa host-mod <fqdn> --sshpubkey="$(cat …pub)"` (değişiklik — onay)
+   ([freeipa-users, 2015](https://listman.redhat.com/archives/freeipa-users/2015-November/020098.html)).
 
 ## 6. MSCA sertifika işleri (değişiklik — elle; IdM CA'nın verdiklerini certmonger yeniler)
 

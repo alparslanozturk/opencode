@@ -194,7 +194,8 @@ def denetle(dosya):
                 ekle(s, "UYARI", "pipefail", "boru (|) var, set -o pipefail yok → ilk komut düşse de görev başarılı görünür "
                      "(G26: `dnf … | tail`)")
             # tırnak içindeki | > ; (ör. grep -E 'a|b' deseni) command'a tek argüman olarak gider — kabuk işlemi değil
-            tirnaksiz = re.sub(r"'[^']*'|\"[^\"]*\"", "", metin)
+            # Jinja ifadesi ({{ x | join(' ') }}) kabukta değil şablonda çözülür — filtre borusu kabuk işlemi değil (2026-12-01)
+            tirnaksiz = re.sub(r"'[^']*'|\"[^\"]*\"", "", re.sub(r"\{\{.*?\}\}", "J", metin, flags=re.S))
             if kisa == "command" and re.search(r"[|><;&]|\$\(", tirnaksiz):
                 ekle(s, "ENGEL", "command-kabuk", "command modülü kabuk işlemi (| > ; && $()) yapmaz → shell gerekir")
             if re.search(r"\becho\b[^\n|;&]*\b(complete|completed|done|success|tamam|başarılı|basarili|bitti|ok)\b", metin, re.I):

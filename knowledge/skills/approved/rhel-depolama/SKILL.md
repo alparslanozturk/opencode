@@ -246,7 +246,14 @@ grep -v "^#" /etc/mdadm.conf 2>/dev/null; findmnt -no SOURCE,FSTYPE,OPTIONS /mod
 xfs_info /models 2>/dev/null | head -3; for d in /dev/md[0-9]* $(findmnt -no SOURCE /models); do [ -b $d ] && echo ra $d $(blockdev --getra $d); done'
 ```
 
-**Dönüşüm sırası (w1/w2 — sahada denenmedi; her adım ayrı komut, ayrı onay; CN altında `ansible` becerisi akışı):**
+**Kurulum playbook'la** (Alp, 2026-12-01: "RAID10 yapılması da ansible ile yapılmalıydı" — saha W2 yeniden kurulumunda elle `mdadm` ile
+kuruldu, diskler `nvme[0234…]` diye elle yazıldı, planda `mdadm.conf`/`fstab` yoktu → açılışta `/models` gelmeyebilir). Şablon:
+`/root/ai/opencode/knowledge/skills/approved/rhel-depolama/sablon/models-raid10.yaml` → iş dizinine kopyala; diskler `disk-durum.py`'nin
+**BOŞ** listesinden `-e '{"md_diskler": [...]}'`; referans node (w3) değerleri farklıysa `-e md_secenek=… models_secenek=…`. Şablon: imza
+yok kontrolü (`blkid -p` rc=2) → `mdadm --create` → `mdadm.conf` → VG/LV → xfs → `fstab` UUID → mount → ölçüm. Referans node yalnız okunur.
+Elle kurulmuş node'da önce bak (okuma): `cat /etc/mdadm.conf; grep -w /models /etc/fstab` — boşsa eksik adımlar şablonun ilgili görevleri.
+
+**Dönüşüm sırası (dolu w1/w2 — sahada denenmedi; boşaltma/silme adımları ayrı onay; kurulum kısmı 4–6 = şablon):**
 1. Node boşaltılır (cordon/drain — küme sahibi) ve `/models`'ı kullanan pod kalmadığı doğrulanır (`fuser -vm /models` boş).
 2. Eski yapı kaydedilir: yukarıdaki komutun çıktısı + `mdadm --detail --scan` iş dizinine.
 3. `umount /models`, fstab satırı yorum yapılır (yedekle), eski LV/VG kaldırılır, eski md durdurulur (`mdadm --stop`), üyelerde

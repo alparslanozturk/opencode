@@ -1,0 +1,140 @@
+---
+# ŞABLON — GPU node'unda boş NVMe'lerden md RAID10 → LVM vg_models/lv_models → xfs → /models (rhel-depolama §8b; Alp 2026-12-01:
+# "RAID10 yapılması da ansible ile yapılmalıydı" — saha W2 yeniden kurulumunda elle mdadm ile kuruldu, mdadm.conf/fstab adımı planda yoktu).
+# Yalnız GPU node'ları (başka sunucularda NVMe yok — Alp). Yalnız ansible.builtin (çevrimdışı sahada koleksiyon kurulamaz).
+#
+# Kullanım (iş dizinine kopyala; tek sunucu, diskler disk-durum.py'nin BOŞ listesinden — glob/elle aralık YAZMA):
+#   ansible-playbook -i <iş>/hosts.ini <iş>/0N-models-raid10.yaml -l <sunucu> --list-hosts
+#   ansible-playbook -i <iş>/hosts.ini <iş>/0N-models-raid10.yaml -l <sunucu> \
+#     -e '{"md_diskler": ["/dev/nvme0n1","/dev/nvme2n1", …]}'
+# Referans (kurulu) node'un değerleri önce okunur (§8b karşılaştırma komutu); farklıysa -e md_secenek="--chunk=… --layout=…" ve
+# -e models_secenek="<w3'teki fstab seçenekleri>". Verilmezse mdadm varsayılanı (near=2, 512K — man mdadm) ve "defaults".
+# Geri dönüşü olmayan adımlar (mdadm --create, mkfs) güvenlik kilidinde her çalıştırmada ayrı onay ister.
+
+- name: "GPU node /models — md RAID10 + LVM + xfs"
+  hosts: all
+  become: true
+  gather_facts: false
+  serial: 1
+  max_fail_percentage: 0
+  vars:
+    md_cihaz: /dev/md0
+    md_secenek: ""
+    vg_ad: vg_models
+    lv_ad: lv_models
+    bag_nokta: /models
+    models_secenek: defaults
+
+  tasks:
+    - name: Ön koşul — disk listesi verildi, çift sayıda ve en az 4
+      ansible.builtin.assert:
+        that:
+          - md_diskler is defined
+          - md_diskler | length >= 4
+          - md_diskler | length is divisibleby 2
+        fail_msg: "md_diskler -e ile verilmeli (disk-durum.py BOŞ listesi), çift sayıda, en az 4"
+
+    - name: Ön koşul — /models bağlı değil, md cihazı yok
+      ansible.builtin.shell: "set -o pipefail; findmnt -n {{ bag_nokta }} || test -e {{ md_cihaz }}"
+      register: var_mi
+      changed_when: false
+      failed_when: var_mi.rc == 0
+      check_mode: false
+
+    - name: Ön koşul — disklerde imza yok (blkid -p rc=2 = imza yok; man blkid)
+      ansible.builtin.command: "blkid -p {{ item }}"
+      loop: "{{ md_diskler }}"
+      register: imza
+      changed_when: false
+      failed_when: imza.rc != 2
+      check_mode: false
+
+    - name: RAID10 oluştur (geri dönüşü yok)
+      ansible.builtin.command: >-
+        mdadm --create {{ md_cihaz }} --run --level=10 --raid-devices={{ md_diskler | length }} {{ md_secenek }}
+        {{ md_diskler | join(' ') }}
+      args:
+        creates: "{{ md_cihaz }}"
+
+    - name: mdadm.conf — dizi satırı (açılışta aynı adla toplanır)
+      ansible.builtin.command: "mdadm --detail --brief {{ md_cihaz }}"
+      register: md_satir
+      changed_when: false
+
+    - name: mdadm.conf'a yaz
+      ansible.builtin.lineinfile:
+        path: /etc/mdadm.conf
+        line: "{{ md_satir.stdout }}"
+        regexp: "^ARRAY {{ md_cihaz }} "
+        create: true
+        mode: "0644"
+        backup: true
+
+    - name: VG var mı
+      ansible.builtin.command: "vgs {{ vg_ad }}"
+      register: vg_var
+      changed_when: false
+      failed_when: false
+      check_mode: false
+
+    - name: PV + VG
+      ansible.builtin.command: "vgcreate {{ vg_ad }} {{ md_cihaz }}"
+      when: vg_var.rc != 0
+      changed_when: true
+
+    - name: LV (tüm alan)
+      ansible.builtin.command: "lvcreate -y -l 100%FREE -n {{ lv_ad }} {{ vg_ad }}"
+      args:
+        creates: "/dev/{{ vg_ad }}/{{ lv_ad }}"
+
+    - name: Dosya sistemi var mı
+      ansible.builtin.command: "blkid -s TYPE -o value /dev/{{ vg_ad }}/{{ lv_ad }}"
+      register: fs_tur
+      changed_when: false
+      failed_when: false
+      check_mode: false
+
+    - name: xfs (geri dönüşü yok)
+      ansible.builtin.command: "mkfs.xfs /dev/{{ vg_ad }}/{{ lv_ad }}"
+      when: fs_tur.stdout | trim == ""
+      changed_when: true
+
+    - name: UUID
+      ansible.builtin.command: "blkid -s UUID -o value /dev/{{ vg_ad }}/{{ lv_ad }}"
+      register: fs_uuid
+      changed_when: false
+
+    - name: Bağlama noktası
+      ansible.builtin.file:
+        path: "{{ bag_nokta }}"
+        state: directory
+        mode: "0755"
+
+    - name: fstab — UUID ile
+      ansible.builtin.lineinfile:
+        path: /etc/fstab
+        regexp: '^\S+\s+{{ bag_nokta }}\s'
+        line: "UUID={{ fs_uuid.stdout | trim }} {{ bag_nokta }} xfs {{ models_secenek }} 0 0"
+        backup: true
+      register: fstab
+
+    - name: systemd fstab değişikliğini okusun
+      ansible.builtin.systemd_service:
+        daemon_reload: true
+      when: fstab is changed
+
+    - name: Bağla
+      ansible.builtin.command: "mount {{ bag_nokta }}"
+      register: bagla
+      changed_when: bagla.rc == 0
+      failed_when: false
+
+    - name: Sonra — ölçüm
+      ansible.builtin.shell: "set -o pipefail; findmnt -no SOURCE,FSTYPE,OPTIONS {{ bag_nokta }}; grep -A2 '^{{ md_cihaz | basename }}' /proc/mdstat; grep -w {{ bag_nokta }} /etc/fstab; grep '^ARRAY {{ md_cihaz }}' /etc/mdadm.conf"
+      register: sonra
+      changed_when: false
+      check_mode: false
+
+    - name: Özet
+      ansible.builtin.debug:
+        msg: "{{ inventory_hostname }}: {{ sonra.stdout_lines | join(' | ') }} — ilk senkron arka planda sürer (/proc/mdstat resync)"

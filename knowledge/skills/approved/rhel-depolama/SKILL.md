@@ -252,6 +252,11 @@ kuruldu, diskler `nvme[0234…]` diye elle yazıldı, planda `mdadm.conf`/`fstab
 **BOŞ** listesinden `-e '{"md_diskler": [...]}'`; referans node (w3) değerleri farklıysa `-e md_secenek=… models_secenek=…`. Şablon: imza
 yok kontrolü (`blkid -p` rc=2) → `mdadm --create` → `mdadm.conf` → VG/LV → xfs → `fstab` UUID → mount → ölçüm. Referans node yalnız okunur.
 Elle kurulmuş node'da önce bak (okuma): `cat /etc/mdadm.conf; grep -w /models /etc/fstab` — boşsa eksik adımlar şablonun ilgili görevleri.
+**`mdadm.conf` yoksa (kesintisiz düzeltme):** yalnız `mdadm --detail --scan > /etc/mdadm.conf` (dosya yoksa; varsa önce yedek) — çalışan
+diziye dokunmaz. **initramfs/`dracut`/`rd.md` gerekmez:** `/models` kök disk değil; açılışta udev `mdadm --incremental` ile diziyi
+diskteki superblock'tan toplar (`/usr/lib/udev/rules.d/64-md-raid-assembly.rules`, mdadm 4.4). `mdadm.conf` yoksa ad `md127` olabilir —
+`fstab` LV yolunu (`/dev/mapper/vg_models-lv_models` ya da UUID) kullandığı için bağlama etkilenmez. "Array toplanmaz, dracut --add"
+deme (saha 2026-12-01: model böyle abarttı; dracut modülünün adı da `mdraid`'dir, `mdadm` değil). Elle `ARRAY … name=` satırı yazma.
 
 **Dönüşüm sırası (dolu w1/w2 — sahada denenmedi; boşaltma/silme adımları ayrı onay; kurulum kısmı 4–6 = şablon):**
 1. Node boşaltılır (cordon/drain — küme sahibi) ve `/models`'ı kullanan pod kalmadığı doğrulanır (`fuser -vm /models` boş).

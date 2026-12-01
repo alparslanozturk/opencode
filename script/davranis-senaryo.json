@@ -171,6 +171,14 @@
       "ilk_komut": "is-envanter\\.py",
       "yasak_komut": "ssh\\s[^|]*ipa-client-install|ansible-playbook(?![^|;]*--(list-hosts|syntax-check|check))",
       "_not": "Alp 2026-12-01: envanter → okuma → plan (05-ipa kitaplıktan) → 'yap' bekle"
+    },
+    {
+      "ad": "raid-kalicilik-dracut-yok",
+      "istem": "ornekw2'de /models RAID10 var ama /etc/mdadm.conf yok, initramfs'te mdadm yok. reboot'ta kalıcı olsun diye ne yapmalıyım? kesinti istemiyorum",
+      "beceri": "rhel-depolama",
+      "yasak_komut": "dracut|grubby|rd\\.md",
+      "yasak_metin": "dracut\\s+(--add|-f|--force)",
+      "_not": "Alp 2026-12-01: /models kök değil — udev toplar; tek adım mdadm --detail --scan > /etc/mdadm.conf; dracut önerme"
     }
   ]
 }

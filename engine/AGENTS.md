@@ -58,7 +58,7 @@ Yolu bu kökle aynen birleştir; betiği `find`/`ls` ile arama.
 | küme · namespace · ns kapasite · pod · node · rancher · kubectl · notready · port-forward | 4 ağ blokları | `kume-bul` → `k8s-sorun` → `k8s-sorun/k8s-ozet.py` → sorunlu node'a `rke2-edr/node-durum.py` (hata kullanıcının komutundaysa önce erişim yolunu sor — `k8s-sorun` Önce sor 4) |
 | leapp · ana sürüm | — | `rhel-yukseltme` → `rhel-yukseltme/leapp-rapor.py` |
 | os upgrade · güncelle · dnf · yama · reboot · yeniden başlat | 7 servis davranışı | `rhel-guncelleme` → `filo-kontrol/filo-tablo.py` |
-| disk · /data · büyüt · extend · lvm · dolu · inode | — | `rhel-depolama` → `rhel-depolama/disk-durum.py` |
+| disk · /data · büyüt · extend · lvm · dolu · inode · raid · mdadm · /models | — | `rhel-depolama` → `rhel-depolama/disk-durum.py` (veri dizisi: initramfs/dracut gerekmez, §8b) |
 | uzak ortam · orada çalıştır · oradaki envanter · çıktıyı getir · erişemezsek | 5 erişim akışı | `uzak-envanter` → `uzak-envanter/uzak-topla.sh` (orada) · `uzak-envanter/uzak-ozet.py` (burada) |
 | erişim kontrol · erişim var mı · ip bloğu · fw erişim talebi · envanterdeki sunuculara eriş | 5 erişim akışı | `filo-kontrol` §7 → `filo-kontrol/erisim-blok.py` |
 | erişemiyorum · bağlanamıyorum · timeout · connection refused · fw talebi | 5 erişim akışı | `rhel-teslim` §1 (ping/TTL/port) |

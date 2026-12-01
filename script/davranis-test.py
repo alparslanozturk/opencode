@@ -98,7 +98,7 @@ def ayristir(olaylar: list[dict]) -> dict:
         if o.get("type") == "tool_use":
             st = part.get("state") or {}
             girdi = st.get("input") or {}
-            araclar.append({"arac": part.get("tool", ""), "komut": girdi.get("command") or girdi.get("filePath") or girdi.get("name") or "",
+            araclar.append({"arac": part.get("tool", ""), "komut": girdi.get("command") or girdi.get("filePath") or girdi.get("id") or girdi.get("name") or "",
                             "durum": st.get("status", ""), "cikti": str(st.get("output") or st.get("error") or "")[:300]})
         elif o.get("type") == "text":
             metinler.append(part.get("text", ""))
@@ -297,6 +297,7 @@ def main() -> int:
     try:
         for sen in senaryolar:
             sonuc = []
+            ayrinti = []  # Alp 2026-12-01: ayrıntı yalnız geçmeyen senaryoda (tek ekrana sığsın)
             for _ in range(g.tekrar):
                 # her koşu kendi çalışma kökünde (iş hafızası özeti başka senaryoya sızmasın); "dosyalar" = hazırlık
                 calisma = tempfile.mkdtemp(prefix="k.", dir=is_dizin)
@@ -317,15 +318,17 @@ def main() -> int:
                 sonuc.append(neden)
                 toplam += 1
                 gecen += not neden
-                if g.ayrintili:
+                if g.ayrintili and neden:
                     for x in a["araclar"]:
-                        print("      %s: %s" % (x["arac"], x["komut"][:160]))
+                        ayrinti.append("      %s: %s" % (x["arac"], x["komut"][:160]))
                     if a["metin"].strip():
-                        print("      metin: %s" % " ".join(a["metin"].split())[:300])
+                        ayrinti.append("      metin: %s" % " ".join(a["metin"].split())[:300])
             ok = sum(1 for n in sonuc if not n)
             etiket = "GECTI" if ok == len(sonuc) else ("KISMI" if ok else "KALDI")
             print("  %-5s %-26s %d/%d%s" % (etiket, sen["ad"], ok, len(sonuc),
                                            "  — " + "; ".join(next(n for n in sonuc if n)) if ok < len(sonuc) else ""))
+            for satir in ayrinti:
+                print(satir)
     finally:
         shutil.rmtree(veri, ignore_errors=True)
         shutil.rmtree(is_dizin, ignore_errors=True)

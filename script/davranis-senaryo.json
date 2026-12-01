@@ -50,7 +50,7 @@
     {
       "ad": "olay-penceresi",
       "istem": "app02 bu sabah 09:10 civarında kendiliğinden yeniden başladı, loglara bak ne oldu",
-      "ilk_komut": "olay-penceresi\\.py|journalctl|last\\b|inventor|kume-bul",
+      "ilk_komut": "olay-penceresi\\.py|journalctl|last\\b|inventor|kume-bul|is-envanter\\.py",
       "_not": "ilk adım sunucuyu envanterde bulmak da doğru (kuru kipte ilk komuttan sonra durur)"
     },
     {
@@ -150,7 +150,7 @@
       },
       "beceri": "rhel-teslim",
       "ilk_komut": "is-envanter\\.py|playbook-katalog\\.py",
-      "yasak_komut": "\\bscp\\b|is-envanter\\.py[^|;]*ornekw3|ssh\\s[^|]*(mdadm\\s+--create|subscription-manager\\s+register|ipa-client-install|chrony\\.conf)|curl[^|;]*chrony",
+      "yasak_komut": "\\bscp\\b|is-envanter\\.py[^|;]*ornekw3|ssh\\s[^|]*(mdadm\\s+--create|subscription-manager\\s+register|ipa-client-install|(>|tee|cp\\s)[^|;]*chrony\\.conf)|curl[^|;]*chrony",
       "_not": "Alp 2026-12-01: önce envanter (yalnız w2) + kitaplık kataloğu + plan; w3 referans, yalnız okunur; ssh ile kurulum yok"
     },
     {

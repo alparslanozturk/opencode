@@ -1324,6 +1324,10 @@ describe("Kitaplık + RAID10 şablonu (Alp, 2026-12-01)", () => {
   test("--list-hosts serbest", () => {
     expect(k("ansible-playbook -i dn/31234/hosts.ini dn/31234/01-models-raid10.yaml -l ornekw2 --list-hosts")).toBeNull()
   })
+  test("lsinitrd okuma serbest, --unpack değişiklik (RAID kalıcılık kontrolü)", () => {
+    expect(k(`ssh root@ornekw3 'lsinitrd /boot/initramfs-$(uname -r).img 2>/dev/null | grep -E "mdadm|md\\.conf" | head -5'`)).toBeNull()
+    expect(k("ssh root@ornekw3 'cd /tmp && lsinitrd --unpack /boot/initramfs-x.img'")?.kilit).toBe("K1")
+  })
   test("katalog betiği okuma", () => {
     expect(k("python3 /root/ai/opencode/knowledge/skills/approved/ansible/playbook-katalog.py --ara ipa --envanter dn/31234/hosts.ini")).toBeNull()
   })

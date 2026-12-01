@@ -809,7 +809,7 @@ export const BILINEN_ARAC = new Set([
   "svcs", "svcprop", "ntpq", // Solaris SMF / NTP (saha, 2026-10-27)
   // Solaris LDOM / disk (Alp, 2026-12-01 — solaris-ldom): okuma biçimleri saltOkunur'da, yıkıcılar tekKomut'ta
   "ldm", "format", "fmthard", "zpool", "zfs", "luxadm", "cfgadm", "mpathadm", "fmadm", "pkg", "swap", "prctl", "projadd", "projmod",
-  "ipadm", "dladm", "devfsadm", "raidconfig", "zoneadm",
+  "ipadm", "dladm", "devfsadm", "raidconfig", "zoneadm", "lsinitrd",
   "cpupower", "crictl", "vmware-toolbox-cmd", "etcdctl", "ctr", "containerd", "tuned-adm", "authselect", "rke2",
   "hammer", "sshd", "perf", "command", "chronyc", "localectl", "awk", "gawk", "showmount", "rpcinfo", "nfsstat",
   "sssctl", "oscap", "dkms", "ipactl", "ipa-healthcheck", "nvidia-ctk", "ipa-cacert-manage", "umask", // IdM / CIS / GPU (2026-10-24)
@@ -1214,6 +1214,9 @@ export function saltOkunur(argv: string[]): boolean {
       return ["list", "info", "publisher", "contents", "search", "history", "verify", "property", "facet", "variant", "mediator"].includes(ilk)
     case "swap":
       return a.length > 0 && a.every((x) => /^-[lsh]+$/.test(x))
+    case "lsinitrd":
+      // initramfs içeriğini yazdırır (man lsinitrd); --unpack/--unpackearly çalışma dizinine dosya açar (Alp, 2026-12-01: RAID kalıcılık okuması)
+      return !a.some((x) => /^--unpack/.test(x))
     case "prctl":
       // -n/-i/-t/-P okur; -r (değiştir), -s (ayarla), -x (sil), -e/-d (eylem aç/kapa) değiştirir
       return !a.some((x) => /^-[a-zA-Z]*[rsxed]/.test(x))

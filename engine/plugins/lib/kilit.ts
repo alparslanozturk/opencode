@@ -2022,11 +2022,19 @@ export function korunanYollar(): { yazma: string[]; okuma: string[] } {
   return { yazma, okuma: [] }
 }
 
+// Sahada yazılan kurum becerisi (beceri-yaz: <iş kökü>/.opencode/skills/<ad>/…) K6 değildir — beceri-yaz'ın gösterdiği yer K6'ya
+// takılıyordu (saha 2026-12-02, Alp onayı). Yalnız skills/<ad>/ altı; `..` ve opencode.json yok. Yazma normal onaya düşer (K1).
+export function yerelBeceriYolu(yol: string): boolean {
+  const p = yol.split("/")
+  const i = p.indexOf(".opencode")
+  return i >= 0 && p[i + 1] === "skills" && p.length >= i + 3 && p[i + 2] !== "" && !p.includes("..") && !/^opencode\.jsonc?$/.test(p[p.length - 1])
+}
+
 export function korunanYol(abs: string, yazma: boolean): boolean {
   const k = korunanYollar()
   if ((yazma ? k.yazma : k.okuma).some((d) => isInside(d, abs))) return true
   const parcalar = abs.split("/")
-  if (parcalar.includes(".opencode") && yazma) return true
+  if (parcalar.includes(".opencode") && yazma && !yerelBeceriYolu(abs)) return true
   const ad = parcalar[parcalar.length - 1]
   if (/^opencode\.jsonc?$/.test(ad) && yazma) return true // izinleri ezer (yazma); okuma serbest
   return false
@@ -2043,7 +2051,8 @@ export function korunanMetin(metin: string): string | null {
     "ops-agent/audit",
   ]
   for (const a of adaylar) if (metin.includes(a)) return a
-  if (/(^|[\s/'"=])\.opencode([\s/'"]|$)/.test(metin)) return ".opencode/"
+  const beceriSiz = metin.replace(/[^\s'"]*\.opencode\/skills\/[^\s'";&|]*/g, (m) => (yerelBeceriYolu(m) ? "YEREL_BECERI" : m))
+  if (/(^|[\s/'"=])\.opencode([\s/'"]|$)/.test(beceriSiz)) return ".opencode/"
   if (/opencode\.jsonc?\b/.test(metin)) return "opencode.json"
   if (/\bOPS_AGENT_[A-Z_]*/.test(metin)) return "OPS_AGENT_*"
   if (/\b(export\s+)?OPENCODE_[A-Z_]*\s*=/.test(metin)) return "OPENCODE_*="
@@ -2173,7 +2182,7 @@ export function kilitDenetle(
       const abs = yolCoz(y, b)
       if (korunanYol(abs, true))
         return { kilit: "K6", mesaj: `[güvenlik kilidi K6] ${y}: ajanın kendi ayar/eklenti/kayıt alanı — yazma kapalı, yetkiyle de açılmaz.` }
-      if (!serbestYazmaAlani(abs, b)) bulgular.push(degisiklik(`dosya düzenleme: ${y}`, ["localhost"]))
+      if (!serbestYazmaAlani(abs, b) || yerelBeceriYolu(abs)) bulgular.push(degisiklik(`dosya düzenleme: ${y}`, ["localhost"]))
     }
   } else if (["read", "grep", "glob", "list"].includes(tool)) {
     const y = typeof args.filePath === "string" ? args.filePath : typeof args.path === "string" ? args.path : null

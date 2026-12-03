@@ -65,7 +65,12 @@ ssh root@<host> "<§1 okuma komutu>" | python3 …/ldom-ozet.py - --ekle <ldom>[
 
 ## 3. LDOM'a ekle (host — canlı, LDOM kapanmaz)
 
-`ldom-ozet.py … --ekle <ldom>[,<ldom2>] --lun <lun>,… --onek asm --ilk-id NN` şu blokları üretir (Alp'in notlarındaki biçim):
+**LUN adını sen yazma** — uzun hex'i yeniden üretirken harf kayar (saha 2026-12-02: model LUN adına bir harf ekledi; yanlış harf = yanlış
+LUN). Tam ad hep `format` çıktısından gelir: `--lun A61` (format'ta tek eşleşen son ek) ya da `--lun-etiket i_asm` (etiketi bu
+önekle başlayan boş LUN'lar, etiket sırasıyla). Komutu çalıştırmadan önce `echo | format | grep <lun>` satırının sonunda beklenen
+etiketi gör (Alp: "kontrol edip disk adını kullanmak lazım").
+
+`ldom-ozet.py … --ekle <ldom>[,<ldom2>] --lun <lun|son ek>,… --onek asm --ilk-id NN` şu blokları üretir (Alp'in notlarındaki biçim):
 
 ```text
 ldm add-vdsdev /dev/dsk/<lun>s2 <ldom-taban>_asmNN@primary-vds0

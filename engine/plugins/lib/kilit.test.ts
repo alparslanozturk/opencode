@@ -1332,3 +1332,23 @@ describe("Kitaplık + RAID10 şablonu (Alp, 2026-12-01)", () => {
     expect(k("python3 /root/ai/opencode/knowledge/skills/approved/ansible/playbook-katalog.py --ara ipa --envanter dn/31234/hosts.ini")).toBeNull()
   })
 })
+
+describe("Yerel kurum becerisi .opencode/skills (saha 2026-12-02, Alp onayı)", () => {
+  const w = "/root/ai/work/opencode"
+  test("beceri-yaz'ın yerine yazma K6 değil, onaya düşer", () => {
+    const k = kilitDenetle("write", { filePath: w + "/.opencode/skills/kurum-solaris/SKILL.md", content: "x" }, w, undefined)
+    expect(k?.kilit).toBe("K1")
+    const m = kilitDenetle("bash", { command: "mkdir -p ~/ai/work/opencode/.opencode/skills/kurum-solaris" }, w, undefined)
+    expect(m?.kilit).not.toBe("K6")
+    const c = kilitDenetle("bash", { command: "cp notlar/solaris/beceri/kurum-solaris.md .opencode/skills/kurum-solaris/SKILL.md" }, w, undefined)
+    expect(c?.kilit).not.toBe("K6")
+  })
+  test(".opencode'un geri kalanı K6 kalır", () => {
+    expect(kilitDenetle("write", { filePath: w + "/.opencode/opencode.json", content: "{}" }, w, undefined)?.kilit).toBe("K6")
+    expect(kilitDenetle("write", { filePath: w + "/.opencode/plugins/x.ts", content: "" }, w, undefined)?.kilit).toBe("K6")
+    expect(kilitDenetle("write", { filePath: w + "/.opencode/skills/../opencode.json", content: "" }, w, undefined)?.kilit).toBe("K6")
+    expect(kilitDenetle("bash", { command: "echo x > .opencode/opencode.json" }, w, undefined)?.kilit).toBe("K6")
+    expect(kilitDenetle("bash", { command: "cp a .opencode/skills/x/SKILL.md; cp b .opencode/plugin/y.ts" }, w, undefined)?.kilit).toBe("K6")
+    expect(kilitDenetle("bash", { command: "rm -rf .opencode/skills/" }, w, undefined)?.kilit).toBe("K6")
+  })
+})

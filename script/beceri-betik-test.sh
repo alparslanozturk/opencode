@@ -1601,6 +1601,20 @@ python3 "$L" ldom.txt --ekle ornek1-ldom --lun "$A60" --ilk-id 51 > lo5.txt 2>&1
 icerir "ldom-ozet: dolu id için üretmez" lo5.txt "id dolu: ornek1-ldom id=51"
 python3 "$L" ldom.txt --ekle ornek1-ldom --lun "$A60" --ilk-id 600 --etiket i_asmxx > lo6.txt 2>&1
 icerir "ldom-ozet: 8 karakteri aşan etiket" lo6.txt "8 karakteri aşıyor"
+# LUN elle yazılmaz (saha 2026-12-02: model LUN adına bir harf ekledi) — son ek ya da format etiketiyle seçim, tam ad format'tan
+sed -e 's/\(AA60d0 <HPE-OPEN-V.*546>\)$/\1  t_asm10/' -e 's/\(AA61d0 <HPE-OPEN-V.*546>\)$/\1  t_asm2/' ldom.txt > ldom-et.txt
+python3 "$L" ldom.txt --ekle ornek1-ldom --lun AA61 --ilk-id 60 > lo7.txt 2>&1
+icerir "ldom-ozet: tek eşleşen son ek tam ada çözülür" lo7.txt "ldm add-vdsdev /dev/dsk/${A61}s2 ornek1_asm60@primary-vds0"
+python3 "$L" ldom.txt --ekle ornek1-ldom --lun 0 --ilk-id 60 > lo8.txt 2>&1
+icerir "ldom-ozet: birden çok LUN'a uyan son ek reddedilir" lo8.txt "birden çok LUN'a uyuyor"
+python3 "$L" ldom.txt --ekle ornek1-ldom --lun FFF9 --ilk-id 60 > lo9.txt 2>&1
+icerir "ldom-ozet: format'ta olmayan son ek reddedilir" lo9.txt "bulunamadı"
+python3 "$L" ldom-et.txt --ekle ornek1-ldom --lun-etiket t_asm --ilk-id 60 > lo10.txt 2>&1
+icerir "ldom-ozet: etiketle seçim, doğal sıra (t_asm2 önce)" lo10.txt "ldm add-vdsdev /dev/dsk/${A61}s2 ornek1_asm60@primary-vds0"
+icerir "ldom-ozet: etiketle seçim ikinci LUN" lo10.txt "ldm add-vdsdev /dev/dsk/${A60}s2 ornek1_asm61@primary-vds0"
+icerir "ldom-ozet: komutun üstünde format etiketi" lo10.txt "# ${A61} · format etiketi: t_asm2"
+python3 "$L" ldom-et.txt --ekle ornek1-ldom --lun-etiket i_asm --ilk-id 60 > lo11.txt 2>&1
+icerir "ldom-ozet: etiketli LUN zaten kullanılıyorsa üretmez" lo11.txt "boş LUN yok"
 
 # --------------------------------------------------------------------------- playbook-katalog (Alp 2026-12-01)
 baslik "playbook-katalog.py (kitaplık yerinde, iş envanteri eşleşmesi, kopya farkı)"

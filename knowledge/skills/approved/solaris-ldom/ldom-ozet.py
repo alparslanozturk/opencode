@@ -7,7 +7,7 @@
 # kullanım:
 #   ldom-ozet.py komut                                   → host'ta çalıştırılacak SALT-OKUNUR komutu basar
 #   ssh root@<host> '<komut>' | ldom-ozet.py - [--path 4]
-#   ... | ldom-ozet.py - --ekle <ldom>[,<ldom2>] --lun <lun>[,<lun>...] --onek asm --ilk-id 60 [--vds primary-vds0]
+#   ... | ldom-ozet.py - --ekle <ldom>[,<ldom2>] --lun <lun|son ek>[,...] | --lun-etiket <önek>  --onek asm --ilk-id 60 [--vds primary-vds0]
 #                        [--sahip grid:oinstall] [--misafir-ctrl c1] [--ref-lun <etiketli lun> --etiket i_asm]
 #
 # Biçim notu: ayrıştırıcı Oracle VM Server for SPARC `ldm list -o disk`, Solaris `format` ve `mpathadm list lu` çıktısına göre
@@ -170,11 +170,36 @@ def ozet(metin, args):
         uret(args, fmt, lun_hacim, vdslar, vdisk)
 
 
+def lun_coz(args, fmt, lun_hacim):
+    """LUN adını model/kullanıcı elle YAZMASIN (saha 2026-12-02: model LUN adına bir harf ekledi): --lun tam ad ya da format'ta TEK
+    eşleşen son ek (ör. A61), --lun-etiket format etiketi öneki (ör. i_asm → etiket sırasıyla). Tam ad hep format çıktısından gelir."""
+    if args.lun_etiket:
+        def sira(l):
+            e = fmt[l].get("etiket") or ""
+            return [int(x) if x.isdigit() else x for x in re.split(r"(\d+)", e)]
+        secim = sorted((l for l in fmt if (fmt[l].get("etiket") or "").startswith(args.lun_etiket)), key=sira)
+        bos = [l for l in secim if l not in lun_hacim]
+        if not bos:
+            sys.exit("ÜRETİLMEDİ — format'ta etiketi '%s' ile başlayan boş LUN yok" % args.lun_etiket)
+        return bos
+    out = []
+    for x in [y for y in (args.lun or "").split(",") if y]:
+        if x in fmt:
+            out.append(x)
+            continue
+        es = [l for l in fmt if l.upper().endswith(x.upper()) or re.sub(r"d\d+$", "", l).upper().endswith(x.upper())]
+        if len(es) != 1:
+            sys.exit("ÜRETİLMEDİ — '%s' format'ta %s: %s" % (x, "bulunamadı" if not es else "birden çok LUN'a uyuyor",
+                                                            ", ".join(es) or "-"))
+        out.append(es[0])
+    return out
+
+
 def uret(args, fmt, lun_hacim, vdslar, vdisk):
     ldomlar = [x for x in args.ekle.split(",") if x]
-    lunlar = [x for x in (args.lun or "").split(",") if x]
+    lunlar = lun_coz(args, fmt, lun_hacim)
     if not lunlar or args.ilk_id is None:
-        sys.exit("--ekle için --lun ve --ilk-id gerekli")
+        sys.exit("--ekle için --lun (ya da --lun-etiket) ve --ilk-id gerekli")
     vds = args.vds or (vdslar[0] if len(vdslar) == 1 else None)
     if not vds:
         sys.exit("vds adı belirlenemedi (%s) — --vds ver" % (", ".join(vdslar) or "ldm çıktısında VDS yok"))
@@ -207,6 +232,7 @@ def uret(args, fmt, lun_hacim, vdslar, vdisk):
     for l in ldomlar:
         taban = re.sub(r"-ldom$", "", l)
         for k, lun in enumerate(lunlar):
+            print("# %s · format etiketi: %s" % (lun, fmt[lun].get("etiket") or "-"))
             print("ldm add-vdsdev /dev/dsk/%ss2 %s_%s%d@%s" % (lun, taban, args.onek, args.ilk_id + k, vds))
         for k, lun in enumerate(lunlar):
             h = "%s_%s%d" % (taban, args.onek, args.ilk_id + k)
@@ -225,7 +251,8 @@ def main(argv):
     ap.add_argument("girdi", help="'komut' | '-' (stdin) | dosya")
     ap.add_argument("--path", type=int, default=4, help="beklenen path sayısı (Alp: kurumda 4)")
     ap.add_argument("--ekle", help="LDOM adı(ları), virgüllü — RAC'ta iki düğüm")
-    ap.add_argument("--lun", help="eklenecek LUN(lar), virgüllü (c0t…d0)")
+    ap.add_argument("--lun", help="eklenecek LUN(lar), virgüllü: tam ad (c0t…d0) ya da format'ta tek eşleşen son ek (A61)")
+    ap.add_argument("--lun-etiket", dest="lun_etiket", help="format etiketi bu önekle başlayan boş LUN'lar (ör. i_asm), etiket sırasıyla")
     ap.add_argument("--onek", default="asm", help="hacim adı öneki (notlarda: asm, tidata)")
     ap.add_argument("--ilk-id", type=int, dest="ilk_id")
     ap.add_argument("--vds", help="vds adı (tek vds varsa çıktıdan alınır)")

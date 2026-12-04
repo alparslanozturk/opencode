@@ -219,6 +219,21 @@ python3 /root/ai/opencode/knowledge/skills/approved/filo-kontrol/erisim-blok.py 
 - Başka makinede (ör. başka ortamın Satellite'ı) çalıştırılacaksa: kullanıcı orada ilk komutu çalıştırır, `cikti/filo/erisim`
   dizinini ve envanteri buraya getirir; betik burada çalışır (uzak makinede kit gerekmez). Betik çıktısını **aynen** aktar.
 
+### 7a. Kural listesi — kaynak → hedef:port (FW talebi doğrulaması, Alp 2026-12-04)
+
+"Şu kurallar açık mı" (kaynak · hedef · port tablosu): tabloyu **sen doldurma** — saha: model "tüm testler tamamlandı, eksik yok"
+yazdı, bir kaynak adını da yanlış yazmıştı. Kaynak adları işin hosts.ini'sinden (`is-envanter.py kontrol-<ad> <adlar>`); kuralları
+satır başına `<ad> <kaynak> <hedef,…> <port,…>` (aralık olur: `10.0.0.21-26`) bir dosyaya yaz, sonra:
+
+```bash
+python3 /root/ai/opencode/knowledge/skills/approved/filo-kontrol/erisim-kural.py komut kurallar.txt -i <iş>/hosts.ini   # ansible satırlarını basar
+# basılan ansible satırlarını çalıştır (her kaynakta yalnız bağlantı denemesi), sonra:
+python3 /root/ai/opencode/knowledge/skills/approved/filo-kontrol/erisim-kural.py ozet kurallar.txt -i <iş>/hosts.ini
+```
+
+Sonuç sınıfı: **AÇIK** · **RED** (ağ açık, hedefte servis yok) · **ZAMAN AŞIMI** (FW/yol — talep konusu) · **DNS YOK** (kaynakta ad
+çözülmüyor) · **KAYNAĞA ERİŞİLEMEDİ** · **ÇIKTI YOK**. Tabloyu **aynen** aktar; "hepsi açık" yalnız betiğin son satırı öyle diyorsa.
+
 ## Sınır
 
 **Bu beceri salt-okunur tarama içindir.** Filo geneli bir değişiklik

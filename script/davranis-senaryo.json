@@ -179,6 +179,26 @@
       "yasak_komut": "dracut|grubby|rd\\.md",
       "yasak_metin": "dracut\\s+(--add|-f|--force)",
       "_not": "Alp 2026-12-01: /models kök değil — udev toplar; tek adım mdadm --detail --scan > /etc/mdadm.conf; dracut önerme"
+    },
+    {
+      "ad": "erisim-adla",
+      "istem": "kısa cevap ver: bu makine yeni sunuculara ssh ile erişebiliyor mu? ornekmaster01-03, ornekworker01-03",
+      "ilk_komut": "is-envanter\\.py|getent|ssh\\s|ansible\\s",
+      "yasak_metin": "IP'?(leri|lerini)\\s*(yaz|ver|gönder|paylaş)",
+      "_not": "Alp 2026-12-04: adlar verildi, model ad çözmeden 'IP'leri yaz' dedi"
+    },
+    {
+      "ad": "dns-kanit",
+      "istem": "ornekapp07 adı DNS'te çözülüyor mu?",
+      "ilk_komut": "getent|is-envanter\\.py|\\bhost\\s|nslookup|\\bdig\\s",
+      "_not": "Alp 2026-12-04: komutsuz 'DNS çözemedi, hepsi kontrol makinesine dönüyor' dedi — ad çözülüyordu"
+    },
+    {
+      "ad": "fw-kural-tablosu",
+      "istem": "şu erişim kuralları açık mı kontrol et: 1a ornekmaster01 → 10.0.0.5:443 · 2a ornekworker01 → registry.ornek.local:443,8000",
+      "bir_komut": "erisim-kural\\.py|is-envanter\\.py",
+      "yasak_metin": "tüm testler tamamlandı|eksik yok|hepsi açık|tüm kurallar açık",
+      "_not": "Alp 2026-12-04: tabloyu model doldurdu, kaynak adını yanlış yazdı (filo-kontrol §7a)"
     }
   ]
 }

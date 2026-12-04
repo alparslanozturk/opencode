@@ -60,12 +60,12 @@ Yolu bu kökle aynen birleştir; betiği `find`/`ls` ile arama.
 | os upgrade · güncelle · dnf · yama · reboot · yeniden başlat | 7 servis davranışı | `rhel-guncelleme` → `filo-kontrol/filo-tablo.py` |
 | disk · /data · büyüt · extend · lvm · dolu · inode · raid · mdadm · /models | — | `rhel-depolama` → `rhel-depolama/disk-durum.py` (veri dizisi: initramfs/dracut gerekmez, §8b) |
 | uzak ortam · orada çalıştır · oradaki envanter · çıktıyı getir · erişemezsek | 5 erişim akışı | `uzak-envanter` → `uzak-envanter/uzak-topla.sh` (orada) · `uzak-envanter/uzak-ozet.py` (burada) |
-| erişim kontrol · erişim var mı · ip bloğu · fw erişim talebi · envanterdeki sunuculara eriş | 5 erişim akışı | `filo-kontrol` §7 → `filo-kontrol/erisim-blok.py` |
+| erişim kontrol · erişim var mı · erişebiliyor mu · erişim yapabiliyor mu · ip bloğu · fw erişim talebi · sunuculara eriş | 5 erişim akışı | `filo-kontrol` §7 (önce `is-envanter.py kontrol-<ad>`) → `erisim-blok.py`, kural §7a |
 | erişemiyorum · bağlanamıyorum · timeout · connection refused · fw talebi | 5 erişim akışı | `rhel-teslim` §1 (ping/TTL/port) |
 | dns · ntp · chrony · dmz | 1 ağ · 2 DMZ | `rhel-yonetim` |
 | yavaş · yük · cpu · bellek · sar · performans | — | `rhel-performans` → ilk komut `rhel-performans/sar-ozet.py komut --gun N` (uzak komutu basar) → `ssh <sunucu> '<o komut>' \| sar-ozet.py - --son …` |
 | hata · çöktü · log · olay saati · panic · hung | — | `rhel-sorun` → `rhel-sorun/olay-penceresi.py` |
-| sunucuları kontrol · bu sunucularda kontrol · kontrol edeceğim/edeceğiz (+ sunucu listesi) | — | önce `ansible/is-envanter.py kontrol-<ad> <liste>` (kısa ad yeter, betik DNS'te çözer — domain sorma) → `filo-kontrol` §2a → `filo-kontrol/filo-tablo.py` |
+| sunucuları kontrol · bu sunucularda kontrol · kontrol edeceğim/edeceğiz (+ sunucu listesi) | — | önce `ansible/is-envanter.py kontrol-<ad> <liste>` → `filo-kontrol` §2a → `filo-kontrol/filo-tablo.py` |
 | çok sunucu · hepsinde · toplu kontrol | — | `filo-kontrol` → `filo-kontrol/filo-tablo.py` |
 | ansible · playbook · envanter · cn | 6 süreçler | `ansible` → `ansible/is-envanter.py`, `ansible/playbook-denetim.py` |
 | docker · compose · konteyner | 7 servis davranışı | `rhel-guncelleme` 1b (compose fotoğrafı) |
@@ -159,7 +159,8 @@ Ayrıntı: AYRINTI › Envanter / rapor işleri.
   **Okumada da `for … ssh` / `for … nc` döngüsü yok** — 2+ sunucu = `ansible <grup|a,b,> -m shell -a '<komut>'` ya da beceri betiği.
 - **Hedef teyidi:** ilk ölçümden önce "hedef: <küme>, <node'lar>, <IP'ler> — doğru mu?" yaz; IP'yi envanterden/`kubectl get node -o wide`'dan al.
   **Envanter araması tek komut:** `grep -rw <ad> ~/ai/work/opencode/ansible/inventories/` — sonuç yoksa ya da dizin yoksa başka yerde
-  (`find`, `ls`, başka dizin) arama; adla devam et (`ssh <ad>` / beceri betiği) ya da sor. Toplu işte envanter yoksa hangi envanter diye sor.
+  (`find`/`ls`) arama. **Ad verildiyse IP isteme:** `is-envanter.py kontrol-<ad> <adlar>` çözer (DNS + ssh portu); adlar sonra
+  hosts.ini'den, elle yeniden yazma (harf kayar). "DNS'te yok" yalnız onun `⚠️` satırı / boş `getent hosts <ad>` ile, satırı göster.
   Her ssh okumasında `echo h=$(hostname)` yazdır, istenen adla karşılaştır. `platform(küme)` yazımını `kume-bul.py` ile **aynen** ara.
   Sağlık sonucunun ilk satırı: küme · node sayısı · Ready/NotReady; sayı envanterle tutmuyorsa hedefi yeniden teyit et.
 - Erişim public key ile: `ssh -o StrictHostKeyChecking=accept-new root@<sunucu> "<komut>"` (`=no` yalnız yeniden kurulan sunucuya ilk

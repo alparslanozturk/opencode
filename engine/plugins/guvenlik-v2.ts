@@ -22,7 +22,7 @@ import { basename, dirname, join } from "path"
 import { deriveTarget, truncate } from "./lib/maskele"
 import { bulguOnaysizKomut, kesinOkuma, kilitDenetle, onaysizYetki } from "./lib/kilit"
 import type { KilitKarari, Yetki } from "./lib/kilit"
-import { acikIsler, calismaKoku, hatirlatma, isYoluBul, yapilanEkle } from "./lib/hafiza"
+import { calismaKoku, hafizaEki, isYoluBul, yapilanEkle } from "./lib/hafiza"
 import { STALE_PENDING_MS, beceriCommit, denetimYazici, oneriyleTamamla, sha256, sonAsistanMetni, yetkiIsle, yetkiSakla, yetkiYukle } from "./lib/denetim"
 
 // --- 2.x eklenti bağlamının kullandığımız kadarı (@opencode/plugin promise API) ---
@@ -215,11 +215,11 @@ export async function guvenlikKur(ctx: Baglam) {
         yetkiSakla(yetkiler, k)
         yetkiKaydi(e.sessionID, ozet, yetkiler.get(k))
       }
-      // İş hafızası: oturumun ilk mesajına bitmemiş işlerin kısa özeti (yetki ayrıştırmasından SONRA — özet yetki sayılmaz)
+      // İş hafızası: ilk mesajda anılan işin özeti ya da "devam" isteğinde bitmemiş işler (yetki ayrıştırmasından SONRA — özet yetki sayılmaz)
       if (!hatirlatilan.has(k)) {
         hatirlatilan.add(k)
         try {
-          const ek = hatirlatma(acikIsler(isKoku), isKoku)
+          const ek = hafizaEki(isKoku, e.prompt.text ?? "")
           if (ek) e.prompt.text = (e.prompt.text ?? "") + ek
         } catch (h) {
           console.error("[guvenlik] hafıza özeti okunamadı:", h)

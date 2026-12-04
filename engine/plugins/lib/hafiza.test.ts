@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test"
 import { mkdirSync, mkdtempSync, readFileSync, utimesSync, writeFileSync } from "fs"
 import { tmpdir } from "os"
 import { join } from "path"
-import { acikIsler, calismaKoku, hatirlatma, isYoluBul, yapilanEkle } from "./hafiza"
+import { acikIsler, calismaKoku, hafizaEki, hatirlatma, isYoluBul, yapilanEkle } from "./hafiza"
 
 function kok() {
   const d = mkdtempSync(join(tmpdir(), "hafiza."))
@@ -44,6 +44,20 @@ describe("iş hafızası", () => {
     expect(h).toContain("kullanıcı yazmadı")
     expect(h).toContain(`dn/31234 (${join(d, "dn", "31234")}) · sürüyor · sıradaki: app03 chrony`)
     expect(hatirlatma([], d)).toBe("")
+  })
+
+  test("ilk mesaj eki: anılan iş önce, memory.md yoksa söylenir, ilgisiz mesajda ek yok (Alp 2026-12-04)", () => {
+    const d = kok()
+    writeFileSync(join(d, "dn", "31234", "memory.md"), "# H\nDurum: sürüyor\nSıradaki: app03 chrony\n")
+    mkdirSync(join(d, "dn", "40001"))
+    const a = hafizaEki(d, "40001 güncellemesine devam: bunlar kaldı mı?")
+    expect(a).toContain("dn/40001")
+    expect(a).toContain("memory.md yok")
+    expect(a).not.toContain("dn/31234")
+    expect(hafizaEki(d, "31234 nerede")).toContain("sıradaki: app03 chrony")
+    expect(hafizaEki(d, "bu makine yeni sunuculara erişebiliyor mu")).toBe("")
+    expect(hafizaEki(d, "kaldığımız yerden devam edelim")).toContain("dn/31234")
+    expect(hafizaEki(d, "99999 numaralı yeni CN")).toBe("")
   })
 
   test("kök: OPS_CALISMA_KOK önce, sabit kök yoksa çalışma dizini", () => {

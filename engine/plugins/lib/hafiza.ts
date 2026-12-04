@@ -103,3 +103,42 @@ export function hatirlatma(isler: AcikIs[], kok: string): string {
     "Kullanıcı bunlardan birine devam istiyorsa önce o işin memory.md'sini oku (is-kaydi.py durum <iş> — parantezdeki dizin geçerli, sabit yol varsayma); istemiyorsa bu listeyi yok say.",
   ].join("\n")
 }
+
+const DEVAM = /\b(devam|kald[ıi]ğ[ıi]m[ıi]z|kald[ıi]k|yar[ıi]m kal|nerede kald|s[üu]rd[üu]r)/i
+
+/**
+ * Oturumun ilk mesajına ne eklenir (Alp, 2026-12-04: başka işin listesi ilgisiz oturumda kafa karıştırdı — 40001'a devam ederken
+ * yalnız dn/40002 göründü). Mesajda var olan bir iş geçiyorsa (dn/<numara> ya da is/<ad>) YALNIZ o iş: memory.md'si ya da "yok"
+ * notu. İş geçmiyorsa liste yalnız "devam / kaldığımız yer" isteğinde. Diğer her ilk mesaj: ek yok.
+ */
+export function hafizaEki(kok: string, metin: string, simdi = Date.now()): string {
+  const anilan: string[] = []
+  for (const m of metin.matchAll(/\b(\d{4,7})\b/g)) if (existsSync(join(kok, "dn", m[1]))) anilan.push(`dn/${m[1]}`)
+  try {
+    for (const ad of readdirSync(join(kok, "is"))) if (ad.slice(9).length >= 4 && metin.includes(ad.slice(9))) anilan.push(`is/${ad}`)
+  } catch {
+    // is/ yok
+  }
+  const tek = [...new Set(anilan)].slice(0, 3)
+  if (tek.length) {
+    const satirlar = tek.map((ad) => {
+      const dizin = join(kok, ad)
+      try {
+        const m = readFileSync(join(dizin, HAFIZA), "utf8")
+        const durum = (m.match(/^Durum:\s*(.*)$/m)?.[1] ?? "").trim() || "?"
+        const sira = (m.match(/^Sıradaki:\s*(.*)$/m)?.[1] ?? "").trim() || "verilmedi"
+        return `- ${ad} (${dizin}) · ${durum} · sıradaki: ${sira.slice(0, 160)}`
+      } catch {
+        return `- ${ad} (${dizin}) · memory.md yok — README.md ve logs/ oku; işe devam edilecekse \`is-kaydi.py ac\` ile hafızayı başlat`
+      }
+    })
+    return [
+      "",
+      "",
+      `[hafıza — otomatik hatırlatma, kullanıcı yazmadı] Mesajdaki iş:`,
+      ...satirlar,
+      "Devam ediliyorsa önce o işin memory.md'sini oku (is-kaydi.py durum <iş> — parantezdeki dizin geçerli); her adımdan sonra Sıradaki satırını güncelle.",
+    ].join("\n")
+  }
+  return DEVAM.test(metin) ? hatirlatma(acikIsler(kok, simdi), kok) : ""
+}

@@ -173,6 +173,27 @@ icerir "birleşik: yanlış yazılmış IP" kb2.txt "orneksms1: kaynakta 192.0.2
 icerir "birleşik: unutulan sunucu" kb2.txt "Ornek-ESign ansible_host=192.0.2.95"
 icerir "birleşik: fark → çıkış 1" kb2.txt "rc=1"
 
+# --------------------------------------------------------------------------- erisim-kural (Alp 2026-12-04)
+baslik "erisim-kural.py (kural listesi: kaynak → hedef:port; tabloyu betik basar)"
+printf '[g]\nk1\nk2\n' > ek.ini
+printf '# yorum\n1a k1 10.0.0.5 443,8000\n3a g 10.0.0.21-22 22\n5 yok sunucu.ornek 443\n' > ek-kural.txt
+python3 "$B/filo-kontrol/erisim-kural.py" komut ek-kural.txt -i ek.ini > ek0.txt 2>&1
+icerir "erisim-kural: aralık açılır" ek0.txt "/dev/tcp/10.0.0.22/22"
+icermez "erisim-kural: döngü yok (kilit salt-okunur tanısın)" ek0.txt "for t in"
+icerir "erisim-kural: tree dizini kural adıyla" ek0.txt "-t cikti/filo/kural/3a"
+mkdir -p cikti/filo/kural/1a cikti/filo/kural/3a
+printf '%s' '{"rc":0,"stdout":"K 10.0.0.5 443 ACIK\nK 10.0.0.5 8000 ZAMAN_ASIMI"}' > cikti/filo/kural/1a/k1
+printf '%s' '{"rc":0,"stdout":"K 10.0.0.21 22 ACIK\nK 10.0.0.22 22 RED"}' > cikti/filo/kural/3a/k1
+printf '%s' '{"unreachable":true,"msg":"ssh: connect to host k2 port 22: Connection timed out"}' > cikti/filo/kural/3a/k2
+python3 "$B/filo-kontrol/erisim-kural.py" ozet ek-kural.txt -i ek.ini > ek1.txt 2>&1; echo "rc=$?" >> ek1.txt
+icerir "erisim-kural: açık" ek1.txt "10.0.0.5                           443    AÇIK"
+icerir "erisim-kural: zaman aşımı = FW" ek1.txt "ZAMAN AŞIMI (FW/yol)"
+icerir "erisim-kural: red ayrı" ek1.txt "RED (port dinlemiyor)"
+icerir "erisim-kural: kaynağa erişilemedi" ek1.txt "KAYNAĞA ERİŞİLEMEDİ"
+icerir "erisim-kural: envanterde olmayan kaynak" ek1.txt "KAYNAK ENVANTERDE YOK (yok)"
+icerir "erisim-kural: açık olmayan varsa rc=1" ek1.txt "rc=1"
+icermez "erisim-kural: eksikken hepsi açık demez" ek1.txt "hepsi açık"
+
 # --------------------------------------------------------------------------- erisim-blok
 baslik "erisim-blok.py (IP bloğu başına erişim / FW talebi; Alp 2026-11-04)"
 printf '[a]\nweb1 ansible_host=192.0.2.11\nweb2 ansible_host=192.0.2.12\ndb1 ansible_host=198.51.100.5\ndb2 ansible_host=198.51.100.6\napp1 ansible_host=203.0.113.7\napp2 ansible_host=203.0.113.8\napp3 ansible_host=203.0.113.9\nyeni1\n' > eb.ini

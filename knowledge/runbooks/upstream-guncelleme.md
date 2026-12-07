@@ -41,7 +41,8 @@
 - Test sonunda `script/sahte-uc.py` sureclerini kapat (2026-10-05'ten kalan biri 2026-10-08'de bulundu).
 - 1.x hatti (tarihsel): `packages/opencode` testleri + `smoke-ikili.sh packages/opencode/dist/opencode-linux-x64/bin/opencode`. DIKKAT: argumansiz `smoke-ikili.sh` **eski** `bin/opencode`'u test eder (derlemez) — 2026-09-24'te
   1.18.32 gecisi bu yuzden yanlislikla 1.18.30 ikilisiyle "dogrulandi"; 2026-09-26'da duzeltildi.
-- Sonra main'e al; `MIMARI.md` "Referans sürüm" satirini guncelle.
+- Sonra main'e al; `MIMARI.md` "Referans sürüm" satirini guncelle. **`git push`'u da dogrula** — upstream'in `.husky/pre-push`
+  kancasi degisebilir (2.4.5: `lint:changed` upstream `dev` arıyordu, fork'ta taban `origin/main`).
 
 ## Bilinen tuzaklar
 - Betik bilerek yalniz `git` kullanir (`gh`/GitHub API'ye bagimli degil — saha makinesinde API

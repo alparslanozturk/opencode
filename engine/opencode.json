@@ -3,6 +3,10 @@
   "autoupdate": false,
   "model": "kurum/qwen3.6-35b-a3b",
   "default_agent": "build",
+  "policies": [
+    { "action": "provider.use", "resource": "*", "effect": "deny" },
+    { "action": "provider.use", "resource": "kurum", "effect": "allow" }
+  ],
   "agent": {
     "plan": {
       "permission": {

@@ -157,12 +157,10 @@ kullanıcıya göstermez):
 - Motor = **opencode** (kaynak: `anomalyco/opencode`, MIT — eski adı `sst/opencode`). Kurulum **upstream** sürümüyle yapılır.
 - **Karar (ADR-0001): çekirdeğe dokunuş küçük tutulur** — yeni sürümler kolay alınsın, güvenlik güncellemeleri
   kaçmasın, bakım maliyeti düşsün. Bu "sıfır sapma" değil "küçük ve upstream'e uygun sapma" demektir.
-- **Güncel durum (2026-09-27):** `https://github.com/alparslanozturk/opencode` artık birebir kopya değil —
-  son vendor senkronundan (`vendor: opencode 1.18.30 -> 1.18.32`, commit `47a024456c`) bu yana **2 fork
-  commit'i**, **14 dosya**, **+162/-26 satır** (`packages/` altında; `git diff 47a024456c..HEAD -- packages/`
-  ile ölçülür). İkisi de "upstream-uygun" işaretli (yamalar upstream'e PR olarak gönderilebilecek küçüklükte):
-  pano kopyalama sonucunun dürüstçe bildirilmesi (A22/C15) ve otomatik tekrar denemeler tükenince kullanıcıya
-  haber verilmesi (A23). Ayrıntı ve gerekçe: `knowledge/architecture/decisions/0006-fork-sapmasi.md`.
+- **Güncel durum (2026-12-08, upstream v2.4.3'e karşı):** `packages/` altında **8 dosya, +35/−20 satır, 3 yama** — izin sınırı = açılış
+  dizini (A35), TUI renk (iki @opentui/core kopyası), TUI glifleri (MobaXterm). Ölçüm: `git diff --no-renames refs/upstream/v<sürüm> HEAD -- packages`
+  (ref'i `script/upstream-kontrol.sh` indirir). Asıl büyüyen kurum katmanı: `engine/` (kilit, hafıza), `knowledge/` (beceriler), `kur.sh`.
+  Ayrıntı: `knowledge/architecture/decisions/0006-fork-sapmasi.md`.
 - Upstream **takip edilir** (ADR-0003, `script/upstream-kontrol.sh`); sürüm yükseltme adımları:
   `knowledge/runbooks/upstream-guncelleme.md`. `upstream` remote'u `git remote -v` ile görülebilir
   (yalnız referans — takip betiği kendi `UPSTREAM_URL`'ini kullanır, `git fetch upstream` şart değildir).

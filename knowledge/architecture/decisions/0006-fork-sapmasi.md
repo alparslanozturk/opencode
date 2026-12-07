@@ -56,6 +56,21 @@
 - **Ölçüm (v1.18.33'e karşı):** kaynakta 20 dosya, +573/−31. Her upstream güncellemesinde bu yamalar
   runbook testleriyle doğrulanır (`knowledge/runbooks/upstream-guncelleme.md`).
 
+> **Güncel durum (2026-12-08, ölçüm `git diff --no-renames refs/upstream/v2.4.3 HEAD -- packages`): 8 dosya, +35/−20 — yalnız 3 yama**
+> (aşağıdaki "Güncel" tablosu). 1.x tablosundaki diğer satırlar 2.x'e geçişte (2026-10-05) taşınmadı: `packages/opencode` 2.x'te yok;
+> models.dev verisi 2.x'te kaynağa gömülü (`packages/core/src/models-dev/snapshot.txt`, `kur.sh` 404-405) — yama gerekmiyor. Diğerlerinin
+> 2.x'te karşılığı olup olmadığı **ölçülmedi** (sahada sorun görülürse yeniden değerlendirilir). Aşağıdaki 1.x tablosu yalnız geçmiş kaydıdır.
+
+**Güncel (2.4.3):**
+
+| Yama | Dosyalar | Etiket | Neden |
+|---|---|---|---|
+| İzin sınırı = açılış dizini (A35) | `core/src/file-access.ts` (+2 test) | kurum-özel | upstream git kökünü de iç sayıyor; alt dizinde açılan oturum üst dizine sormadan erişiyordu (Alp, 2026-09-28: Claude Code gibi) |
+| TUI renk: başka @opentui/core kopyasının RGBA'sı | `tui/src/theme/resolve.ts`, `tui/src/ui/spinner.ts` | upstream-uygun | iki @opentui/core kopyası → `instanceof RGBA` yanlış → ilk mesajda çökme (2026-10-26) |
+| TUI glifleri yaygın fontta (`⬝`→`·`, `⋯`→`...`) | `tui/src/ui/spinner.ts`, `component/spinner.tsx`, `component/prompt/index.tsx`, `routes/session/index.tsx` | kurum-özel | MobaXterm fontunda yok → kutu (2026-12-07) |
+
+**Geçmiş (1.x, 2026-09-28 … 2026-10-26):**
+
 | Yama | Dosyalar | Etiket | Neden |
 |---|---|---|---|
 | Sağlayıcı hataları tipli döner | `server/.../middleware/classify.ts`, `error.ts` | upstream-uygun | generic 500 yerine anlamlı hata |
@@ -65,4 +80,3 @@
 | İzin sınırı = açılış dizini, okuma komutları denetlenir | `project/instance-context.ts`, `tool/external-directory.ts`, `tool/shell.ts` | kurum-özel | Claude Code davranışı (Alp, 2026-09-28) |
 | models.dev offline yedek, `splitting:false` | `packages/opencode/script/*`, `build.ts` | kurum-özel | offline derleme, ikili çökmesi |
 | TUI renk: başka @opentui/core kopyasının RGBA'sı kabul edilir (2026-10-26) | `tui/src/ui/spinner.ts`, `tui/src/theme/resolve.ts` | upstream-uygun | bun izole kurulumu `@opentui/core`'u iki kez bağlıyor (`bun-ffi-structs` peer `typescript`: theme/plugin → 6.0.2, tui/cli → 5.4.5) → `instanceof RGBA` yanlış → `fromHex(nesne)` → ilk mesajda TUI çökmesi "e.replace is not a function" (saha + yerel yeniden üretildi). Kalıcı çözüm tek kopya; upstream `dev`'de düzeltme yok (2026-10-26) |
-| TUI glifleri yaygın fontta: çalışma çubuğunun boş hücresi `⬝`→`·`, animasyonsuz yedek `⋯`→`...` (2026-12-07) | `tui/src/ui/spinner.ts`, `tui/src/component/spinner.tsx`, `tui/src/component/prompt/index.tsx`, `tui/src/routes/session/index.tsx` | kurum-özel | MobaXterm fontlarında U+2B1D/U+22EF yok → kutu (saha fotoğrafı; braille ve `■` düzgün). Upstream sürüm güncellemesinde 4 satır yeniden uygulanır |

@@ -193,6 +193,13 @@ icerir "erisim-kural: kaynağa erişilemedi" ek1.txt "KAYNAĞA ERİŞİLEMEDİ"
 icerir "erisim-kural: envanterde olmayan kaynak" ek1.txt "KAYNAK ENVANTERDE YOK (yok)"
 icerir "erisim-kural: açık olmayan varsa rc=1" ek1.txt "rc=1"
 icermez "erisim-kural: eksikken hepsi açık demez" ek1.txt "hepsi açık"
+icerir "erisim-kural: ozet satırı yer tutucusuz" ek0.txt "ozet ek-kural.txt -i ek.ini"
+printf '1a ornekmaster01 10.0.0.5 443\n1a ornekmaster02 10.0.0.6 443\n' > ek-cift.txt
+python3 "$B/filo-kontrol/erisim-kural.py" komut ek-cift.txt -i ek.ini > ek2.txt 2>&1
+icerir "erisim-kural: aynı kural adı reddedilir" ek2.txt "kural adı iki kez"
+printf '.. ornekmaster01 10.0.0.5 443\n' > ek-nokta.txt
+python3 "$B/filo-kontrol/erisim-kural.py" komut ek-nokta.txt -i ek.ini > ek3.txt 2>&1
+icerir "erisim-kural: '..' kural adı reddedilir" ek3.txt "okunamadı"
 
 # --------------------------------------------------------------------------- erisim-blok
 baslik "erisim-blok.py (IP bloğu başına erişim / FW talebi; Alp 2026-11-04)"
@@ -1636,12 +1643,23 @@ python3 "$L" ldom.txt --ekle ornek1-ldom --lun 0 --ilk-id 60 > lo8.txt 2>&1
 icerir "ldom-ozet: birden çok LUN'a uyan son ek reddedilir" lo8.txt "birden çok LUN'a uyuyor"
 python3 "$L" ldom.txt --ekle ornek1-ldom --lun FFF9 --ilk-id 60 > lo9.txt 2>&1
 icerir "ldom-ozet: format'ta olmayan son ek reddedilir" lo9.txt "bulunamadı"
-python3 "$L" ldom-et.txt --ekle ornek1-ldom --lun-etiket t_asm --ilk-id 60 > lo10.txt 2>&1
+python3 "$L" ldom-et.txt --ekle ornek1-ldom --lun-etiket t_asm --adet 2 --ilk-id 60 > lo10.txt 2>&1
 icerir "ldom-ozet: etiketle seçim, doğal sıra (t_asm2 önce)" lo10.txt "ldm add-vdsdev /dev/dsk/${A61}s2 ornek1_asm60@primary-vds0"
 icerir "ldom-ozet: etiketle seçim ikinci LUN" lo10.txt "ldm add-vdsdev /dev/dsk/${A60}s2 ornek1_asm61@primary-vds0"
 icerir "ldom-ozet: komutun üstünde format etiketi" lo10.txt "# ${A61} · format etiketi: t_asm2"
-python3 "$L" ldom-et.txt --ekle ornek1-ldom --lun-etiket i_asm --ilk-id 60 > lo11.txt 2>&1
+python3 "$L" ldom-et.txt --ekle ornek1-ldom --lun-etiket i_asm --adet 1 --ilk-id 60 > lo11.txt 2>&1
 icerir "ldom-ozet: etiketli LUN zaten kullanılıyorsa üretmez" lo11.txt "boş LUN yok"
+# inceleme 2026-12-07: --adet şart · t_asmbak gibi sayısız etiket alınmaz · aynı LUN iki yazımla · host zpool LUN'u
+python3 "$L" ldom-et.txt --ekle ornek1-ldom --lun-etiket t_asm --ilk-id 60 > lo12.txt 2>&1
+icerir "ldom-ozet: --lun-etiket --adet ister" lo12.txt "--adet N"
+sed -e 's/\(AA61d0 <HPE-OPEN-V.*546>\)  t_asm2$/\1  t_asmbak/' ldom-et.txt > ldom-et2.txt
+python3 "$L" ldom-et2.txt --ekle ornek1-ldom --lun-etiket t_asm --adet 2 --ilk-id 60 > lo13.txt 2>&1
+icerir "ldom-ozet: önek+sayı dışı etiket alınmaz" lo13.txt "2 LUN istendi"
+python3 "$L" ldom.txt --ekle ornek1-ldom --lun "AA61,A61" --ilk-id 60 > lo14.txt 2>&1
+icerir "ldom-ozet: aynı LUN iki kez reddedilir" lo14.txt "aynı LUN iki kez"
+sed -e 's/^          c0t5000CCA0000000A1d0 /          c0t60060E8000000000000000000000AA60d0 /' ldom.txt > ldom-pool.txt
+python3 "$L" ldom-pool.txt --ekle ornek1-ldom --lun "$A60" --ilk-id 60 > lo15.txt 2>&1
+icerir "ldom-ozet: host zpool LUN'u reddedilir" lo15.txt "host zpool'unda"
 
 # --------------------------------------------------------------------------- playbook-katalog (Alp 2026-12-01)
 baslik "playbook-katalog.py (kitaplık yerinde, iş envanteri eşleşmesi, kopya farkı)"

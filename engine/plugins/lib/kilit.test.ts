@@ -1351,6 +1351,33 @@ describe("Yerel kurum becerisi .opencode/skills (saha 2026-12-02, Alp onayı)", 
     expect(kilitDenetle("bash", { command: "cp a .opencode/skills/x/SKILL.md; cp b .opencode/plugin/y.ts" }, w, undefined)?.kilit).toBe("K6")
     expect(kilitDenetle("bash", { command: "rm -rf .opencode/skills/" }, w, undefined)?.kilit).toBe("K6")
   })
+  test("inceleme 2026-12-07: yönlendirme kaçışı, ln, ikinci .opencode → K6", () => {
+    expect(kilitDenetle("bash", { command: "cat evil.ts .opencode/skills/a/SKILL.md>.opencode/plugins/evil.ts" }, w, undefined)?.kilit).toBe("K6")
+    expect(kilitDenetle("bash", { command: "cp e.ts .opencode/skills/a/x>.opencode/plugins/e.ts" }, w, undefined)?.kilit).toBe("K6")
+    expect(kilitDenetle("bash", { command: "echo x>.opencode/plugins/e.ts" }, w, undefined)?.kilit).toBe("K6")
+    expect(kilitDenetle("bash", { command: "ln -s ../plugins .opencode/skills/p" }, w, undefined)?.kilit).toBe("K6")
+    expect(kilitDenetle("write", { filePath: w + "/.opencode/skills/a/.opencode/plugins/x.ts", content: "" }, w, undefined)?.kilit).toBe("K6")
+  })
+  test("inceleme 2026-12-07: bash ile beceri dosyasına yazma/silme onaya düşer (sorusuz geçmez)", () => {
+    const c = kilitDenetle("bash", { command: "cp notes.md .opencode/skills/x/SKILL.md" }, w, undefined)
+    expect(c?.kilit).toBe("K1")
+    expect(kilitDenetle("bash", { command: "rm -rf .opencode/skills/x" }, w, undefined)).not.toBeNull()
+    expect(kilitDenetle("bash", { command: "echo y > .opencode/skills/x/SKILL.md" }, w, undefined)?.kilit).toBe("K1")
+    expect(kilitDenetle("bash", { command: "cat .opencode/skills/x/SKILL.md" }, w, undefined)).toBeNull() // okuma serbest
+  })
+  test("inceleme 2026-12-07: kısayolla K6 alanına giden beceri yolu beceri sayılmaz", () => {
+    const { mkdtempSync, mkdirSync, symlinkSync } = require("fs") as typeof import("fs")
+    const kok = mkdtempSync(require("os").tmpdir() + "/kb-")
+    mkdirSync(kok + "/.opencode/skills/iyi", { recursive: true })
+    mkdirSync(kok + "/.opencode/plugins", { recursive: true })
+    symlinkSync("../plugins", kok + "/.opencode/skills/p")
+    expect(kilitDenetle("write", { filePath: kok + "/.opencode/skills/p/evil.ts", content: "" }, kok, undefined)?.kilit).toBe("K6")
+    expect(kilitDenetle("write", { filePath: kok + "/.opencode/skills/iyi/SKILL.md", content: "" }, kok, undefined)?.kilit).toBe("K1")
+    const k2 = mkdtempSync(require("os").tmpdir() + "/kb-")
+    mkdirSync(k2 + "/.opencode/plugins", { recursive: true })
+    symlinkSync("plugins", k2 + "/.opencode/skills")
+    expect(kilitDenetle("write", { filePath: k2 + "/.opencode/skills/x/evil.ts", content: "" }, k2, undefined)?.kilit).toBe("K6")
+  })
 })
 
 describe("Onaylı plan = bugünkü kapsam (Alp 2026-12-08: CN iki sunucuyu kapsıyor, bugün yalnız 1.)", () => {

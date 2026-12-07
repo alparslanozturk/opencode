@@ -2,7 +2,7 @@
 // ADR-0005: motor kancasına bağlı hiçbir şey yok — girdi (araç adı, argümanlar, çalışma dizini, yetki) alır,
 // karar döndürür. 2.x adaptörü: tool "execute.before"
 // + session "prompt" (+ istenirse permission "evaluate" ile "sor").
-import { readFileSync } from "fs"
+import { existsSync, readFileSync, realpathSync } from "fs"
 import { hostname, userInfo } from "os"
 import { dirname, isAbsolute, join, resolve } from "path"
 import { isInside } from "./maskele"
@@ -753,6 +753,7 @@ export const zararsizHedef = (y: string) =>
   ["/dev/null", "/dev/stdout", "/dev/stderr", "/dev/tty"].includes(y) || /^\/dev\/(fd|tcp|udp)\//.test(y)
 
 export function serbestYazmaAlani(abs: string, b: Baglam): boolean {
+  if (yerelBeceriYolu(abs)) return false // beceri-yaz: her yazma/silme onaylı (inceleme 2026-12-07 — bash cp/rm sorusuz geçiyordu)
   return (
     isInside(b.workdir, abs) ||
     isInside("/tmp", abs) ||
@@ -1399,7 +1400,8 @@ export function yerelDegisiklik(argv: string[], yazilan: string[], b: Baglam): s
   const ilk = a.find(secenekDegil) ?? ""
   const disari = (yollar: string[]) => yollar.some((y) => !serbestYazmaAlani(yolCoz(y, b), b))
 
-  for (const y of yazilan) if (!serbestYazmaAlani(yolCoz(y, b), b)) return `sistem dosyasına yazma (${y})`
+  for (const y of yazilan)
+    if (!serbestYazmaAlani(yolCoz(y, b), b)) return yerelBeceriYolu(yolCoz(y, b)) ? `yerel beceri dosyası (${y})` : `sistem dosyasına yazma (${y})`
 
   switch (p) {
     case "systemctl":
@@ -2038,7 +2040,23 @@ export function korunanYollar(): { yazma: string[]; okuma: string[] } {
 export function yerelBeceriYolu(yol: string): boolean {
   const p = yol.split("/")
   const i = p.indexOf(".opencode")
-  return i >= 0 && p[i + 1] === "skills" && p.length >= i + 3 && p[i + 2] !== "" && !p.includes("..") && !/^opencode\.jsonc?$/.test(p[p.length - 1])
+  if (!(i >= 0 && p[i + 1] === "skills" && p.length >= i + 3 && p[i + 2] !== "")) return false
+  // İnceleme 2026-12-07: ikinci .opencode parçası (`…/SKILL.md>.opencode/plugins/x`), kabuk işareti, `..` → beceri yolu değil
+  if (p.includes("..") || p.filter((x) => x.includes(".opencode")).length > 1 || p.some((x) => /[<>;&|()$`\\]/.test(x))) return false
+  if (/^opencode\.jsonc?$/.test(p[p.length - 1])) return false
+  // Kısayol (symlink) ile kaçış: var olan en derin parçanın gerçek yolu yine aynı .opencode/skills altında olmalı
+  if (!isAbsolute(yol)) return true
+  const kok = p.slice(0, i + 2).join("/")
+  let var_ = yol
+  while (var_ !== "/" && !existsSync(var_)) var_ = dirname(var_)
+  try {
+    const gercekKok = existsSync(kok) ? realpathSync(kok) : kok
+    if (existsSync(kok) && gercekKok !== join(realpathSync(dirname(kok)), "skills")) return false // skills dizininin kendisi kısayol
+    const gercek = realpathSync(var_)
+    return var_.length <= kok.length ? true : gercek.startsWith(gercekKok + "/")
+  } catch {
+    return false
+  }
 }
 
 export function korunanYol(abs: string, yazma: boolean): boolean {
@@ -2062,8 +2080,10 @@ export function korunanMetin(metin: string): string | null {
     "ops-agent/audit",
   ]
   for (const a of adaylar) if (metin.includes(a)) return a
-  const beceriSiz = metin.replace(/[^\s'"]*\.opencode\/skills\/[^\s'";&|]*/g, (m) => (yerelBeceriYolu(m) ? "YEREL_BECERI" : m))
-  if (/(^|[\s/'"=])\.opencode([\s/'"]|$)/.test(beceriSiz)) return ".opencode/"
+  // Kısayol beceri dizinine: hedefi K6 alanına bağlanabilir (inceleme 2026-12-07) — ln + .opencode/skills hiç açılmaz
+  if (/(^|[\s;&|(])ln\s/.test(metin) && metin.includes(".opencode/skills")) return ".opencode/skills (ln)"
+  const beceriSiz = metin.replace(/[^\s'";&|<>()$`]*\.opencode\/skills\/[^\s'";&|<>()$`]*/g, (m) => (yerelBeceriYolu(m) ? "YEREL_BECERI" : m))
+  if (/(^|[\s/'"=<>;&|()])\.opencode([\s/'"<>;&|()]|$)/.test(beceriSiz)) return ".opencode/"
   if (/opencode\.jsonc?\b/.test(metin)) return "opencode.json"
   if (/\bOPS_AGENT_[A-Z_]*/.test(metin)) return "OPS_AGENT_*"
   if (/\b(export\s+)?OPENCODE_[A-Z_]*\s*=/.test(metin)) return "OPENCODE_*="

@@ -167,21 +167,28 @@ def ozet(metin, args):
         for s in taninmayan:
             print("   " + s)
     if args.ekle:
-        uret(args, fmt, lun_hacim, vdslar, vdisk)
+        uret(args, fmt, lun_hacim, vdslar, vdisk, pool)
 
 
-def lun_coz(args, fmt, lun_hacim):
+def lun_coz(args, fmt, lun_hacim, pool=frozenset()):
     """LUN adını model/kullanıcı elle YAZMASIN (saha 2026-12-02: model LUN adına bir harf ekledi): --lun tam ad ya da format'ta TEK
     eşleşen son ek (ör. A61), --lun-etiket format etiketi öneki (ör. i_asm → etiket sırasıyla). Tam ad hep format çıktısından gelir."""
     if args.lun_etiket:
+        # İnceleme 2026-12-07: önek eşleşmesi i_asmbak/i_asm_old'u da alıyordu; yalnız <önek><sayı> ve --adet şart; host zpool'u hariç
+        if not args.adet:
+            sys.exit("ÜRETİLMEDİ — --lun-etiket ile --adet N ver (kaç LUN eklenecek; kullanıcıdan)")
         def sira(l):
             e = fmt[l].get("etiket") or ""
             return [int(x) if x.isdigit() else x for x in re.split(r"(\d+)", e)]
-        secim = sorted((l for l in fmt if (fmt[l].get("etiket") or "").startswith(args.lun_etiket)), key=sira)
-        bos = [l for l in secim if l not in lun_hacim]
+        desen = re.compile(re.escape(args.lun_etiket) + r"\d+$")
+        secim = sorted((l for l in fmt if desen.match(fmt[l].get("etiket") or "")), key=sira)
+        bos = [l for l in secim if l not in lun_hacim and l not in pool]
         if not bos:
-            sys.exit("ÜRETİLMEDİ — format'ta etiketi '%s' ile başlayan boş LUN yok" % args.lun_etiket)
-        return bos
+            sys.exit("ÜRETİLMEDİ — format'ta etiketi '%s<sayı>' olan boş LUN yok" % args.lun_etiket)
+        if len(bos) < args.adet:
+            sys.exit("ÜRETİLMEDİ — %d LUN istendi, etiketi '%s<sayı>' olan boş LUN %d: %s" % (
+                args.adet, args.lun_etiket, len(bos), ", ".join("%s (%s)" % (l, fmt[l].get("etiket")) for l in bos)))
+        return bos[:args.adet]
     out = []
     for x in [y for y in (args.lun or "").split(",") if y]:
         if x in fmt:
@@ -192,20 +199,22 @@ def lun_coz(args, fmt, lun_hacim):
             sys.exit("ÜRETİLMEDİ — '%s' format'ta %s: %s" % (x, "bulunamadı" if not es else "birden çok LUN'a uyuyor",
                                                             ", ".join(es) or "-"))
         out.append(es[0])
+    if len(set(out)) != len(out):  # inceleme 2026-12-07: AA61 + A61 aynı LUN → misafirde iki disk
+        sys.exit("ÜRETİLMEDİ — aynı LUN iki kez verildi: %s" % ", ".join(sorted({l for l in out if out.count(l) > 1})))
     return out
 
 
-def uret(args, fmt, lun_hacim, vdslar, vdisk):
+def uret(args, fmt, lun_hacim, vdslar, vdisk, pool=frozenset()):
     ldomlar = [x for x in args.ekle.split(",") if x]
-    lunlar = lun_coz(args, fmt, lun_hacim)
+    lunlar = lun_coz(args, fmt, lun_hacim, pool)
     if not lunlar or args.ilk_id is None:
         sys.exit("--ekle için --lun (ya da --lun-etiket) ve --ilk-id gerekli")
     vds = args.vds or (vdslar[0] if len(vdslar) == 1 else None)
     if not vds:
         sys.exit("vds adı belirlenemedi (%s) — --vds ver" % (", ".join(vdslar) or "ldm çıktısında VDS yok"))
-    hata = [l for l in lunlar if l not in fmt] + [l for l in lunlar if l in lun_hacim]
+    hata = [l for l in lunlar if l not in fmt] + [l for l in lunlar if l in lun_hacim] + [l for l in lunlar if l in pool]
     if hata:
-        sys.exit("ÜRETİLMEDİ — format'ta olmayan ya da zaten vdsdev'de kullanılan LUN: %s" % ", ".join(hata))
+        sys.exit("ÜRETİLMEDİ — format'ta olmayan, zaten vdsdev'de ya da host zpool'unda kullanılan LUN: %s" % ", ".join(hata))
     kullanilan = {(l, i) for (l, _a, _h, i) in vdisk}
     cakisan = ["%s id=%d" % (l, args.ilk_id + k) for l in ldomlar for k in range(len(lunlar)) if (l, args.ilk_id + k) in kullanilan]
     if cakisan:
@@ -252,7 +261,8 @@ def main(argv):
     ap.add_argument("--path", type=int, default=4, help="beklenen path sayısı (Alp: kurumda 4)")
     ap.add_argument("--ekle", help="LDOM adı(ları), virgüllü — RAC'ta iki düğüm")
     ap.add_argument("--lun", help="eklenecek LUN(lar), virgüllü: tam ad (c0t…d0) ya da format'ta tek eşleşen son ek (A61)")
-    ap.add_argument("--lun-etiket", dest="lun_etiket", help="format etiketi bu önekle başlayan boş LUN'lar (ör. i_asm), etiket sırasıyla")
+    ap.add_argument("--lun-etiket", dest="lun_etiket", help="format etiketi <önek><sayı> olan boş LUN'lar (ör. i_asm → i_asm3), etiket sırasıyla; --adet şart")
+    ap.add_argument("--adet", type=int, help="--lun-etiket ile kaç LUN (kullanıcının söylediği sayı)")
     ap.add_argument("--onek", default="asm", help="hacim adı öneki (notlarda: asm, tidata)")
     ap.add_argument("--ilk-id", type=int, dest="ilk_id")
     ap.add_argument("--vds", help="vds adı (tek vds varsa çıktıdan alınır)")

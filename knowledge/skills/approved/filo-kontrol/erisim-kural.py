@@ -62,12 +62,14 @@ def kurallar_oku(yol):
         if not satir:
             continue
         p = satir.split()
-        if len(p) != 4 or not re.fullmatch(r"[\w.-]+", p[0]):
+        if len(p) != 4 or not re.fullmatch(r"[\w-][\w.-]*", p[0]):
             sys.exit("kural satırı %d okunamadı (beklenen: <ad> <kaynak> <hedef,…> <port,…>): %s" % (n, satir))
         hedefler = [h for x in p[2].split(",") if x for h in aralik_ac(x)]
         portlar = [x for x in p[3].split(",") if x]
         if not all(re.fullmatch(r"\d{1,5}", x) for x in portlar) or not all(re.fullmatch(r"[\w.-]+", h) for h in hedefler):
             sys.exit("kural %s: hedef/port biçimi geçersiz" % p[0])
+        if any(k["ad"] == p[0] for k in out):
+            sys.exit("kural adı iki kez: %s (her kural ayrı çıktı dizinine yazar)" % p[0])
         out.append({"ad": p[0], "kaynak": p[1], "ciftler": [(h, pt) for h in hedefler for pt in portlar]})
     return out
 
@@ -78,19 +80,21 @@ def kaynak_hostlari(desen, envanter):
         p = subprocess.run(["ansible", desen, "-i", envanter, "--list-hosts"], capture_output=True, timeout=60)
     except (OSError, subprocess.TimeoutExpired):
         return None
-    if p.returncode != 0:
-        return []
+    if p.returncode != 0:  # envanter sözdizimi/desen hatası "envanterde yok" sayılmaz (inceleme 2026-12-07)
+        hata = (p.stderr or p.stdout).decode(errors="replace").strip().splitlines()
+        raise RuntimeError((hata or ["ansible rc=%d" % p.returncode])[-1][:120])
     return [s.strip() for s in p.stdout.decode(errors="replace").splitlines()[1:] if s.strip()]
 
 
-def komut(kurallar, envanter, dizin):
+def komut(kurallar, yol, envanter, dizin):
     print("# her kural kendi kaynağında çalışır; yalnız bağlantı denemesi (bash /dev/tcp, 3 sn) — hiçbir şey değişmez")
     for k in kurallar:
         betik = deneme_betigi(k["ciftler"])
         print("ansible %s -i %s -m shell -a %s -f 20 -T 10 -t %s" % (
             shlex.quote(k["kaynak"]), shlex.quote(envanter), shlex.quote(betik),
             shlex.quote(os.path.join(dizin, k["ad"]))))
-    print("python3 %s ozet <kurallar> -i %s --dizin %s" % (os.path.abspath(__file__), envanter, dizin))
+    print("python3 %s ozet %s -i %s --dizin %s" % (shlex.quote(os.path.abspath(__file__)), shlex.quote(yol),
+                                                   shlex.quote(envanter), shlex.quote(dizin)))
 
 
 def ozet(kurallar, envanter, dizin):
@@ -98,7 +102,12 @@ def ozet(kurallar, envanter, dizin):
     for k in kurallar:
         kd = os.path.join(dizin, k["ad"])
         dosyalar = sorted(os.listdir(kd)) if os.path.isdir(kd) else []
-        hostlar = kaynak_hostlari(k["kaynak"], envanter)
+        try:
+            hostlar = kaynak_hostlari(k["kaynak"], envanter)
+        except RuntimeError as e:
+            satirlar.append((k["ad"], k["kaynak"], "-", "-", "ANSIBLE HATASI — %s" % e))
+            acik_degil += 1
+            continue
         if hostlar is None:
             hostlar = dosyalar
         if not hostlar:
@@ -166,7 +175,7 @@ def main(argv):
         return 2
     kurallar = kurallar_oku(yol)
     if mod == "komut":
-        komut(kurallar, envanter, dizin)
+        komut(kurallar, yol, envanter, dizin)
         return 0
     return ozet(kurallar, envanter, dizin)
 

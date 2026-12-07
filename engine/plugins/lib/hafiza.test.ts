@@ -60,6 +60,17 @@ describe("iş hafızası", () => {
     expect(hafizaEki(d, "99999 numaralı yeni CN")).toBe("")
   })
 
+  test("ilk mesaj eki: 3 haneli numara; tek sözcüklük is/ etiketi ilgisiz mesaja uymaz, tirelisi büyük harfle de uyar (inceleme 2026-12-07)", () => {
+    const d = kok()
+    mkdirSync(join(d, "dn", "812"))
+    expect(hafizaEki(d, "dn/812 devam")).toContain("dn/812")
+    mkdirSync(join(d, "is", "20261201-rhel"), { recursive: true })
+    mkdirSync(join(d, "is", "20261204-kalan-5-sunucu"), { recursive: true })
+    expect(hafizaEki(d, "rhel disklerine bak")).toBe("")
+    expect(hafizaEki(d, "20261201-rhel işine bak")).toContain("is/20261201-rhel")
+    expect(hafizaEki(d, "KALAN-5-SUNUCU nerede kaldı")).toContain("is/20261204-kalan-5-sunucu")
+  })
+
   test("kök: OPS_CALISMA_KOK önce, sabit kök yoksa çalışma dizini", () => {
     expect(calismaKoku("/cwd", { OPS_CALISMA_KOK: "/x/y" })).toBe("/x/y")
     expect(calismaKoku("/cwd", { OPS_SABIT_KOK: "/yok/boyle/dizin" })).toBe("/cwd")

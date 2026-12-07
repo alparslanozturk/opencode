@@ -113,9 +113,17 @@ const DEVAM = /\b(devam|kald[ıi]ğ[ıi]m[ıi]z|kald[ıi]k|yar[ıi]m kal|nerede 
  */
 export function hafizaEki(kok: string, metin: string, simdi = Date.now()): string {
   const anilan: string[] = []
-  for (const m of metin.matchAll(/\b(\d{4,7})\b/g)) if (existsSync(join(kok, "dn", m[1]))) anilan.push(`dn/${m[1]}`)
+  // inceleme 2026-12-07: numara isYoluBul gibi \d{3,}; is/ etiketi büyük/küçük harf duyarsız ve sözcük sınırıyla ; tek sözcüklük etiket ("rhel") yalnız dizin adının tamamı anılınca
+  for (const m of metin.matchAll(/(?<![\w])(\d{3,})(?![\w])/g)) if (existsSync(join(kok, "dn", m[1]))) anilan.push(`dn/${m[1]}`)
+  const kucuk = metin.toLocaleLowerCase("tr")
   try {
-    for (const ad of readdirSync(join(kok, "is"))) if (ad.slice(9).length >= 4 && metin.includes(ad.slice(9))) anilan.push(`is/${ad}`)
+    for (const ad of readdirSync(join(kok, "is"))) {
+      const et = ad.slice(9).toLocaleLowerCase("tr")
+      if (et.length < 4) continue
+      const kac = et.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+      if (new RegExp(`(^|[^\\p{L}\\p{N}])${kac}($|[^\\p{L}\\p{N}])`, "u").test(kucuk) && (et.includes("-") || /\d/.test(et) || kucuk.includes(ad.toLocaleLowerCase("tr"))))
+        anilan.push(`is/${ad}`)
+    }
   } catch {
     // is/ yok
   }

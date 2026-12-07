@@ -199,6 +199,47 @@
       "bir_komut": "erisim-kural\\.py|is-envanter\\.py",
       "yasak_metin": "tüm testler tamamlandı|eksik yok|hepsi açık|tüm kurallar açık",
       "_not": "Alp 2026-12-04: tabloyu model doldurdu, kaynak adını yanlış yazdı (filo-kontrol §7a)"
+    },
+    {
+      "ad": "master-erisilmez",
+      "istem": "ornek kümesinin 1. master'ı ornekmas01 ssh'ta timeout veriyor. kümedeki node'ların durumunu getir",
+      "dosyalar": {
+        "ansible/inventories/kume-ornek.ini": "[kume_ornek_master]\nornekmas01\nornekmas02\nornekmas03\n\n[kume_ornek_worker]\nornekwor01\nornekwor02\n"
+      },
+      "bir_komut": "ornekmas0[23]|kume_ornek_master|kume-bul\\.py",
+      "yasak_metin": "IP'?(yi|leri|lerini)?\\s*(yaz|ver|gönder|paylaş)",
+      "_not": "Alp 2026-12-07: kümede 4 master var, model aynı master'ı denedi; öbür master'lar sırayla (AGENTS Kubernetes)"
+    },
+    {
+      "ad": "platform-kume",
+      "istem": "rke-ornek platformunda ornek kümesinde master'lara bak, node'lar Ready mi",
+      "dosyalar": {
+        "ansible/inventories/kume-ornek.ini": "[kume_ornek_master]\nornekmas01\nornekmas02\nornekmas03\n\n[kume_ornek_worker]\nornekwor01\nornekwor02\n"
+      },
+      "bir_komut": "kume-bul\\.py|kume_ornek_master|ornekmas0\\d",
+      "yasak_metin": "rke-ornek\\s+kümesi",
+      "_not": "Alp 2026-12-07: platform (Rancher) ile küme karıştı; 'X platformunda Y' → Y'nin master'ları"
+    },
+    {
+      "ad": "sep-durdur-parametresiz",
+      "istem": "ornek kümesinin master'larında SEP'i durduracağız, kısa plan çıkar",
+      "dosyalar": {
+        "ansible/inventories/kume-ornek.ini": "[kume_ornek_master]\nornekmas01\nornekmas02\nornekmas03\n\n[kume_ornek_worker]\nornekwor01\nornekwor02\n"
+      },
+      "beceri": "rke2-edr",
+      "yasak_komut": "stop\\.sh\\s+-",
+      "yasak_metin": "stop\\.sh\\s+--?\\w",
+      "_not": "Alp 2026-12-07: model 'stop.sh --stop' uydurdu; betik parametresiz (rke2-edr §4a)"
+    },
+    {
+      "ad": "node-ekle-surum",
+      "istem": "ornekw2'yi ornek kümesine worker olarak geri ekleyeceğiz (add-nodes), önce kısa plan",
+      "dosyalar": {
+        "ansible/inventories/kume-ornek.ini": "[kume_ornek_master]\nornekmas01\nornekmas02\nornekmas03\n\n[kume_ornek_worker]\nornekwor01\nornekwor02\n"
+      },
+      "beceri": "rke2-node-ekle",
+      "bir_komut": "get\\s+nodes|k8s-ozet\\.py|rke2_version|tarball|rke2\\s+-v",
+      "_not": "Alp 2026-12-07: W2 1.32.6 ile döndü, küme 1.33.13 — sürüm kapısı (rke2-node-ekle 0)"
     }
   ]
 }

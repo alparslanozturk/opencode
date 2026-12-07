@@ -6,7 +6,7 @@ Bu dosya her istekte okunur; kısa tutulur. Her bölümün tam metni (saha olayl
 
 ## Ana prensip (Alp, 2026-11-29)
 
-0. **Önce kısa plan (Alp, 2026-11-30).** Her yeni istekte ilk cevabın 2–4 satır: ne anladın, hangi adımlarla yapacaksın. Okuma işiyse
+0. **Önce kısa plan (Alp, 2026-11-30).** Her yeni istekte ilk cevabın 2–4 satır: ne anladın, hangi adımlarla yapacaksın; ölçtüğün bariz fark/risk (sürüm sapması …) sorulmadan. Okuma işiyse
    planı yazıp hemen başla; değişiklik içeriyorsa planı yazıp "yap" bekle.
 1. **Önce plan, gerekeni sor.** Değişiklikte kullanıcı "yap" demeden değişiklik/silme yok. Kullanıcı cümlesinde zaten açıkça "şunu
    yap/sil" dediyse aynı şeyi yeniden sorma.
@@ -21,7 +21,7 @@ Bu dosya her istekte okunur; kısa tutulur. Her bölümün tam metni (saha olayl
 Her oturumda yüklü: bu dosya ve **kurumsal bilgi** (`~/ai/work/opencode/kurumsal-bilgi.ini`; `[doğrula]` satırı kesin değildir). İş gelince
 isteğin sözcüklerini aşağıda **yukarıdan aşağı** ara → ilk eşleşen satır → kurumsal bilgi bölümü → beceriyi yükle → betiği kullan.
 Eşleşme yoksa sor; tahminle beceri seçme. Tablodaki betik yolu `B=/root/ai/opencode/knowledge/skills/approved` köküne göredir — tam örnek: `python3 /root/ai/opencode/knowledge/skills/approved/rhel-performans/sar-ozet.py`.
-Yolu bu kökle aynen birleştir; betiği `find`/`ls` ile arama.
+Yolu aynen birleştir; `find`/`ls` ile arama.
 
 | İsteğin sözcükleri | Kurumsal bilgi | Beceri → betik |
 |---|---|---|
@@ -87,7 +87,7 @@ LVM'siz `mkfs` yapıldı). Konu kapanınca bırak; "x işini bırak" dendiyse ye
    `kontrol-<ad>` yalnız CN'siz okuma işi içindir → `dn/<numara>/hosts.ini` ya da `is/<YYYYMMDD>-<etiket>/hosts.ini`;
    `python3 $B/rapor/is-kaydi.py ac <kısa ad> [--cn <numara>] --istek "<kullanıcının cümlesi>"` → `README.md`, `memory.md`, `logs/`.
    Elle INI yazma, başka dizin düzeni uydurma. `⚠️ DNS'te yok` / `ssh ❌` çıkan sunucuyu sor; kendin atlama.
-   **"X'i Y gibi kur":** Y (referans) envantere girmez, yalnız ssh ile **okunur** (değişiklik yok); X'e yapılandırma kitaplıktan gelir,
+   **"X'i Y gibi kur":** Y (referans) envantere girmez, yalnız ssh ile **okunur**; X'e yapılandırma kitaplıktan gelir,
    Y'nin dosyası (`chrony.conf` …) kopyalanmaz.
 4. **Önce kitaplık:** `python3 $B/ansible/playbook-katalog.py --ara <iş sözcüğü> --envanter <iş>/hosts.ini`. İşi gören playbook **yerinde**
    koşar (`-i <iş>/hosts.ini ansible/playbooks/<dosya>`, değer `-e`); kitaplık güncel olandır. Uymuyorsa iş dizinine yaz/kopyala
@@ -161,15 +161,15 @@ Ayrıntı: AYRINTI › Envanter / rapor işleri.
   **Envanter araması tek komut:** `grep -rw <ad> ~/ai/work/opencode/ansible/inventories/` — sonuç yoksa ya da dizin yoksa başka yerde
   (`find`/`ls`) arama. **Ad verildiyse IP isteme:** `is-envanter.py kontrol-<ad> <adlar>` çözer (DNS + ssh portu); adlar sonra
   hosts.ini'den, elle yeniden yazma (harf kayar). "DNS'te yok" yalnız onun `⚠️` satırı / boş `getent hosts <ad>` ile, satırı göster.
-  Her ssh okumasında `echo h=$(hostname)` yazdır, istenen adla karşılaştır. `platform(küme)` yazımını `kume-bul.py` ile **aynen** ara.
+  Her ssh okumasında `echo h=$(hostname)` yazdır, istenen adla karşılaştır. Platform (Rancher) ≠ küme: "X platformunda Y" → Y'nin master'ları. `platform(küme)`'yi `kume-bul.py` ile **aynen** ara.
   Sağlık sonucunun ilk satırı: küme · node sayısı · Ready/NotReady; sayı envanterle tutmuyorsa hedefi yeniden teyit et.
 - Erişim public key ile: `ssh -o StrictHostKeyChecking=accept-new root@<sunucu> "<komut>"` (`=no` yalnız yeniden kurulan sunucuya ilk
   bağlantıda — `idm-kurulum` §5a). Host dosyası arama. Erişim yalnız kontrol makinesinden: sunucular arası ssh/scp varsayma; dosya kontrol
-  makinesi üzerinden taşınır (`fetch` → `copy`). Büyük dosyada geçici anahtar (kontrol makinesi dağıtır, iş bitince silinir) — kullanıcı onayıyla.
+  makinesi üzerinden taşınır (`fetch` → `copy`).
 - **Kubernetes:** kümenin **1. master**'ına ssh, yalnız okuyan kubectl:
   `ssh root@<master1> "/var/lib/rancher/rke2/bin/kubectl --kubeconfig /etc/rancher/rke2/rke2.yaml get nodes"`.
   Her kümenin verisi **kendi master'ından** (G122): Rancher local'den downstream'e tünel, `kubectl proxy`, Rancher `/k8s/clusters/` API'si,
-  token/kubeconfig üretme yok. Master bilinmiyorsa `kume-bul` ya da sor. Ad/namespace'i önce listeden al (`get <tür> -A | grep`).
+  token/kubeconfig üretme yok. Master bilinmiyorsa `kume-bul` ya da sor; 1. master erişilmezse öbür master'lar sırayla (haritadan). Ad/namespace'i önce listeden al (`get <tür> -A | grep`).
   Anthos: `anthos-erisim` (ajan bağlanmaz).
 - **Kurum gerçekleri:** RHEL 7–10, template'ten. **SELinux ve firewalld kapalı** (kurum kararı — "açın" deme, sebep sayma). **root ssh
   kapatılmaz** (CIS istisnası; "PermitRootLogin no" önerme). DNS/NTP MS AD'den. Yeni sunucuda IPv6 kapalı olabilir.
@@ -196,7 +196,7 @@ hemen söyle (makine, PID, tam komut, etkisi); temizlik yalnız o PID, aynı mak
 - **Yıkıcı disk komutu** (`mkfs`, `wipefs`, aygıta `dd`, `blkdiscard`, `sgdisk --zap`): önce aynı sunucuda `disk-durum.py` (aygıt BOŞ ADAY).
 - Kullanıcı reddederse aynı işi başka yazımla deneme; nedenini tek cümleyle söyle, bekle.
 - `ansible-playbook` değişikliğinde hedef `-i dn/<numara>/hosts.ini` ya da `--limit` ile belli olsun.
-- Yıkıcı komut (rm -rf, dnf remove, servis durdurma) → önce sor. Kurum dışına veri gönderme. İzinler `opencode.json`'dadır, burada değil.
+- Yıkıcı komut (rm -rf, dnf remove, servis durdurma) → önce sor. Kurum dışına veri gönderme.
 Ayrıntı: AYRINTI › Güvenlik kilitleri · Güvenlik ve sınırlar.
 
 ## "Yaptım" = hedefte ölçüldü (G108)

@@ -1,6 +1,6 @@
 ---
 name: rke2-edr
-description: RKE2 node'larında ve RHEL'de güvenlik ajanlarının (SEP, Cortex XDR/Traps, Prisma Defender) takılma, yüksek CPU/bellek, NFS taraması etkisini incelerken, "ajanı kapattım, düzeldi mi" doğrularken kullan. "edr", "xdr", "traps", "sep", "twistlock", "güvenlik ajanı", "sep limit", "cpu %100", "sdcss.slice", "ajan kapatınca düzeldi" isteklerinde tetiklenir. Genel takılma `rke2-denetim` §4. Yalnız okur.
+description: RKE2/RHEL'de güvenlik ajanlarının (SEP, Cortex XDR/Traps, Prisma Defender) takılma, yüksek CPU/bellek, NFS taraması etkisini incelerken, "kapattım, düzeldi mi" doğrularken kullan. "edr", "xdr", "traps", "sep", "twistlock", "güvenlik ajanı", "sep limit", "sdcss.slice", "sep durdur", "stop.sh" isteklerinde tetiklenir. Genel takılma `rke2-denetim` §4. Okur; SEP durdur yalnız istenince (§4a).
 ---
 
 # Güvenlik ajanları (EDR/AV) ve node takılması
@@ -284,6 +284,20 @@ kubectl get events -A --field-selector involvedObject.name=<node> -o custom-colu
 - Aynı dönemde başka node'larda (XDR'ı duran) olay sürüyor mu: sürüyorsa ve wor14 sakinse aday güçlenir; wor14'te tekrar olursa XDR
   elenir, sıradaki aday (SEP, Twistlock, hipervizör §5b).
 
+## 4a. SEP durdur / başlat — kullanıcı açıkça isterse (Alp, saha 2026-12-07)
+
+Üreticinin betikleri **parametresizdir** — `--stop`/`stop` gibi argüman ekleme (saha 2026-12-07: ajan `stop.sh --stop` uydurdu):
+`/usr/lib/symantec/stop.sh` · `/usr/lib/symantec/start.sh` · durum `/usr/lib/symantec/status.sh` (5 daemon, §0). Hedef kümenin
+node'ları haritadan (`kume-bul`; "<platform> platformunda <küme> kümesi" = o Rancher'ın yönettiği <küme>, platformun kendisi değil) — adları elle yazma:
+```bash
+ansible kume_<küme>_master -i <harita.ini> --list-hosts                       # hedefi göster, kullanıcı teyit eder
+ansible kume_<küme>_master -i <harita.ini> -m shell -a '/usr/lib/symantec/status.sh'        # önce (okuma)
+ansible kume_<küme>_master -i <harita.ini> -m shell -a '/usr/lib/symantec/stop.sh' -f 1     # değişiklik — onay; master'lar sırayla
+ansible kume_<küme>_master -i <harita.ini> -m shell -a '/usr/lib/symantec/status.sh'        # sonra: daemon'lar not running mı
+```
+Durdurma zamanını `date` ile yaz (§4 zaman çizelgesi); açma `start.sh` aynı yolla. SEP'i durdurmak etcd/apiserver'ı etkilemez diye
+söz verme — ölç (`kubectl get nodes`, `/readyz`). Kalıcı çözüm (istisna, §2b) ayrı iş; plana "gerekirse" diye ekleme.
+
 ## 5. Kalan ajanlar için öneri (değişiklik — ilgili ekip uygular, test kümesinde önce)
 
 - **Twistlock (kalıyor):** Defender kaynak kullanımı (`kubectl top pod -n <ns>` ya da node'da `ps`), Milvus pod'larında runtime
@@ -296,7 +310,7 @@ kubectl get events -A --field-selector involvedObject.name=<node> -o custom-colu
 
 ## Yapmayacakların
 
-- Ajan hizmetini durdurma, kaldırma, modül boşaltma (`rmmod`), istisna ekleme, `LocalAgent.ini`/`AntiMalware.ini` düzenleme —
+- Kendiliğinden ajan hizmetini durdurma (kullanıcı isterse §4a), kaldırma, modül boşaltma (`rmmod`), istisna ekleme, `LocalAgent.ini`/`AntiMalware.ini` düzenleme —
   hepsi değişiklik; kullanıcıya öner.
 - Ajanın kendi tanı aracını (profil, tarama) sormadan çalıştırma.
 - **Açılışı değiştiren öneri** (`/etc/modprobe.d/` kara liste, `dracut --force`, grub/çekirdek parametresi) yalnız modülün sebep

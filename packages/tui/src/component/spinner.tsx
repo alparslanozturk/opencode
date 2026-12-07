@@ -24,7 +24,7 @@ export function Spinner(props: { children?: JSX.Element; color?: RGBA; shimmer?:
   return (
     <Show
       when={config.animations ?? true}
-      fallback={<text fg={color()}>{props.children ? <>⋯ {props.children}</> : "⋯"}</text>}
+      fallback={<text fg={color()}>{props.children ? <>... {props.children}</> : "..."}</text>}
     >
       <Show
         when={props.shimmer}

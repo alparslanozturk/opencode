@@ -69,7 +69,12 @@ cat inventory/<küme>/host.yml inventory/<küme>/group_vars/*.yml
 ssh <mevcut-agent> 'rke2 -v | head -1; grep -E "^(server|cni|profile)" /etc/rancher/rke2/config.yaml; ls /usr/local/bin/rke2 /opt/rke2/bin/rke2 2>&1'
 ssh <yeni-node> 'head -3 /etc/os-release; swapon --show; df -h /var; timedatectl | grep synchronized'
 kubectl -n kube-system get ds -o wide | grep -i antrea      # antrea-agent imajı/sürümü
+grep -rnE "rke2_version|INSTALL_RKE2_VERSION|tarball" <küme envanteri klasörü> <add-nodes klonu>/inventory 2>/dev/null   # kurulacak sürüm
 ```
+**Sürüm kapısı (saha 2026-12-07):** kurulacak sürüm (yukarıdaki grep / tarball adı) ≠ `kubectl get nodes` VERSION ise **dur ve söyle** —
+"küme v…, envanter v… kuracak". Sonradan eklenen iki GPU node kümeden eski sürümle (1.32.6 / containerd 2.0.5, küme 1.33.13) geldi: küme
+Rancher'dan yükseltilmiş, ekleme yolunun envanteri eski kalmış olabilir (tahmin, sahada grep ile doğrula). Mevcut node'larda sapma var
+mı: `k8s-sorun/k8s-ozet.py` `⚠ SÜRÜM SAPMASI` satırı — varsa planın ilk satırına yaz.
 
 **1) Envanter:** yeni makineleri `rke2_agents` altına ekle; mevcut agent'lardaki `host_rke2_config` (node-label,
 node-taint, node-ip) deseni neyse aynısı. `all.yml`'de `rke2_kubernetes_api_server_host` ve tarball yolu 1-2. tuzağa

@@ -207,10 +207,9 @@ ekranda kutu ya da `?` görürsün. Üç ayarı birlikte kontrol et:
 `packages/tui/src/context/kv.tsx:16`), yani **kalıcıdır** ve `./kur.sh` bunu ezmez —
 `tui.json` alanı **değildir**, aramaya gerek yok.
 
-> **Uyarı (bilinen sınır):** animasyon kapalıyken kullanılan yedek glifler de Unicode —
-> `⋯` (`spinner.tsx:17`) ve `[⋯]` (`packages/tui/src/component/prompt/index.tsx:1524`).
-> Yani "Disable animations" sorunu **azaltır, sıfırlamaz**; asıl çözüm locale + charset'tir.
-> (Tam ASCII-güvenli yedek glif önerisi: `knowledge/roadmap/ONERI-LISTESI.md` → C14.)
+> **2026-12-07 (saha fotoğrafı):** kutu çıkan glif çalışma çubuğunun boş hücresi `⬝` (U+2B1D) idi — MobaXterm fontlarında yok;
+> braille ve `■` düzgündü. Fork'ta `·` yapıldı; animasyonsuz yedek `⋯` da `...` (ADR-0006 tablosu). Hâlâ kutu varsa ekranda
+> `printf '■ · ⠋\n'` çıktısını fotoğrafla.
 
 ### Derleme aşaması (iç detay): `kur.sh derle`
 

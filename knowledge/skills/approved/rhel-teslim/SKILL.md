@@ -49,13 +49,18 @@ saha W2 yeniden kurulumunda ssh ile tek tek komut, uydurma Satellite URL'si ile 
 1. `is-envanter.py` → işin `hosts.ini`'si (yalnız kurulan sunucu).
 2. Katalog: `python3 /root/ai/opencode/knowledge/skills/approved/ansible/playbook-katalog.py --envanter <iş>/hosts.ini` — adlar değişebilir,
    tablo dizinden okunur; ne yaptığını ve istediği değişkeni tablodan söyle.
-3. **Plan tablosu (kısa):** adım · playbook (kitaplık `NN-…` / yazılacak / kullanıcı elle / **başka ekip — yapılmaz**, ör. kümeye join) ·
+3. **Durum özeti (planın üstünde, 3-6 kısa satır, ölçülmüş):** sunucu ne (rol, küme/platform), referansla farkı, açık riskler.
+   Sunucu bir **RKE2 node'u**ysa (ya da olacaksa) önce kümenin master'ında `k8s-ozet.py` (`k8s-sorun`) — "küme v…, bu node v… / yok,
+   sürüm sapması var/yok" satırı şart; yeniden kurulumda join "başka ekip" olsa da sürüm farkı **söylenir** (saha 2026-12-07: W2
+   1.32.6 ile döndü, küme 1.33.13 — kimse söylemedi). Join adımı `rke2-node-ekle` sürüm kapısından geçer.
+4. **Plan tablosu (kısa):** adım · playbook (kitaplık `NN-…` / yazılacak / kullanıcı elle / **başka ekip — yapılmaz**, ör. kümeye join) ·
    değişken. Lokal/DMZ önce ölçülür (aşağıda) ve playbook/değer seti ona göre seçilir; emin değilsen sor. Kullanıcının verdiği adımı
    (ör. "toolkit `tar xzf` ile açılır") genişletme — ek komut ekleme.
-4. "yap" → playbook **yerinde**, `-i <iş>/hosts.ini … --list-hosts` ile hedef göster → koş → doğrula (`ansible` §1c).
+5. "yap" → playbook **yerinde**, `-i <iş>/hosts.ini … --list-hosts` ile hedef göster → koş → doğrula (`ansible` §1c).
 
 **"X'i Y gibi kur"** = benzer kur, kopyala değil: Y (kurulu, referans) **envantere girmez**, yalnız ssh ile okunur (`lsblk`, `rpm -qa`,
-`systemctl list-unit-files --state=enabled`, `mdadm --detail`) ve farklar tabloya konur; X'in yapılandırması kitaplıktan gelir. Y'de
+`systemctl list-unit-files --state=enabled`, `mdadm --detail`; k8s node'uysa `rke2 -v`, `containerd --version` ya da
+`/var/lib/rancher/rke2/bin/containerd --version`) ve farklar tabloya konur; X'in yapılandırması kitaplıktan gelir. Y'de
 değişiklik yok. Y'den dosya gerekiyorsa kontrol makinesi üzerinden (`fetch` → `copy`) ve önce kullanıcıya sor.
 Sıra (2026-10-13 itibarıyla):
 

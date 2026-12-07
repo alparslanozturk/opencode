@@ -20,10 +20,10 @@ import { existsSync, readFileSync } from "fs"
 import { homedir } from "os"
 import { basename, dirname, join } from "path"
 import { deriveTarget, truncate } from "./lib/maskele"
-import { bulguOnaysizKomut, kesinOkuma, kilitDenetle, onaysizYetki } from "./lib/kilit"
+import { bulguOnaysizKomut, kesinOkuma, kilitDenetle, onaysizYetki, planKapsami } from "./lib/kilit"
 import type { KilitKarari, Yetki } from "./lib/kilit"
 import { calismaKoku, hafizaEki, isYoluBul, yapilanEkle } from "./lib/hafiza"
-import { STALE_PENDING_MS, beceriCommit, denetimYazici, oneriyleTamamla, sha256, sonAsistanMetni, yetkiIsle, yetkiSakla, yetkiYukle } from "./lib/denetim"
+import { STALE_PENDING_MS, beceriCommit, denetimYazici, oneriyleTamamla, planHedefiIsle, sha256, sonAsistanMetni, sonKullaniciMetni, yetkiIsle, yetkiSakla, yetkiYukle } from "./lib/denetim"
 
 // --- 2.x eklenti bağlamının kullandığımız kadarı (@opencode/plugin promise API) ---
 interface AracOncesi {
@@ -232,8 +232,12 @@ export async function guvenlikKur(ctx: Baglam) {
     ctx.session.hook("context", async (e) => {
       const k = await kok(e.sessionID)
       if (k !== e.sessionID) return
-      if (!yetkiYukle(yetkiler, k)?.oneriBekliyor) return
-      const ozet = oneriyleTamamla(yetkiler, k, sonAsistanMetni(e.messages as Parameters<typeof sonAsistanMetni>[0]), Date.now(), calismaDizini)
+      const y0 = yetkiYukle(yetkiler, k)
+      if (!y0?.tur) return
+      const mesajlar = e.messages as Parameters<typeof sonAsistanMetni>[0]
+      const ozet = y0.oneriBekliyor
+        ? oneriyleTamamla(yetkiler, k, sonAsistanMetni(mesajlar), Date.now(), calismaDizini)
+        : planHedefiIsle(yetkiler, k, sonKullaniciMetni(mesajlar), sonAsistanMetni(mesajlar), calismaDizini)
       if (ozet) {
         yetkiSakla(yetkiler, k)
         yetkiKaydi(e.sessionID, ozet, yetkiler.get(k))
@@ -258,14 +262,16 @@ export async function guvenlikKur(ctx: Baglam) {
       const k = await kok(e.sessionID)
       const yetki = yetkiYukle(yetkiler, k)
       // K1/K5/K6 (ADR-0004). Code Mode ("execute") iç araçları da bu kancadan geçer.
-      const kilit = kilitDenetle(tool, args, calismaDizini, yetki)
+      const kapsam = planKapsami(yetki) // onaylı plan varsa bugünkü hedeflere daraltılmış yetki (Alp 2026-12-08)
+      const kilit = kilitDenetle(tool, args, calismaDizini, kapsam)
+      if (kilit && kapsam !== yetki) kilit.mesaj = kilit.mesaj.replace("Verdiğin listede yok:", `Onaylı bugünkü planda yok (plan: ${yetki?.planHedef?.join(", ")}):`)
       kararlar.delete(`${e.sessionID}:${e.id}`) // aynı kimlik yeniden gelirse eski karar taşınmasın
       sorulanlar.delete(`${e.sessionID}:${e.id}`)
       okumalar.delete(`${e.sessionID}:${e.id}`)
       if (!kilit && tool === "bash" && typeof args.command === "string" && kesinOkuma(args.command, calismaDizini))
         okumalar.add(`${e.sessionID}:${e.id}`)
       // BULGU yetkisi (Alp, 2026-11-13): kilidin geçirdiği her çağrı (listedeki sunucu, yerel iş dosyası) sorusuz çalışır.
-      else if (!kilit && onaysizYetki(yetki) &&
+      else if (!kilit && onaysizYetki(kapsam) &&
         (tool === "bash" ? typeof args.command === "string" && bulguOnaysizKomut(args.command, calismaDizini) : ["edit", "write", "patch"].includes(e.tool)))
         okumalar.add(`${e.sessionID}:${e.id}`)
       if (kilit) {

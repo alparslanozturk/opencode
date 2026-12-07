@@ -7,7 +7,7 @@ import { createHash, randomUUID } from "crypto"
 import { execFileSync } from "child_process"
 import { hostname, userInfo } from "os"
 import { dirname, join } from "path"
-import { KRIZ_METNI_MIN, buyuk, yetkiAktif, yetkiOzeti, yetkiSatirlariniOku } from "./kilit"
+import { KRIZ_METNI_MIN, buyuk, hostListede, yetkiAktif, yetkiOzeti, yetkiSatirlariniOku } from "./kilit"
 import { envanterOku, yetkiGenislet } from "./envanter"
 import type { Yetki } from "./kilit"
 
@@ -277,6 +277,7 @@ export function yetkiIsle(
   let ayriMesaj = false
   if (s.sunucular) {
     y.sunucular = s.sunucular
+    y.planHedef = y.planEsler = undefined // kullanıcının yeni listesi = yeni kapsam; eski plan daraltması düşer
     envanterEsle(y, workdir)
   } else if (aday && y.tur && !y.sunucular.length && !onayIfadesi(metin)) {
     y.sunucular = aday
@@ -349,4 +350,46 @@ export function oneriyleTamamla(
   envanterEsle(y, workdir)
   y.zaman = now
   return `yetki (ajanın önerisi kullanıcı onayıyla): ${yetkiOzeti(y)}${y.envanterNotu ? ` (envanter: ${y.envanterNotu})` : ""}`
+}
+
+// Son kullanıcı mesajının metni (context kancası: model isteğinden önce).
+export function sonKullaniciMetni(mesajlar: ReadonlyArray<Mesaj>): string {
+  for (let i = mesajlar.length - 1; i >= 0; i--) {
+    const m = mesajlar[i]
+    if (m.role !== "user") continue
+    return typeof m.content === "string" ? m.content
+      : (m.content ?? []).filter((p) => p.type === "text" && p.text).map((p) => p.text).join("\n")
+  }
+  return ""
+}
+
+// Plan onayı: "yap", "evet", "tamam", "onaylıyorum", "devam", "başla" (ONAY_IFADESI'nden geniş — plan onayı yetki AÇMAZ, yalnız daraltır).
+export const PLAN_ONAYI = /(^|[^A-ZÇĞİÖŞÜ])(EVET|ONAYLIYORUM|ONAYLA|ONAY|TAMAM|OLUR|YAP|YAPALIM|DEVAM|BA[SŞ]LA)([^A-ZÇĞİÖŞÜ]|$)/
+const BUGUN_HEDEF = /^\s*(?:[-*•]\s*)?BUG[UÜ]NK[UÜ]\s+HEDEF(?:LER)?\s*:(.*)$/
+
+// Onaylı plan = bugünkü kapsam (Alp, 2026-12-08). Kullanıcı onay verdiyse ve hemen önceki ajan mesajında "Bugünkü hedef: a, b"
+// satırı varsa, yetki o oturumda bu adlara DARALTILIR (yalnız yetkide olanlar; plan yetki genişletmez). Yetki yoksa bir şey yapmaz
+// (her değişiklik zaten onaya düşer). Aynı plan tekrar gelirse null (kanca her model isteğinde çalışır).
+export function planHedefiIsle(
+  yetkiler: Map<string, Yetki>,
+  sessionID: string,
+  kullaniciMetni: string,
+  asistanMetni: string,
+  workdir?: string,
+): string | null {
+  const y = yetkiler.get(sessionID)
+  if (!y?.tur || !y.sunucular.length || !PLAN_ONAYI.test(buyuk(kullaniciMetni))) return null
+  const satir = asistanMetni.split("\n").map((l) => buyuk(l).replace(/[`*_]/g, "")).map((l) => BUGUN_HEDEF.exec(l)).find(Boolean)
+  if (!satir) return null
+  const adlar = yetkiSatirlariniOku("sunucular: " + satir[1].replace(/\(.*?\)/g, " ")).sunucular ?? []
+  const kapsam = y.esler ?? y.sunucular
+  const icinde = adlar.filter((a) => hostListede(a, kapsam)).map((a) => a.toLowerCase())
+  if (!icinde.length) return adlar.length ? `plan hedefi yetkide yok (${adlar.join(", ")}) — daraltma yapılmadı` : null
+  if (y.planHedef && y.planHedef.join(",") === icinde.join(",")) return null
+  const gecici: Yetki = { ...y, sunucular: icinde }
+  envanterEsle(gecici, workdir)
+  y.planHedef = icinde
+  y.planEsler = gecici.esler
+  const disarida = adlar.filter((a) => !hostListede(a, kapsam))
+  return `plan kapsamı (onaylı): ${icinde.join(", ")} — yetkideki diğer sunucular onaya düşer${disarida.length ? ` · yetkide olmayan plan adı yok sayıldı: ${disarida.join(", ")}` : ""}`
 }

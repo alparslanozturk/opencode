@@ -90,6 +90,30 @@ describe("kilitler 2.x kancalarında", () => {
     expect(satirlar().some((r) => r.tool === "yetki" && r.cn === "CHG0000100")).toBe(true)
   })
 
+  test("onaylı plan bugünkü kapsamı daraltır: CN web01+web02, plan 'Bugünkü hedef: web01' + 'yap' → web02 onaya düşer (Alp 2026-12-08)", async () => {
+    const s = sahteBaglam()
+    await guvenlikKur(s.ctx)
+    const k = s.kancalar
+    await k["session.prompt"]({ sessionID: "p1", prompt: { text: "CN: CHG0000100\nsunucular: web01, web02" } })
+    const mesajlar = [
+      { role: "user", content: [{ type: "text", text: "update yapalım" }] },
+      { role: "assistant", content: [{ type: "text", text: "Plan\nBugünkü hedef: web01\nErtelenen: web02\nOnaylıyor musun?" }] },
+      { role: "user", content: [{ type: "text", text: "yap" }] },
+    ]
+    await k["session.context"]({ sessionID: "p1", messages: mesajlar })
+    const calis = async (komut: string, id: string) => {
+      await k["tool.execute.before"]({ tool: "shell", sessionID: "p1", id, agent: "build", messageID: "m1", input: { command: komut } })
+      const olay = { sessionID: "p1", action: "shell", resources: ["x"], source: { type: "tool", messageID: "m1", id }, effect: "ask" as string, message: undefined as string | undefined }
+      await k["permission.evaluate"](olay)
+      return olay
+    }
+    expect((await calis("ssh web01 'systemctl restart chronyd'", "a")).message).toBeUndefined()
+    const disi = await calis("ssh web02 'systemctl restart chronyd'", "b")
+    expect(disi.effect).toBe("ask")
+    expect(disi.message).toContain("Onaylı bugünkü planda yok")
+    expect(satirlar().some((r) => r.tool === "yetki" && String(r.target).includes("plan kapsamı"))).toBe(true)
+  })
+
   test("alt ajan oturumu: modelin yazdığı mesaj yetki sayılmaz, kökün yetkisi kullanılır", async () => {
     const h = await kur({ cocuk: { parentID: "kok" }, torun: { parentID: "cocuk" } })
     const komut = { command: "ssh web01 'systemctl restart chronyd'" }

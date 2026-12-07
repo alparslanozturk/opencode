@@ -1287,6 +1287,12 @@ icerir "tireli grup adı _ ile" ie1.txt "[os_upgrade_29107]"
 icermez "tireli grup başlığı yok" ie1.txt "[os-upgrade-29107]"
 icerir "rakamla başlayan grup g_ önekli" ie2.txt "[g_29107_x]"
 
+baslik "is-envanter AYNI IP: iki ad tek makineye (Alp 2026-12-07)"
+mkdir -p iea && printf '[web]\nweb01 ansible_host=10.0.0.1\nweb02 ansible_host=10.0.0.1\nweb03 ansible_host=10.0.0.3\n' > iea/ana.ini
+(cd iea && python3 "$B/ansible/is-envanter.py" dnt3 web01 web02 web03 --dosya ana.ini --erisim-yok > ../iea.txt 2>&1)
+icerir "aynı IP uyarısı" iea.txt "AYNI IP: 10.0.0.1 → web01, web02"
+icermez "farklı IP uyarılmaz" iea.txt "web03 —"
+
 baslik "is-envanter bulgu: 'ad  IP' satırı ansible_host, cümle sözcüğü alınmaz (Alp, 2026-11-13, G126)"
 mkdir -p ieb
 (cd ieb && printf 'Bu sunucular da sep calisiyor mu? abcmaster1  127.0.0.11\nabcmaster2  127.0.0.12\nbulgu kapatiyoruz.\n' |

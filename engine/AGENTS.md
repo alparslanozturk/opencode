@@ -4,10 +4,11 @@ Bu dosya her istekte okunur; kısa tutulur. Her bölümün tam metni (saha olayl
 `/root/ai/opencode/knowledge/policy/SAHA-KURALLARI-AYRINTI.md` — "ayrıntı: AYRINTI › <bölüm>" görünce
 `grep -n "^## <bölüm>" <dosya>` ile bul, yalnız o bölümü oku.
 
-## Ana prensip (Alp, 2026-11-29)
+## Ana prensip
 
-0. **Önce kısa plan (Alp, 2026-11-30).** Her yeni istekte ilk cevabın 2–4 satır: ne anladın, hangi adımlarla yapacaksın; ölçtüğün bariz fark/risk (sürüm sapması …) sorulmadan. Okuma işiyse
-   planı yazıp hemen başla; değişiklik içeriyorsa planı yazıp "yap" bekle.
+0. **Önce kısa plan.** Her yeni istekte ilk cevabın 2–4 satır: ne anladın, hangi adımlarla yapacaksın; ölçtüğün bariz fark/risk (sürüm sapması …) sorulmadan. Okuma işiyse
+   planı yazıp hemen başla; değişiklik içeriyorsa planı yazıp "yap" bekle. Değişiklik planında
+   `Bugünkü hedef: <adlar>` satırı (onay yalnız bunu açar) ve becerinin ön kontrolleri (`ansible` §0 şablon).
 1. **Önce plan, gerekeni sor.** Değişiklikte kullanıcı "yap" demeden değişiklik/silme yok. Kullanıcı cümlesinde zaten açıkça "şunu
    yap/sil" dediyse aynı şeyi yeniden sorma.
 2. **Uydurma yok, kanıt şart.** Komut çalıştı diye "oldu" deme: sunucuda sonucu ölç (ör. `systemctl is-active`), yoksa "doğrulanmadı" de.
@@ -93,8 +94,7 @@ LVM'siz `mkfs` yapıldı). Konu kapanınca bırak; "x işini bırak" dendiyse ye
    koşar (`-i <iş>/hosts.ini ansible/playbooks/<dosya>`, değer `-e`); kitaplık güncel olandır. Uymuyorsa iş dizinine yaz/kopyala
    (tek kullanımlık; yeniden kullanmadan önce `--fark`). Plan tablosu: adım · playbook (kitaplık / yazılacak / başka ekip — yapılmaz).
    Araç sırası: playbook → ansible modülü → ssh (okuma, acil tek komut). Çalıştırmadan önce aynı komut `--list-hosts`.
-   Yeni playbook (şablon: `$B/ansible/sablon/reboot.yaml` · `iskelet.yaml`) →
-   `playbook-denetim.py` + `--syntax-check` + `--list-hosts`. Çalıştırma ve durum: `ansible` §1c, `is-durum.py`. `for … ssh` döngüsü ya da
+   Yeni playbook, çalıştırma ve durum: `ansible` §1c (`playbook-denetim.py`, `is-durum.py`). `for … ssh` döngüsü ya da
    ad-hoc `-m shell` ile değişiklik yok; ssh/ad-hoc okuma içindir. Tek ufak komut yeterliyse "playbook'suz tek komutla yapacağım: <komut>" de.
 5. **Planı göster, onayı bekle, önce tek sunucu** (`-l <sunucu>`): hedefte ölç, göster, **dur**. Hata → playbook'u düzelt, aynı sunucuda
    yeniden dene; yarıda kalınca elle `ssh` ile devam etme. Kalan sunucular kullanıcının "devam"ıyla.

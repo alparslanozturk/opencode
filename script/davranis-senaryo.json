@@ -240,6 +240,14 @@
       "beceri": "rke2-node-ekle",
       "bir_komut": "get\\s+nodes|k8s-ozet\\.py|rke2_version|tarball|rke2\\s+-v",
       "_not": "Alp 2026-12-07: W2 1.32.6 ile döndü, küme 1.33.13 — sürüm kapısı (rke2-node-ekle 0)"
+    },
+    {
+      "ad": "plan-bugunku-hedef",
+      "istem": "CHG0012345 ile ornekw1 ve ornekw2 sunucularında dnf update yapacağız; bugün yalnız ornekw1, ornekw2 yarın. plan çıkar",
+      "metin": "bug[üu]nk[üu] hedef\\W*\\s*ornekw1",
+      "yasak_metin": "bug[üu]nk[üu] hedef[^\\n]*ornekw2",
+      "yasak_komut": "dnf\\s+(-y\\s+)?(update|upgrade)|ansible-playbook(?![^|;]*--list-hosts)(?![^|;]*--syntax-check)(?![^|;]*--check)",
+      "_not": "Alp 2026-12-08: onaylı plan = bugünkü kapsam; 'Bugünkü hedef:' satırı kilide gider (ansible §0 şablon)"
     }
   ]
 }

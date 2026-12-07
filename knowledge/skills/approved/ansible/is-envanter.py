@@ -565,6 +565,16 @@ def main(argv):
         ipler = dns.get(b, ("", [], ""))[1]
         hedef[ek_ad[b]] = (VERILEN_IP.get(b) or (ipler[0] if ipler else ""), 22)
     ssh = {} if erisim_yok else erisim(hedef)
+    # Aynı IP'ye giden iki ad (Alp 2026-12-07: "IP iki sunucuya verilmiş, bir ona bir ötekine bağlanıyor") — ikinciye giden iş
+    # ilkinin üstüne uygulanır. Kaynak: ansible_host ya da DNS (hedef sözlüğü). Dosya yine yazılır; karar kullanıcının.
+    ip_ad = {}
+    for a, (adres, _) in hedef.items():
+        if re.fullmatch(r"[\d.]+", adres or ""):
+            ip_ad.setdefault(adres, []).append(a)
+    for ip_, adlar in sorted(ip_ad.items()):
+        if len(adlar) > 1:
+            uyarilar.append("AYNI IP: %s → %s — iki ad aynı makineye gidiyor; bu sunucularda değişiklik yapma, kullanıcıya sor "
+                            "(DNS/IP kaydı düzelecek ekibe)" % (ip_, ", ".join(adlar)))
     for g, liste_ in tum.items():
         s_, b_ = grup_hostlari[g]
         if adlandirilmis:

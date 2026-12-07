@@ -1352,3 +1352,46 @@ describe("Yerel kurum becerisi .opencode/skills (saha 2026-12-02, Alp onayı)", 
     expect(kilitDenetle("bash", { command: "rm -rf .opencode/skills/" }, w, undefined)?.kilit).toBe("K6")
   })
 })
+
+describe("Onaylı plan = bugünkü kapsam (Alp 2026-12-08: CN iki sunucuyu kapsıyor, bugün yalnız 1.)", () => {
+  const d = require("./denetim") as typeof import("./denetim")
+  const { planKapsami } = require("./kilit") as typeof import("./kilit")
+  const plan = "**Plan**\n**Bugünkü hedef:** ornekw1\nErtelenen: ornekw2 (yarın)\n1. ön kontrol: fstab, reboot denemesi\n2. dnf update\nOnaylıyor musun?"
+  const kur = () => {
+    const m = new Map<string, Yetki>()
+    d.yetkiIsle(m, "s", "CHG0012345 ile ornekw1 ornekw2 sunucularında çalışacağım", Date.now())
+    return m
+  }
+  test("onay + 'Bugünkü hedef' satırı → w1 serbest, w2 onaya düşer (ret değil), mesaj planı söyler", () => {
+    const m = kur()
+    expect(d.planHedefiIsle(m, "s", "tamam yap", plan)).toContain("ornekw1")
+    const y = m.get("s")!
+    expect(kilitDenetle("bash", { command: "ssh root@ornekw1 'rm -f /tmp/x'" }, workdir, planKapsami(y))).toBeNull()
+    const k = kilitDenetle("bash", { command: "ssh root@ornekw2 'rm -f /tmp/x'" }, workdir, planKapsami(y))
+    expect(k?.kilit).toBe("K1")
+    expect(k?.sor).toBe(true)
+    // plansız yetkiyle w2 serbestti — daraltma gerçekten etkili
+    expect(kilitDenetle("bash", { command: "ssh root@ornekw2 'rm -f /tmp/x'" }, workdir, y)).toBeNull()
+  })
+  test("plan yetkiyi GENİŞLETMEZ; onay yoksa ya da satır yoksa daraltma yok; aynı plan ikinci kez null", () => {
+    const m = kur()
+    expect(d.planHedefiIsle(m, "s", "yap", "Bugünkü hedef: ornekw9")).toContain("yetkide yok")
+    expect(m.get("s")!.planHedef).toBeUndefined()
+    expect(d.planHedefiIsle(m, "s", "w2 de olsun mu?", plan)).toBeNull()
+    expect(d.planHedefiIsle(m, "s", "yap", "Plan: update. Onaylıyor musun?")).toBeNull()
+    expect(d.planHedefiIsle(m, "s", "evet", plan)).toContain("ornekw1")
+    expect(d.planHedefiIsle(m, "s", "evet", plan)).toBeNull()
+  })
+  test("ertesi gün yeni plan (w2) onaylanınca kapsam w2 olur; kullanıcının yeni listesi daraltmayı düşürür", () => {
+    const m = kur()
+    d.planHedefiIsle(m, "s", "yap", plan)
+    expect(d.planHedefiIsle(m, "s", "onaylıyorum", "Bugünkü hedef: ornekw2")).toContain("ornekw2")
+    expect(kilitDenetle("bash", { command: "ssh root@ornekw1 'rm -f /tmp/x'" }, workdir, planKapsami(m.get("s")!))?.kilit).toBe("K1")
+    d.yetkiIsle(m, "s", "CHG0012345 ile ornekw1 ornekw2 sunucularında çalışacağım", Date.now())
+    expect(m.get("s")!.planHedef).toBeUndefined()
+  })
+  test("yetki yoksa plan bir şey yapmaz (her değişiklik zaten onaylı)", () => {
+    const m = new Map<string, Yetki>()
+    expect(d.planHedefiIsle(m, "s", "yap", plan)).toBeNull()
+  })
+})

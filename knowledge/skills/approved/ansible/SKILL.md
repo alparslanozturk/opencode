@@ -90,6 +90,21 @@ Sıra — her adımda dur, kullanıcının o adım için onayını al:
    Olmadıysa playbook'u düzelt, yine tek sunucu. **Yarıda bırakıp `ssh`/`sleep` ile elle devam etme** — playbook'u düzelt, yeniden koş.
 7. **Kalanlar kullanıcının dediği hızda** (§1c tablo): "devam/sırayla", "ilk 3'ü", "%10'u", "hızlı". Bir onay sonrakini kapsamaz.
 
+**Plan şablonu (5. adımda gösterilen; Alp 2026-12-08: "asıl konu işi düzgün planlamak"):**
+```
+Durum: <3-6 ölçülmüş satır — hedef ne, referansla fark, sürüm sapması, risk>
+Bugünkü hedef: <ad1>, <ad2>          ← bugün değişiklik yapılacak sunucular, hosts.ini'den aynen
+Ertelenen: <ad3> (<ne zaman>)         ← kapsamda ama bugün değil (yoksa satırı yazma)
+Ön kontrol: <becerinin listesi, ölçüldü/ölçülecek>
+Adımlar: 1. … (playbook · -l <sunucu>) 2. …
+Geri dönüş: … · Doğrulama: <hedefte hangi komut>
+Onaylıyor musun?
+```
+`Bugünkü hedef:` satırı kilide gider: kullanıcı onaylayınca CN'deki öbür sunucular o gün **onay ekranına** düşer (kapsam genişlemez).
+Ertesi gün öbür sunucu için yeni plan ve yeni `Bugünkü hedef:` satırı yaz. **Ön kontrol** işin becerisinden: güncelleme →
+`rhel-guncelleme` (fstab/`mount -av`, 1. reboot); node ekleme/yeniden kurulum → küme sürümü (`rke2-node-ekle` sürüm kapısı,
+`k8s-ozet.py`); disk → `disk-durum.py`; aynı IP'ye çözülen iki ad → dur (`rhel-teslim` "Ön kontrol"; `is-envanter.py` uyarır). Becerinin listesi yoksa "ön kontrol: yok" yaz.
+
 Ön koşulu (Satellite içeriği güncel mi, yedek alındı mı, kesinti duyuruldu mu) sen göremezsin — **kullanıcıya sor** ("yapıldı mı?").
 `ansible.cfg` iş dizinine **otomatik yazılmaz** (içeriği uydurulmuş olur); komutları çalışma dizininden yol ile ver. `cd dn/<numara>`
 yapılırsa o dizinde `ansible.cfg` varsa o etkin olur (§2). CN'siz iş (kriz/kurulum/bulgu/kontrol/is): `is/<YYYYMMDD>-<etiket>/hosts.ini` (kontrol = yalnız okuma, değişiklik yolu basılmaz) — kendi dizininde, CN'li işle aynı düzen (Alp, 2026-11-23); etiket `kriz-elektrik` gibi. **Bulgu kapatma** ("bulgu" + liste): CN ve onay

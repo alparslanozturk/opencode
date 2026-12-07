@@ -65,6 +65,15 @@ Nasıl okunur (`engine/plugins/lib/kilit.ts` `yetkiSatirlariniOku`, testleri `ki
   `-i` yok / dizin / YAML / betik / okunamayan / `[g:vars]`'ta `ansible_host` → hedef belirsiz (K1). Göreli yol için `cd x && …`
   izlenir. Sınır: envanterin yanındaki `host_vars/`'ta `ansible_host` denetlenmez.
 
+### Onaylı plan = bugünkü kapsam (Alp, 2026-12-08)
+
+CN iki sunucuyu kapsasa da iş günlere bölünebilir ("bugün yalnız 1., yarın 2."). Ajanın planındaki `Bugünkü hedef: <adlar>`
+satırı, kullanıcı onay verince ("yap", "evet", "tamam", "onaylıyorum", "devam") yetkiyi o adlara **daraltır**
+(`denetim.ts planHedefiIsle`, `kilit.ts planKapsami`). Yetkideki ama plandaki olmayan sunucuda değişiklik **onay ekranına** düşer
+("Onaylı bugünkü planda yok"); ret değildir. Plan yetkiyi **genişletmez** (yetkide olmayan ad yok sayılır). Yeni plan + onay kapsamı
+değiştirir; kullanıcının yeni sunucu listesi daraltmayı düşürür. Yetki yoksa bir şey değişmez (her değişiklik zaten onaya düşer).
+Audit: `tool: yetki`, `target: plan kapsamı (onaylı): …`. Şablon: `knowledge/skills/approved/ansible/SKILL.md` §0.
+
 ### Tanınmayan komut — engel değil, onay (G68, Alp 2026-10-17)
 
 Uzak komut üç sınıftan birine düşer (`engine/plugins/lib/kilit.ts`):

@@ -44,6 +44,17 @@ export interface Yetki {
   // G100 (Alp, 2026-10-22: "bir cümlede hem sunucu listesi hem değişiklik numarası vermek zorunda mıyım? garabet"): beyandan
   // ÖNCE ayrı mesajla verilen yalın sunucu listesi — ardından gelen sunucusuz CN/KURULUM/KRİZ beyanı bu listeye uygulanır.
   aday?: { sunucular: string[] }
+  // Onaylı plan = bugünkü kapsam (Alp, 2026-12-08: "change iki sunucuyu kapsıyor ama bugün yalnız 1. sunucu; ikisinde birden
+  // yapmamalı"). Kullanıcı planı onaylayınca ajanın plandaki "Bugünkü hedef:" satırı (yetkinin alt kümesi) buraya yazılır;
+  // yetkideki ama plandaki olmayan sunucuda değişiklik onay ekranına düşer (denetim.ts planHedefiIsle, planKapsami).
+  planHedef?: string[]
+  planEsler?: string[]
+}
+
+// Değişiklik denetiminde kullanılan yetki: onaylı plan hedefi varsa yetki ona daraltılır (genişlemez).
+export function planKapsami(y: Yetki | undefined): Yetki | undefined {
+  if (!y?.planHedef?.length) return y
+  return { ...y, sunucular: y.planHedef, esler: y.planEsler }
 }
 // Yetki oturum kapsamındadır; session.deleted gelene kadar türünden bağımsız olarak düşmez.
 // Kriz mesajında yetki satırları dışında en az bu kadar metin (yapıştırılmış mail/toplantı notu) olmalı.

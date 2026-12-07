@@ -25,7 +25,10 @@
 - `engine/plugins` testleri → 0 basarisiz.
 - `cd packages/core && PATH=$HOME/.cache/opencode/bin:$PATH bun run test` (2.4.3'ten beri; 2026-11-30) → yalniz bilinen 3
   basarisizlik kabul: "fails on unwritable lock roots" (2, root ortami) + `ShellParse > extracts static directory targets
-  across escapes…` (main 2.3.2'de de ayni yoldan kalir). Baska basarisizlik varsa main'e alma.
+  across escapes…` (main 2.3.2'de de ayni yoldan kalir). 2.4.5'ten beri ayrica `SessionInstructions > does not re-inject the
+  Location root AGENTS.md…` ve `… bounds local project reads at the Location root…` (2) — **bizim A35 yamamizin bilinen etkisi**
+  (proje koku ic sayilmaz; yamasiz upstream dosyasiyla 16/16 gecti, 2026-12-08). `ConfigSkillPlugin … follows missing source
+  directories` tam kosuda zaman zaman duser, tek basina gecer (yuk/zamanlama). Baska basarisizlik varsa main'e alma.
   - **Duz `bun test` kullanma:** 2.4.3 `test/preload.ts` HOME'u calisirken degistiriyor ama Bun `os.homedir()` eski degeri
     tutuyor → sahte "home" hatalari (machine-path, ShellTool `cd ~`). `bun run test` (`script/test.ts`) HOME'u surec
     baslamadan ayarlar.

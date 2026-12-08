@@ -165,6 +165,21 @@ uygulanır** (`rm -rf /` gibi yıkıcı komut, KURULUM/CN yetkisi olsa bile enge
 değişiklik playbook'u `-l` olmadan → K5 (kurumun tüm sunucuları). İşin `hosts.ini`'si (`dn/<numara>/`, `is/<gün>-<etiket>/`) ile `-l`
 gerekmez — hedef o işin sunucularıdır; `--list-hosts`/`--check` her durumda serbest.
 
+## Parolayla giriş yok · envanter elle düzenlenmez · uydurma notları (2026-12-08)
+
+Saha olayı: ajan ssh erişimini `sshpass -p '<tahmin ettiği parola>'` ile denedi, `exit 5`i "sunucu parolayı reddediyor" diye
+raporladı; kesin okuma sayıldığı için sorusuz geçmişti. Kullanıcı itiraz edince her seferinde yeni sebep uydurdu ve sormadan
+hosts.ini'yi değiştirmeye başladı; yarıda kesilen komutun sonucunu "✓" diye yazdı.
+
+- **Parola (K5, yetkiyle de açılmaz):** `sshpass`, `SSHPASS=`, ssh `-o PreferredAuthentications=password|keyboard-interactive`,
+  `PubkeyAuthentication=no`, `PasswordAuthentication=yes`, `ansible_password=` (komutta ya da yazılan dosyada), `--ask-pass`.
+  `opencode.json`'da da `sshpass *` deny. Mesaj: erişim root + public key; test `ansible <adlar> -m ping`; bilmiyorsan sor.
+- **İş envanteri:** çalışma dizinindeki `hosts.ini`'ye edit/write/yönlendirme/`sed -i` → K1 onay (envanteri `is-envanter.py` yazar).
+  `/tmp`'deki geçici envanter serbest.
+- **Görünür notlar (`lib/itiraz.ts`):** kullanıcı bir sonucu sorgularsa ("yanlış", "uydurma", "ben erişiyorum", "emin misin" …) mesajın
+  sonuna "önce komut + çıktı, tahmin ayrı, yeni sebep uydurma, bu cevapta değişiklik yok" notu; kullanıcı bir aracı kestiyse
+  (`session.tool.failed` aborted) sonraki mesaja "kesilen çağrının çıktısı yok" notu.
+
 ## Kilitlerin sınırları (dürüst liste)
 
 - K1 kabuk komutlarını, ansible'ı, ssh'ı, kubectl/helm'i ve modelin yazıp çalıştırdığı `.sh` betiklerini

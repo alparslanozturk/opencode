@@ -148,6 +148,8 @@
       "date *-s*": "ask",
       "date *--set*": "ask",
       "ssh *": "ask",
+      "sshpass *": "deny",
+      "* sshpass *": "deny",
       "scp *": "ask",
       "rsync *": "ask",
       "ansible *": "ask",

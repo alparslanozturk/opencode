@@ -29,6 +29,10 @@ describe("izin blogu (engine/opencode.json) — K3/K4", async () => {
     for (const k of ['opencode session export "$OPENCODE_SESSION_ID"', "opencode session list"]) expect([k, karar("bash", k)]).toEqual([k, "allow"])
     for (const k of ["opencode run x", "opencode session delete ses_1", "opencode serve"]) expect([k, karar("bash", k)]).toEqual([k, "deny"])
   })
+  test("parola ile giris (sshpass) reddedilir (saha 2026-12-08)", () => {
+    for (const k of ["sshpass -p x ssh h hostname", "SSHPASS=x sshpass -e ssh h uptime", "sshpass -f /tmp/p scp a h:/tmp"])
+      expect([k, karar("bash", k)]).toEqual([k, "deny"])
+  })
   test("K5: rm -rf yazimlari reddedilir", () => {
     for (const k of ["rm -rf x", "rm -fr x", "rm -Rf x", "rm -r -f x", "rm -f -r x", "git push --force", "git push -f origin main"])
       expect([k, karar("bash", k)]).toEqual([k, "deny"])

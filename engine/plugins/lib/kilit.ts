@@ -754,6 +754,10 @@ export const zararsizHedef = (y: string) =>
 
 export function serbestYazmaAlani(abs: string, b: Baglam): boolean {
   if (yerelBeceriYolu(abs)) return false // beceri-yaz: her yazma/silme onaylı (inceleme 2026-12-07 — bash cp/rm sorusuz geçiyordu)
+  // İş envanterini is-envanter.py yazar; elle düzenleme onaylı (saha 2026-12-08: ajan itiraz üzerine sormadan "hosts.ini'yi hostname
+  // bazlı yapayım" diye envanteri değiştirmeye başladı)
+  // /tmp'deki geçici envanter (BULGU işi, G126) serbest kalır.
+  if (/(^|\/)hosts\.ini$/i.test(abs) && isInside(b.workdir, abs)) return false
   return (
     isInside(b.workdir, abs) ||
     isInside("/tmp", abs) ||
@@ -2109,6 +2113,7 @@ export interface KilitKarari {
 // komutu (yerel her parça saltOkunur, yalnız /dev/null|stdout|stderr'e yönlendirme, $(…) içleri de okuma; ssh içi komutIncele'den
 // bulgusuz) onay ekranına düşmez. Bilinmeyen/yazan/şüpheli her şey eskisi gibi sorulur ya da kilitlenir.
 export function kesinOkuma(command: string, workdir: string): boolean {
+  if (parolaGirisi(command)) return false
   const b: Baglam = { workdir, cwd: workdir, home: userInfo().homedir, uzak: null, derinlik: 0 }
   try {
     const ic: string[] = []
@@ -2143,6 +2148,7 @@ export function kesinOkuma(command: string, workdir: string): boolean {
 // python3 x.py) hedefi görünmeyen iş olduğundan SORULUR: betik içinden listede olmayan sunucuya gidebilir.
 const BULGU_YAZICI = new Set(["tee", "mkdir", "touch"])
 export function bulguOnaysizKomut(command: string, workdir: string): boolean {
+  if (parolaGirisi(command)) return false
   const b: Baglam = { workdir, cwd: workdir, home: userInfo().homedir, uzak: null, derinlik: 0 }
   try {
     const ic: string[] = []
@@ -2168,6 +2174,27 @@ export function bulguOnaysizKomut(command: string, workdir: string): boolean {
   }
 }
 
+// Parolayla giriş (saha 2026-12-08): ajan erişimi anahtarla değil `sshpass -p '<tahmin ettiği parola>'` ile denedi, `exit 5`i "sunucu
+// parolayı reddediyor" diye rapor etti; kesinOkuma bunu sorusuz geçiriyordu. Kurumda erişim root + public key — parola yazılmaz,
+// tahmin edilmez, ssh parolaya zorlanmaz. Yetkiyle de açılmaz; gerçekten gerekiyorsa kullanıcı kendisi çalıştırır.
+const PAROLA_RE: [RegExp, string][] = [
+  [/(^|[\s;&|(`'"])sshpass\s+(-[pfedP]|ssh\b|scp\b|rsync\b|sftp\b)/, "sshpass"],
+  [/\bSSHPASS=/, "SSHPASS ortam değişkeni"],
+  [/-o\s*['"]?\s*PreferredAuthentications[=\s]+['"]?[\w,-]*(password|keyboard-interactive)/i, "ssh -o PreferredAuthentications=password"],
+  [/-o\s*['"]?\s*PubkeyAuthentication[=\s]+['"]?no\b/i, "ssh -o PubkeyAuthentication=no"],
+  [/-o\s*['"]?\s*PasswordAuthentication[=\s]+['"]?yes\b/i, "ssh -o PasswordAuthentication=yes"],
+  [/\bansible_(ssh_)?pass(word)?\s*[=:]\s*\S/i, "ansible_password değeri"],
+  [/\bansible(-playbook)?\b[^;&|]*\s--ask-pass\b/, "ansible --ask-pass"],
+]
+export function parolaGirisi(metin: string): string | null {
+  for (const [re, ad] of PAROLA_RE) if (re.test(metin)) return ad
+  return null
+}
+const PAROLA_MESAJ = (ad: string) =>
+  `[güvenlik kilidi — parola] ${ad}: kurumda sunucu erişimi root + public key (anahtar) iledir. Parola yazılmaz, tahmin edilmez, ssh ` +
+  `parolaya zorlanmaz — yetkiyle de açılmaz. Erişimi sınamak: \`ansible <adlar> -i <hosts.ini> -m ping\` (filo-kontrol §2a). Anahtarla ` +
+  `girilemiyorsa hata metnini AYNEN göster ve kullanıcıya sor; başka yöntem ya da sebep uydurma.`
+
 export function kilitDenetle(
   tool: string,
   args: Record<string, unknown>,
@@ -2185,6 +2212,8 @@ export function kilitDenetle(
   let bulgular: Bulgu[] = []
 
   if (tool === "bash" && typeof args.command === "string") {
+    const parola = parolaGirisi(args.command)
+    if (parola) return { kilit: "K5", mesaj: PAROLA_MESAJ(parola) }
     // K6 yalnız yazma/değiştirmeye uygulanır: `cat engine/opencode.json` gibi salt-okunur komutlar serbest.
     const ic: string[] = []
     let yalnizOkur = false
@@ -2209,6 +2238,9 @@ export function kilitDenetle(
       ...(typeof args.filePath === "string" ? [args.filePath] : []),
       ...(typeof args.patchText === "string" ? yamaYollari(args.patchText) : []),
     ]
+    const icerik = [args.content, args.newString, args.new_string, args.patchText].filter((x) => typeof x === "string").join("\n")
+    const parolaYaz = icerik ? parolaGirisi(icerik) : null
+    if (parolaYaz) return { kilit: "K5", mesaj: PAROLA_MESAJ(parolaYaz) }
     for (const y of yollar) {
       const abs = yolCoz(y, b)
       if (korunanYol(abs, true))

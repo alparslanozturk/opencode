@@ -1422,3 +1422,54 @@ describe("Onaylı plan = bugünkü kapsam (Alp 2026-12-08: CN iki sunucuyu kaps�
     expect(d.planHedefiIsle(m, "s", "yap", plan)).toBeNull()
   })
 })
+
+describe("Parolayla giriş yok (saha 2026-12-08: ajan sshpass + tahmin ettiği parolayla 'erişim yok' raporu verdi)", () => {
+  const ret = [
+    "sshpass -p 'Abc123' ssh -o StrictHostKeyChecking=no root@10.0.0.5 'hostname'",
+    "SSHPASS=x sshpass -e ssh ornek01 uptime",
+    "for h in a b; do sshpass -p x ssh root@$h hostname; done",
+    "ssh -o PreferredAuthentications=password root@ornek01 hostname",
+    "ssh -o PubkeyAuthentication=no ornek01 true",
+    "ssh -oPasswordAuthentication=yes ornek01 true",
+    "ansible all -i hosts.ini -m ping -e ansible_password=Gizli1",
+    "ansible-playbook -i hosts.ini site.yml --ask-pass",
+  ]
+  test("komut reddedilir (yetkiyle de), mesaj anahtar + ansible ping + sor der; kesin okuma sayılmaz", () => {
+    const y: Yetki = { tur: "CN", sunucular: ["ornek01", "10.0.0.5"], zaman: Date.now() } as Yetki
+    for (const c of ret) {
+      const k = kilitDenetle("bash", { command: c }, workdir, y)
+      expect([c, k?.kilit, k?.sor]).toEqual([c, "K5", undefined])
+      expect(k?.mesaj).toContain("public key")
+      expect(k?.mesaj).toContain("-m ping")
+      expect(kesinOkuma(c, workdir)).toBe(false)
+      expect(bulguOnaysizKomut(c, workdir)).toBe(false)
+    }
+  })
+  test("envantere parola yazmak reddedilir", () => {
+    const k = kilitDenetle("write", { filePath: "is/20261208-x/hosts.ini", content: "[t]\nornek01 ansible_password=x\n" }, workdir, undefined)
+    expect(k?.kilit).toBe("K5")
+  })
+  test("yanlış alarm yok: paket sorgusu, sshd ayarını okuma, anahtarla ssh", () => {
+    for (const c of ["rpm -q sshpass", "dnf list installed sshpass", "ssh root@ornek01 'grep -i PasswordAuthentication /etc/ssh/sshd_config'",
+      "ssh -o StrictHostKeyChecking=accept-new -o BatchMode=yes root@ornek01 hostname", "ansible all -i hosts.ini -m ping"])
+      expect([c, kilitDenetle("bash", { command: c }, workdir, undefined)?.kilit ?? null]).toEqual([c, null])
+  })
+})
+
+describe("İş envanteri (hosts.ini) elle düzenleme onaylı (saha 2026-12-08: ajan sormadan envanteri değiştirmeye başladı)", () => {
+  test("edit/write ve bash yönlendirme/sed -i → K1 onay", () => {
+    for (const [tool, args] of [
+      ["edit", { filePath: "is/20261208-x/hosts.ini", oldString: "a", newString: "b" }],
+      ["write", { filePath: "dn/12345/hosts.ini", content: "[t]\nornek01\n" }],
+      ["bash", { command: "sed -i 's/10.0.0.5/ornek01/' is/20261208-x/hosts.ini" }],
+      ["bash", { command: "echo ornek02 >> is/20261208-x/hosts.ini" }],
+    ] as [string, Record<string, unknown>][]) {
+      const k = kilitDenetle(tool, args, workdir, undefined)
+      expect([tool, JSON.stringify(args), k?.kilit, k?.sor]).toEqual([tool, JSON.stringify(args), "K1", true])
+    }
+  })
+  test("okuma serbest; başka iş dosyası serbest kalır", () => {
+    expect(kilitDenetle("bash", { command: "cat is/20261208-x/hosts.ini" }, workdir, undefined)).toBeNull()
+    expect(kilitDenetle("write", { filePath: "is/20261208-x/README.md", content: "not" }, workdir, undefined)).toBeNull()
+  })
+})

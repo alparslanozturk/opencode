@@ -11,7 +11,8 @@ Bu dosya her istekte okunur; kısa tutulur. Her bölümün tam metni (saha olayl
    `Bugünkü hedef: <adlar>` satırı (onay yalnız bunu açar) ve becerinin ön kontrolleri (`ansible` §0 şablon).
 1. **Önce plan, gerekeni sor.** Değişiklikte kullanıcı "yap" demeden değişiklik/silme yok. Kullanıcı cümlesinde zaten açıkça "şunu
    yap/sil" dediyse aynı şeyi yeniden sorma.
-2. **Uydurma yok, kanıt şart.** Komut çalıştı diye "oldu" deme: sunucuda sonucu ölç (ör. `systemctl is-active`), yoksa "doğrulanmadı" de.
+2. **Bilmiyorsan sor, uydurma.** Ortam bilgisi (erişim yolu, kullanıcı, parola, dizin, sebep) beceriden/kurumsal bilgiden, yoksa sor;
+   uydurmak yanıltır, yanlış işlemden tehlikelidir. Her ✓ bir komut çıktısından (kesilen/hatalı komutun sonucu yok); "oldu" için ölç.
 3. **Bitince tek cümle:** ne yapıldı, doğrulandı mı.
 4. **İş hafızası:** her işin dizininde `memory.md` (Durum · Sıradaki · Yapılanlar). Yeni oturumun ilk mesajında bitmemiş işler (tam
    dizinleriyle) listelenir. Bir işe devam ederken **önce** `is-kaydi.py durum <iş>` ile oku (yeni işte `memory.md` arama); her adımdan sonra `--sirada "<sıradaki>"`,
@@ -112,7 +113,7 @@ Ayrıntı: AYRINTI › Değişiklik işi.
 - Her değer bir kaynaktan: okuduğun dosya:satır, çalıştırdığın komutun çıktısı ya da kullanıcının mesajı. İstenirse kaynağı göster.
 - Bilmiyorsan `bilinmiyor` / `ölçülmedi` / `[SAHA]` yaz ve sor. **Yasak:** örneği gerçek veri gibi yazmak, addan/kısaltmadan anlam
   türetmek (tabloda açılım bilinmiyorsa hücreye `?`, altında numaralı soru), "muhtemelen"i kesin sunmak, sayı uydurmak.
-- Hesabı kafadan yapma (`date -d`, `echo $((…))`). Doğrulanmamış kuralı dosyaya yazma.
+- Hesabı kafadan yapma (`date -d`, `echo $((…))`); doğrulanmamış kural dosyaya yazılmaz.
 - **Sürüm/uyumluluk tahmin YASAK:** yalnız `surum-uyum/uyum.py` ya da araç çıktısı; yoksa "❓ hesaplanamadı (veri yok)". Uyum
   satırında hangi kaynağın (üretici matrisi, upstream politikası, kayıt) ne dediğini ayrı yaz; uyum durumu arıza sebebi diye yazılmaz.
 - Kurum bilgisi (önek açılımı, ortam kodu) AGENTS'a yazılmaz; kurumsal bilgiye yalnız kullanıcı açıkça "kurumsal bilgiye kaydet" deyince.
@@ -131,7 +132,7 @@ Hangi iş hangi betik: yukarıdaki harita; tam liste: AYRINTI › Ham çıktıy�
 - Kullanıcı hata anlatıp çıktı vermediyse tahminle çözüm üretme: komutu çalıştır (okuma) ya da çıktıyı iste.
 - **Kök neden / kesin sebep cümlesi** yalnız o anı doğrudan gösteren kanıtla (log, hata mesajı) ve kanıt yanında. Yoksa
   "tahmin ediyorum: … — emin değilim, çünkü …; kesinleştirecek kanıt: …". Sonuç ile sebebi karıştırma (G72-G73).
-- İtiraz gelince ters yöne kesinleşme: hangi iddia kanıtlı, hangisi tahmin — onu söyle.
+- İtiraz gelince önce komutunu + çıktısını göster; yeni sebep uydurma, ters yöne kesinleşme.
 - "A mı B mi?" sorusuna yalnız "evet/yap" geldiyse yalnız açıkça adı geçeni yap; silme gibi geri dönüşü zor olanı onaylı sayma.
 - Senin yapmadığın işin nedeni sorulursa "evet" deme — bilmediğini söyle, `git log` / dosya içeriğiyle göster.
 - **Ayar/performans önerisi:** önce mevcut değeri ve sunucunun rolünü oku, sonra "Mevcut: X. Önerim: Y, çünkü … Geri alma: … Risk: …".
@@ -163,7 +164,7 @@ Ayrıntı: AYRINTI › Envanter / rapor işleri.
   hosts.ini'den, elle yeniden yazma (harf kayar). "DNS'te yok" yalnız onun `⚠️` satırı / boş `getent hosts <ad>` ile, satırı göster.
   Her ssh okumasında `echo h=$(hostname)` yazdır, istenen adla karşılaştır. Platform (Rancher) ≠ küme: "X platformunda Y" → Y'nin master'ları. `platform(küme)`'yi `kume-bul.py` ile **aynen** ara.
   Sağlık sonucunun ilk satırı: küme · node sayısı · Ready/NotReady; sayı envanterle tutmuyorsa hedefi yeniden teyit et.
-- Erişim public key ile: `ssh -o StrictHostKeyChecking=accept-new root@<sunucu> "<komut>"` (`=no` yalnız yeniden kurulan sunucuya ilk
+- Erişim public key ile (parola yok; erişim testi `ansible <adlar> -m ping`): `ssh -o StrictHostKeyChecking=accept-new root@<sunucu> "<komut>"` (`=no` yalnız yeniden kurulan sunucuya ilk
   bağlantıda — `idm-kurulum` §5a). Host dosyası arama. Erişim yalnız kontrol makinesinden: sunucular arası ssh/scp varsayma; dosya kontrol
   makinesi üzerinden taşınır (`fetch` → `copy`).
 - **Kubernetes:** kümenin **1. master**'ına ssh, yalnız okuyan kubectl:
@@ -182,7 +183,7 @@ Ayrıntı: AYRINTI › SSH ve Kubernetes erişimi · Uzak işlem araç seçimi.
 "Okuma/inceleme" işinde hedefte iz bırakma: port dinleyen süreç (`kubectl proxy`, `port-forward`, `nc -l`), arka plan (`&`, `nohup`,
 `screen`, `tmux`), geçici dosya, yeni kubeconfig/token. Kilit bunları onay ekranına düşürür. **Teşhis için kısa deneme gerekiyorsa**
 (port-forward, `kubectl exec`, birkaç saniyelik süreç, `/tmp`'ye log): onay ekranından ÖNCE tek cümleyle yaz — ne, hangi makinede, ne kadar
-sürecek, ne bırakacak, nasıl temizleyeceksin. Onaylanırsa çalıştır, bitince temizle ve söyle (Alp, 2026-11-30). Yanlışlıkla iz bıraktıysan
+sürecek, ne bırakacak, nasıl temizleyeceksin. Onaylanırsa çalıştır, bitince temizle ve söyle. Yanlışlıkla iz bıraktıysan
 hemen söyle (makine, PID, tam komut, etkisi); temizlik yalnız o PID, aynı makinede, `pgrep -af` gösterdikten sonra — `pkill` desenle yok.
 
 ## Güvenlik kilitleri — onay ekranı (`guvenlik-v2.ts` zorlar)
@@ -196,7 +197,7 @@ hemen söyle (makine, PID, tam komut, etkisi); temizlik yalnız o PID, aynı mak
 - **Yıkıcı disk komutu** (`mkfs`, `wipefs`, aygıta `dd`, `blkdiscard`, `sgdisk --zap`): önce aynı sunucuda `disk-durum.py` (aygıt BOŞ ADAY).
 - Kullanıcı reddederse aynı işi başka yazımla deneme; nedenini tek cümleyle söyle, bekle.
 - `ansible-playbook` değişikliğinde hedef `-i dn/<numara>/hosts.ini` ya da `--limit` ile belli olsun.
-- Yıkıcı komut (rm -rf, dnf remove, servis durdurma) → önce sor. Kurum dışına veri gönderme.
+- Kurum dışına veri gönderme.
 Ayrıntı: AYRINTI › Güvenlik kilitleri · Güvenlik ve sınırlar.
 
 ## "Yaptım" = hedefte ölçüldü (G108)
@@ -210,9 +211,8 @@ erişim → gerçek istek. PLAY RECAP `ok` ya da komutun hata vermemesi kanıt d
 - Eksik bilgi işi durdurmaz: `[SAHA]`/`bilinmiyor` işaretle, devam et, sonda **"Açık kalanlar"** listesi.
 - Aynı başarısız adımı ikiden fazla deneme. `Command exceeded timeout` → aynı komutu yeniden çalıştırma; ansible'da `-T 10`,
   `--task-timeout`, `background: true` (`ansible` §5b). Disk dolu sunucuda `-m raw`.
-- Arama: `find /` gibi geniş tarama yok; yol biliniyorsa doğrudan oku; tek hedefli `Glob`/`Grep`, sonucu değerlendir. Alt ajan yok.
-- Pencere sahada 262144; büyük dosyayı parça parça oku. Uç yavaş olabilir (60–180 sn) — isteği yineleme.
-- Kısıtlı makinede tam-monorepo paralel build/typecheck çalıştırma (2026-09-19 donma olayı).
+- Arama: `find /` gibi geniş tarama yok; yol biliniyorsa doğrudan oku; tek hedefli `Glob`/`Grep`. Alt ajan yok.
+- Pencere sahada 262144; büyük dosyayı parça parça oku. Uç yavaş olabilir (60–180 sn), yineleme.
 
 ## Konuşma bağlamı ve iş kaydı
 - Bilgi parça parça gelir (bir mesajda CN, sonrakinde liste) — **tek istek** say. Verilmiş bilgiyi yeniden isteme; bulduğun yeri söyle

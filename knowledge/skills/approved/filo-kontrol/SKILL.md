@@ -70,6 +70,10 @@ python3 <filo-kontrol>/filo-tablo.py cikti/filo/kontrol
 ```
 
 - **ssh erişimi** = sunucunun çıktısı geldi mi; gelmeyen/UNREACHABLE olan tabloda ayrı listelenir (giriş/sudo hatası mesajıyla).
+- **Erişim testi yalnız bu komutla ya da `ansible <adlar> -i <hosts.ini> -m ping`** (root + public key). Parola yok: `sshpass`,
+  `-o PubkeyAuthentication=no`, `ansible_password` kilitte reddedilir (saha 2026-12-08: ajan tahmin ettiği parolayla denedi, sshpass'ın
+  `exit 5`ini — yalnız "verilen parola yanlış" demek — "sunucu parolayı reddediyor" diye raporladı; kullanıcı aynı sunucuya anahtarla
+  giriyordu). Anahtarla giriş olmuyorsa ansible'ın hata satırını aynen yaz ve sor; IP/ad/DNS gibi sebep tahmini yapma.
 - **ssh hatasının nedenini tahmin etme** (saha 2026-11-28: ajan "Not allowed at this time" için "FW/IDS" dedi, kanıtsız). Hata
   metnini **aynen** yaz; TCP 22 açık + karşıdan metin geliyorsa bağlantı sunucuya/araya ulaşıyor demektir — kaynağı (sshd ayarı, PAM,
   ağ cihazı) ölçülmeden "FW" deme, "neden bilinmiyor — sunucu sahibi/ağ ekibi bakmalı" de. FW talebini yalnız TCP 22 kapalıysa öner.

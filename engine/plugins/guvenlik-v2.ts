@@ -23,6 +23,7 @@ import { deriveTarget, truncate } from "./lib/maskele"
 import { bulguOnaysizKomut, kesinOkuma, kilitDenetle, onaysizYetki, planKapsami } from "./lib/kilit"
 import type { KilitKarari, Yetki } from "./lib/kilit"
 import { calismaKoku, hafizaEki, isYoluBul, yapilanEkle } from "./lib/hafiza"
+import { itirazEki, kesilenArac, kesilenEki } from "./lib/itiraz"
 import { STALE_PENDING_MS, beceriCommit, denetimYazici, oneriyleTamamla, planHedefiIsle, sha256, sonAsistanMetni, sonKullaniciMetni, yetkiIsle, yetkiSakla, yetkiYukle } from "./lib/denetim"
 
 // --- 2.x eklenti bağlamının kullandığımız kadarı (@opencode/plugin promise API) ---
@@ -142,6 +143,8 @@ export async function guvenlikKur(ctx: Baglam) {
   const isKoku = calismaKoku(calismaDizini)
   const sonIs = new Map<string, string>()
   const hatirlatilan = new Set<string>()
+  // Kullanıcının kestiği araç çağrıları (session.tool.failed aborted) → sonraki mesaja "çıktısı yok" notu (lib/itiraz.ts)
+  const kesilenler = new Map<string, string[]>()
   const planUyarildi = new Set<string>() // kök sessionID + iş dizini: "önce plan" hatırlatması bir kez
   const DEFTER = /\b(is-kaydi|is-envanter|is-durum|filo-tablo)\.py\b/ // iş defteri betikleri: hafızaya yazılmaz (kendileri kayıt tutar)
 
@@ -186,10 +189,16 @@ export async function guvenlikKur(ctx: Baglam) {
   const eventController = new AbortController()
   void (async () => {
     for await (const event of ctx.event.subscribe({ signal: eventController.signal })) {
+      const kesik = kesilenArac(event)
+      if (kesik) {
+        kesilenler.set(kesik.sessionID, [...(kesilenler.get(kesik.sessionID) ?? []), kesik.mesaj])
+        continue
+      }
       const sessionID = silinenOturum(event)
       if (!sessionID) continue
       yetkiler.delete(sessionID)
       yetkiSakla(yetkiler, sessionID)
+      kesilenler.delete(sessionID)
       for (const [id, root] of kokler) {
         if (id === sessionID || root === sessionID) {
           kokler.delete(id)
@@ -215,6 +224,12 @@ export async function guvenlikKur(ctx: Baglam) {
         yetkiSakla(yetkiler, k)
         yetkiKaydi(e.sessionID, ozet, yetkiler.get(k))
       }
+      // Uydurma önlemi (Alp 2026-12-08, lib/itiraz.ts): itiraz → "önce komut+çıktı" notu; kesilen çağrı → "çıktısı yok" notu.
+      // Yetki ayrıştırmasından SONRA eklenir (not metni yetki sayılmaz).
+      const kesik = kesilenEki(kesilenler.get(e.sessionID) ?? [])
+      kesilenler.delete(e.sessionID)
+      const not = kesik + itirazEki(e.prompt.text ?? "")
+      if (not) e.prompt.text = (e.prompt.text ?? "") + not
       // İş hafızası: ilk mesajda anılan işin özeti ya da "devam" isteğinde bitmemiş işler (yetki ayrıştırmasından SONRA — özet yetki sayılmaz)
       if (!hatirlatilan.has(k)) {
         hatirlatilan.add(k)

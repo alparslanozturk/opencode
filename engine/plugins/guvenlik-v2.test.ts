@@ -286,3 +286,31 @@ describe("kuru kip — yalnız iş hafızası okunur (saha 2026-11-30, 9/18 geri
     expect(k("cat dn/31234/memory.md", "edit")).toBe(false)
   })
 })
+
+describe("uydurma önlemi (Alp 2026-12-08): itiraz ve kesilen çağrı notu kullanıcı mesajına eklenir", () => {
+  test("itiraz cümlesi → not; sıradan mesaj → değişmez; kesilen çağrı → sonraki mesajda bir kez not", async () => {
+    const olaylar: unknown[] = []
+    let bitir: () => void = () => {}
+    const bekle = new Promise<void>((r) => (bitir = r))
+    const s = sahteBaglam()
+    s.ctx.event.subscribe = () =>
+      (async function* () {
+        for (const o of olaylar) yield o
+        await bekle
+      })()
+    olaylar.push({ type: "session.tool.failed", data: { sessionID: "k1", error: { type: "aborted", message: "Tool execution interrupted: shell" } } })
+    await guvenlikKur(s.ctx)
+    await new Promise((r) => setTimeout(r, 10))
+    const p1 = { sessionID: "k1", prompt: { text: "devam" } }
+    await s.kancalar["session.prompt"](p1)
+    expect(p1.prompt.text).toContain("KESİLDİ")
+    const p2 = { sessionID: "k1", prompt: { text: "ben ssh yapabiliyorum, neden parola reddedildi dedin" } }
+    await s.kancalar["session.prompt"](p2)
+    expect(p2.prompt.text).not.toContain("KESİLDİ")
+    expect(p2.prompt.text).toContain("Kullanıcı bir sonucunu sorguluyor")
+    const p3 = { sessionID: "k1", prompt: { text: "tamam, ornek03 için devam et" } }
+    await s.kancalar["session.prompt"](p3)
+    expect(p3.prompt.text).toBe("tamam, ornek03 için devam et")
+    bitir()
+  })
+})

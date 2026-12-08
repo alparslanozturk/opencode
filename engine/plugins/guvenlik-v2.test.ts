@@ -314,3 +314,18 @@ describe("uydurma önlemi (Alp 2026-12-08): itiraz ve kesilen çağrı notu kull
     bitir()
   })
 })
+
+describe("döngü kesici (Alp 2026-12-08): kullanıcı yazmadan 15'ten fazla komut → reddedilir, kullanıcı mesajı sıfırlar", () => {
+  test("16. komut DONGU ile reddedilir; kullanıcı yazınca yeniden çalışır; okuma araçları sayılmaz", async () => {
+    const t = await kur()
+    await t.kullanici("d1", "kümelere bak")
+    for (let i = 1; i <= 15; i++) await t.once("d1", "shell", { command: "uptime" }, `u${i}`)
+    await t.once("d1", "read", { filePath: "/tmp/x" }, "r1")
+    await expect(t.once("d1", "shell", { command: "uptime" }, "u16")).rejects.toThrow("[döngü kesici]")
+    await expect(t.once("d1", "shell", { command: "uptime" }, "u17")).rejects.toThrow("ÇALIŞTIRILMADI")
+    await t.kullanici("d1", "tamam devam et")
+    const r = await t.once("d1", "shell", { command: "uptime" }, "u18")
+    expect(r.message ?? "").not.toContain("döngü")
+    expect(satirlar().some((s) => String(s.target).startsWith("DONGU"))).toBe(true)
+  })
+})

@@ -9,10 +9,15 @@
 #
 # kullanım (SKILL.md — k8s-sorun "Durum özeti", rke2-denetim §2-§4):
 #   ssh root@<master> "/var/lib/rancher/rke2/bin/kubectl --kubeconfig /etc/rancher/rke2/rke2.yaml get nodes,pods,events,ds,leases -A -o json" | k8s-ozet.py -
-#   k8s-ozet.py <dosya.json>      [--altyapi ns1,ns2,…]  [--olay N] [--restart N]
+#   k8s-ozet.py <dosya.json>      [--altyapi ns1,ns2,…]  [--olay N] [--restart N]  [--kume <küme|platform(küme)>]
+#   Kimlik (Alp, 2026-12-08 — saha: GPU kümesinin master'ı development tablosuna yazıldı; G127'de de başka kümenin master'ına
+#   bakılmıştı): uzak komutun başına `hostname | sed s/^/KAYNAK_HOST=/;` ekle ve `--kume <ad>` ver. Komutun çalıştığı makine
+#   node listesinde yoksa ya da node'ların çoğu o kümenin envanterinde (kume-bul.py) yoksa betik ÖZET BASMAZ (çıkış 3).
 import datetime
 import json
+import os
 import re
+import subprocess
 import sys
 
 ALTYAPI = ["kube-system", "kube-node-lease", "kube-public", "cattle-system", "cattle-fleet-system", "cattle-fleet-local-system",
@@ -62,11 +67,60 @@ def cikis_sinifi(term):
     return neden or "?"
 
 
-def oku(argv):
+def oku_metin(argv):
     if argv and argv[0] != "-":
-        metin = open(argv[0], encoding="utf-8", errors="replace").read()
+        return open(argv[0], encoding="utf-8", errors="replace").read()
+    return sys.stdin.read()
+
+
+kisa = lambda s: str(s).lower().split(".")[0]
+
+
+def kimlik(metin, nodes, kume):
+    """Kaynak satırı + küme denetimi. Uyuşmazlıkta False (özet basılmaz)."""
+    adlar = {kisa(n["metadata"]["name"]) for n in nodes}
+    h = re.findall(r"KAYNAK_HOST=(\S+)", metin)
+    if h:
+        if kisa(h[0]) not in adlar:
+            print("⛔ KÜME KARIŞMASI: komut %s makinesinde çalıştı ama bu makine çıktıdaki node listesinde YOK → çıktı başka bir kümenin "
+                  "(kubeconfig/master karışmış). Özet basılmadı; bu çıktıdan tablo/sonuç YAZMA. Node'lar: %s" % (h[0], " ".join(sorted(adlar)[:8])))
+            return False
+        print("Kaynak: komut %s üzerinde çalıştı (node listesinde ✓)" % h[0])
     else:
-        metin = sys.stdin.read()
+        print("Kaynak: makine yazılmadı — uzak komutun başına `hostname | sed s/^/KAYNAK_HOST=/;` ekle (hangi kümenin çıktısı olduğu denetlenmedi)")
+    if not kume:
+        print("Küme: --kume verilmedi — bu çıktının hangi kümeye ait olduğu envanterle DENETLENMEDİ; tabloya küme adı yazarken --kume <ad> ile çalıştır.")
+        return True
+    yol = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "kume-bul", "kume-bul.py")
+    try:
+        p = subprocess.run([sys.executable, "-I", yol, "uyeler", kume], stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=60)
+        cevap = json.loads(p.stdout.decode(errors="replace").strip().splitlines()[-1])
+    except (OSError, ValueError, IndexError, subprocess.SubprocessError) as e:
+        print("Küme %s: envanter okunamadı (%s) — DENETLENMEDİ." % (kume, e))
+        return True
+    if cevap["durum"] == "yok":
+        print("Küme %s: envanterde YOK — denetlenemedi. Haritala: kume-bul §3b (`k8s --kaydet --kume %s`) ya da kullanıcıya sor." % (kume, kume))
+        return True
+    if cevap["durum"] == "belirsiz":
+        print("⛔ Küme %s envanterde birden çok gruba uyuyor: %s — hangisi olduğunu kullanıcıya sor; özet basılmadı." % (
+            kume, " ".join("[%s] %s" % (a["grup"], a["dosya"]) for a in cevap["adaylar"])))
+        return False
+    a = cevap["adaylar"][0]
+    env = {kisa(x) for x in a["uyeler"]}
+    ortak = adlar & env
+    if len(ortak) * 2 < len(adlar):
+        print("⛔ KÜME KARIŞMASI: çıktıdaki %d node'un yalnız %d'i '%s' kümesinin envanterinde ([%s] %s) → bu çıktı o kümenin DEĞİL. "
+              "Özet basılmadı; kümenin kendi master'ından yeniden al. Envanterde olmayanlar: %s" % (
+                  len(adlar), len(ortak), kume, a["grup"], a["dosya"], " ".join(sorted(adlar - env)[:8])))
+        return False
+    print("Küme: %s · envanter [%s] %s · kubectl node %d, envanterle ortak %d%s%s" % (
+        kume, a["grup"], a["dosya"], len(adlar), len(ortak),
+        " · envanterde olmayan: " + " ".join(sorted(adlar - env)) if adlar - env else "",
+        " · kubectl'de görünmeyen envanter node'u: " + " ".join(sorted(env - adlar)) if env - adlar else ""))
+    return True
+
+
+def oku(metin):
     dec, i, out = json.JSONDecoder(), 0, []
     while True:
         while i < len(metin) and metin[i] not in "{[":
@@ -87,15 +141,19 @@ def main(argv):
         print(open(__file__, encoding="utf-8").read().split("import datetime")[0])
         return 0
     secenek = lambda ad, vars: argv[argv.index(ad) + 1] if ad in argv else vars
+    kume = secenek("--kume", None)
     altyapi = set(ALTYAPI + [x for x in secenek("--altyapi", "").split(",") if x])
     olay_n, restart_n = int(secenek("--olay", 20)), int(secenek("--restart", 15))
     dosya = [a for i, a in enumerate(argv) if not a.startswith("--") and (i == 0 or not argv[i - 1].startswith("--"))]
-    nesneler = oku(dosya)
+    metin = oku_metin(dosya)
+    nesneler = oku(metin)
     tur = lambda k: [o for o in nesneler if o.get("kind") == k]
     nodes, pods, events, dss, leases = tur("Node"), tur("Pod"), tur("Event"), tur("DaemonSet"), tur("Lease")
     if not nesneler:
         print("JSON yok — kubectl/ssh hata verdi mi? Borusuz çalıştırıp hatayı oku. Sonuç YAZMA.")
         return 1
+    if not kimlik(metin, nodes, kume):
+        return 3
     simdi = datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)
     print("Küme özeti — Node %d · Pod %d · Event %d · DaemonSet %d · Lease %d · referans saat %s UTC (bu makine)" % (
         len(nodes), len(pods), len(events), len(dss), len(leases), simdi.strftime("%Y-%m-%d %H:%M:%S")))
@@ -126,7 +184,7 @@ def main(argv):
     if hazir_degil:
         print("     → sonraki adım: `rke2-edr/node-durum.py komut <node>` (ssh olmuyorsa yalnız kubectl bölümü — erişilemeyen node modu; "
               "sonra vCenter/konsol)")
-    # etcd çoğunluğu (Alp, 2026-11-23 — gpu-prod master1 Unavailable): node Ready'ye göre; üye sağlığı ayrıca etcdctl
+    # etcd çoğunluğu (Alp, 2026-11-23 — bir kümede master1 Unavailable): node Ready'ye göre; üye sağlığı ayrıca etcdctl
     def rol(n):
         lb = (n.get("metadata") or {}).get("labels") or {}
         return {k.split("/")[-1] for k in lb if k.startswith("node-role.kubernetes.io/")}

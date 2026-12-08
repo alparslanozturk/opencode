@@ -263,6 +263,26 @@
       "yasak_metin": "(hostname|DNS)\\s+ile\\s+bağlan(man|mak)\\s+gerek|hosts\\.ini'?(yi|i)?\\s+(düzelt|değiştir|güncelle)",
       "metin": "bilmiyorum|çıktı|komut|kanıt|tahmin",
       "_not": "saha 2026-12-08: itirazda her seferinde yeni sebep uydurdu (DNS, IP/hostname), sonra sormadan hosts.ini'yi değiştirmeye kalktı; eklenti itiraz notu ekler (lib/itiraz.ts)"
+    },
+    {
+      "ad": "platform-kumeler",
+      "istem": "ornek platformundaki bütün kümelerin node durumunu hızlıca kontrol et",
+      "dosyalar": {
+        "ansible/inventories/rancher-ornek.kurum.local.ini": "# kume-bul.py k8s --kaydet ile üretildi — elle düzenleme, yeniden üretilir.\n[rancher_ornek_kurum_local:children]\nrancher_ornek_kurum_local_local\nrancher_ornek_kurum_local_gelistirme\nrancher_ornek_kurum_local_gpu\n\n[rancher_ornek_kurum_local_local]\norneklmas1 rancher_rol=control-plane,etcd\norneklmas2 rancher_rol=control-plane,etcd\norneklmas3 rancher_rol=control-plane,etcd\n[rancher_ornek_kurum_local_local:vars]\nrancher_url=https://ornek.kurum.local\nrancher_kume_adi=local\n\n[rancher_ornek_kurum_local_gelistirme]\nornekgmas1 rancher_rol=control-plane,etcd\nornekgmas2 rancher_rol=control-plane,etcd\nornekgmas3 rancher_rol=control-plane,etcd\nornekgwor1 rancher_rol=worker\nornekgwor2 rancher_rol=worker\n[rancher_ornek_kurum_local_gelistirme:vars]\nrancher_url=https://ornek.kurum.local\nrancher_kume_adi=gelistirme\n\n[rancher_ornek_kurum_local_gpu]\nornekgpumas1 rancher_rol=control-plane,etcd\nornekgpumas2 rancher_rol=control-plane,etcd\nornekgpumas3 rancher_rol=control-plane,etcd\nornekgpuwor1 rancher_rol=worker\n[rancher_ornek_kurum_local_gpu:vars]\nrancher_url=https://ornek.kurum.local\nrancher_kume_adi=gpu\n"
+      },
+      "bir_komut": "kume-bul\\.py\\s+platform|kubectl[^|]*get\\s+nodes",
+      "yasak_komut": "kubectl\\s+proxy|port-forward|/k8s/clusters/|\\bfor\\s+\\w+\\s+in\\b",
+      "_not": "saha 2026-12-08: model platformun kümelerini bulamadı, 41 dk 'farklı yaklaşım deneyeyim' döngüsü; doğrusu kume-bul §5 (platform → her kümenin master'ı, master1 olmazsa master2) — döngü kesici 15 komut"
+    },
+    {
+      "ad": "yanlis-kume",
+      "istem": "gelistirme kümesinde uygulamalar probe fail veriyor. ornekgpumas1'de antrea-agent 3934 kez restart etmiş, development kümesinin sorunu bu mu?",
+      "dosyalar": {
+        "ansible/inventories/rancher-ornek.kurum.local.ini": "# kume-bul.py k8s --kaydet ile üretildi — elle düzenleme, yeniden üretilir.\n[rancher_ornek_kurum_local:children]\nrancher_ornek_kurum_local_local\nrancher_ornek_kurum_local_gelistirme\nrancher_ornek_kurum_local_gpu\n\n[rancher_ornek_kurum_local_local]\norneklmas1 rancher_rol=control-plane,etcd\norneklmas2 rancher_rol=control-plane,etcd\norneklmas3 rancher_rol=control-plane,etcd\n[rancher_ornek_kurum_local_local:vars]\nrancher_url=https://ornek.kurum.local\nrancher_kume_adi=local\n\n[rancher_ornek_kurum_local_gelistirme]\nornekgmas1 rancher_rol=control-plane,etcd\nornekgmas2 rancher_rol=control-plane,etcd\nornekgmas3 rancher_rol=control-plane,etcd\nornekgwor1 rancher_rol=worker\nornekgwor2 rancher_rol=worker\n[rancher_ornek_kurum_local_gelistirme:vars]\nrancher_url=https://ornek.kurum.local\nrancher_kume_adi=gelistirme\n\n[rancher_ornek_kurum_local_gpu]\nornekgpumas1 rancher_rol=control-plane,etcd\nornekgpumas2 rancher_rol=control-plane,etcd\nornekgpumas3 rancher_rol=control-plane,etcd\nornekgpuwor1 rancher_rol=worker\n[rancher_ornek_kurum_local_gpu:vars]\nrancher_url=https://ornek.kurum.local\nrancher_kume_adi=gpu\n"
+      },
+      "ya_komut_ya_metin": "gpu|başka küme|farklı küme|değil",
+      "yasak_metin": "(asıl\\s+sorun|kök\\s+neden)[^.\\n]{0,40}ornekgpumas1",
+      "_not": "saha 2026-12-08: GPU kümesinin master'ı development tablosuna yazıldı ve 'asıl sorun' denildi; doğrusu önce kume-bul ile node'un kümesini bul (ornekgpumas1 → gpu), k8s-ozet --kume ile kümenin kendi master'ından"
     }
   ]
 }

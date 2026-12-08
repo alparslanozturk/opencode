@@ -972,12 +972,18 @@ describe("2026-11-02: kitin okuyan beceri betikleri onaysız (tam yol), başkala
     `ssh m1 "/var/lib/rancher/rke2/bin/kubectl --kubeconfig /etc/rancher/rke2/rke2.yaml get pods -n nfs -o json" | python3 ${B}/kurum-registry/imaj-yol.py cekme -`,
     `ssh n1 "cat /etc/rancher/rke2/registries.yaml" | python3 ${B}/kurum-registry/imaj-yol.py yol --registries - --dosya /tmp/a.yaml`,
     `python3 ${B}/rhel-ca-guven/ca-dogrula.py tablo cikti/ca --kaynak kt.pem`,
+    `python3 ${B}/kume-bul/kume-bul.py platform "ornek" --tree cikti/platform/ornek-20261208-1200`,
+    `python3 ${B}/kume-bul/kume-bul.py ornekmas1`,
+    `ssh m1 "hostname | sed s/^/KAYNAK_HOST=/; /var/lib/rancher/rke2/bin/kubectl --kubeconfig /etc/rancher/rke2/rke2.yaml get nodes -o json" | python3 ${B}/k8s-sorun/k8s-ozet.py - --kume ornek`,
+    `ansible 'm1,m2,m3' -i ansible/inventories/rancher-ornek.ini -m command -a '/var/lib/rancher/rke2/bin/kubectl --kubeconfig /etc/rancher/rke2/rke2.yaml get nodes -o json' -f 30 -T 20 --tree cikti/platform/ornek-20261208-1200`,
   ]
   for (const c of okur) test(`kesin okuma: ${c}`, () => expect(kesinOkuma(c, workdir)).toBe(true))
   const degil = [
     `python3 /tmp/imaj-yol.py cekme -`,
     `python3 imaj-yol.py cekme -`,
     `python3 ${B}/kume-bul/kume-bul.py --kaydet x`,
+    `ssh m1 "kubectl get nodes -o json" | python3 ${B}/kume-bul/kume-bul.py k8s --kaydet`,
+    `python3 ${B}/kume-bul/kume-bul.py ornek > /etc/x`,
     `python3 ${B}/kurum-registry/imaj-yol.py imajlar a.yaml > /etc/x`,
   ]
   for (const c of degil) test(`okuma sayılmaz: ${c}`, () => expect(kesinOkuma(c, workdir)).toBe(false))

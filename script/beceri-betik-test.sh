@@ -1703,6 +1703,75 @@ cp pk/ansible/playbooks/05-ipa.yaml pk/dn/31234/02-ipa.yaml
 OPS_CALISMA_KOK="$PWD/pk" python3 "$PK" --fark pk/dn/31234/02-ipa.yaml > pk5.txt 2>&1
 icerir "katalog: aynı kopya" pk5.txt "AYNI:"
 
+# --------------------------------------------------------------------------- kume-bul platform + k8s-ozet --kume
+baslik "kume-bul platform / k8s-ozet --kume (Alp 2026-12-08: platformun kümeleri; GPU master'ı development tablosuna yazıldı)"
+mkdir -p plt/ansible/inventories plt/t
+cat > plt/ansible/inventories/rancher-rancher-ornek.kurum.local.ini <<'INI'
+# kume-bul.py k8s --kaydet ile üretildi — elle düzenleme, yeniden üretilir.
+[rancher_rancher_ornek_kurum_local:children]
+rancher_rancher_ornek_kurum_local_local
+rancher_rancher_ornek_kurum_local_gelistirme
+
+[rancher_rancher_ornek_kurum_local_local]
+lmas1 ansible_host=10.0.0.1 rancher_rol=control-plane,etcd
+lmas2 ansible_host=10.0.0.2 rancher_rol=control-plane,etcd
+[rancher_rancher_ornek_kurum_local_local:vars]
+rancher_url=https://rancher-ornek.kurum.local
+rancher_kume_adi=local
+
+[rancher_rancher_ornek_kurum_local_gelistirme]
+gmas1 ansible_host=10.0.1.1 rancher_rol=control-plane,etcd
+gmas2 ansible_host=10.0.1.2 rancher_rol=control-plane,etcd
+gmas3 ansible_host=10.0.1.3 rancher_rol=control-plane,etcd
+gwor1 ansible_host=10.0.1.11 rancher_rol=worker
+gwor2 ansible_host=10.0.1.12 rancher_rol=worker
+[rancher_rancher_ornek_kurum_local_gelistirme:vars]
+rancher_url=https://rancher-ornek.kurum.local
+rancher_kume_adi=gelistirme
+INI
+plt_liste() { python3 -c '
+import json,sys
+out=[]
+for x in sys.argv[1:]:
+    ad,rol,r=x.split(":")
+    lb={"node-role.kubernetes.io/control-plane":"true","node-role.kubernetes.io/etcd":"true"} if rol=="m" else {}
+    out.append({"kind":"Node","metadata":{"name":ad,"labels":lb},"status":{"conditions":[{"type":"Ready","status":r,"lastTransitionTime":"2026-12-08T08:00:00Z"}],"addresses":[{"type":"InternalIP","address":"10.0.9.9"}],"nodeInfo":{"kubeletVersion":"v1.31.5+rke2r1"}}})
+print(json.dumps({"kind":"List","items":out}))' "$@"; }
+plt_tree() { python3 -c 'import json,sys; print(json.dumps({"rc":0,"stdout":sys.stdin.read()}))' > "plt/t/$1"; }
+echo '{"unreachable":true,"msg":"Failed to connect to the host via ssh: ssh: connect to host 10.0.0.1 port 22: Connection timed out"}' > plt/t/lmas1
+plt_liste lmas1:m:True lmas2:m:True | plt_tree lmas2
+plt_liste gpumas1:m:True gpuwor1:w:True > plt/gpu.json; plt_tree gmas1 < plt/gpu.json
+plt_liste gmas1:m:True gmas2:m:True gmas3:m:True gwor1:w:True gwor2:w:False gwor9:w:True > plt/gel.json; plt_tree gmas2 < plt/gel.json
+plt_liste gmas1:m:True gmas2:m:True gmas3:m:True gwor1:w:True gwor2:w:False > plt/gel3.json; plt_tree gmas3 < plt/gel3.json
+kbp() { (cd plt && python3 -I "$B/kume-bul/kume-bul.py" "$@" 2>&1; echo "cikis=$?"); }
+kbp platform rancher-ornek > plt1.txt
+icerir "platform: kümeler haritadan" plt1.txt "Platform rancher-ornek — 2 küme (kaynak: Rancher haritası"
+icerir "platform: master'lar envanter sırasıyla" plt1.txt "master (3): gmas1 gmas2 gmas3"
+icerir "platform: tek ansible komutu, tüm master'lar" plt1.txt "ansible 'gmas1,gmas2,gmas3,lmas1,lmas2' -i ansible/inventories/rancher-rancher-ornek.kurum.local.ini -m command -a '/var/lib/rancher/rke2/bin/kubectl --kubeconfig /etc/rancher/rke2/rke2.yaml get nodes -o json'"
+kbp platform rancher-ornek --tree t > plt2.txt
+icerir "platform: başka kümenin çıktısı kullanılmaz (master listede yok)" plt2.txt "⛔ master 1/3 gmas1: çıktısındaki node listesinde KENDİSİ YOK"
+icerir "platform: sıradaki master kullanılır" plt2.txt "kaynak: master 2/3 gmas2"
+icerir "platform: erişilemeyen master ansible metniyle" plt2.txt "✗ master 1/2 lmas1: UNREACHABLE — Failed to connect"
+icerir "platform: envanter farkı" plt2.txt "kubectl'de var, envanterde yok: gwor9"
+icerir "platform: özet satırı" plt2.txt "master 3/3 Ready · worker 2/3 Ready"
+icerir "platform: ssh kontrol komutu, sebep tahmini yok" plt2.txt "hangisi olduğu bu çıktıdan BİLİNMEZ"
+icermez "platform: GPU node'u development tablosuna girmez" plt2.txt "  gpuwor1 "
+kbp platform yok-platform > plt3.txt
+icerir "platform: envanterde yoksa §3 + sor" plt3.txt "Local master'ın adını bilmiyorsan SOR"
+icerir "platform: yoksa çıkış 1" plt3.txt "cikis=1"
+KO="$B/k8s-sorun/k8s-ozet.py"
+(cd plt && { echo KAYNAK_HOST=gmas1; cat gpu.json; } | python3 -I "$KO" - --kume gelistirme; echo "cikis=$?") > plt4.txt 2>&1
+icerir "k8s-ozet: komutun makinesi listede yok → karışma" plt4.txt "⛔ KÜME KARIŞMASI: komut gmas1 makinesinde çalıştı"
+icerir "k8s-ozet: karışmada özet yok, çıkış 3" plt4.txt "cikis=3"
+icermez "k8s-ozet: karışmada node özeti basılmaz" plt4.txt "== Node'lar"
+(cd plt && { echo KAYNAK_HOST=gpumas1; cat gpu.json; } | python3 -I "$KO" - --kume gelistirme; echo "cikis=$?") > plt5.txt 2>&1
+icerir "k8s-ozet: node'lar kümenin envanterinde değil → karışma" plt5.txt "bu çıktı o kümenin DEĞİL"
+(cd plt && { echo KAYNAK_HOST=gmas2.kurum.local; cat gel.json; } | python3 -I "$KO" - --kume gelistirme) > plt6.txt 2>&1
+icerir "k8s-ozet: doğru küme → kaynak + kimlik satırı" plt6.txt "Küme: gelistirme · envanter [rancher_rancher_ornek_kurum_local_gelistirme]"
+icerir "k8s-ozet: doğru kümede özet" plt6.txt "== Node'lar: 6 toplam"
+(cd plt && python3 -I "$KO" - < gel.json) > plt7.txt 2>&1
+icerir "k8s-ozet: --kume yoksa DENETLENMEDİ uyarısı" plt7.txt "envanterle DENETLENMEDİ"
+
 # Gövdesi büyük beceriler — bilgi, testi düşürmez. ("Önce sor" 2026-11-11'de 46/46 oldu → script/beceri-yazim-denetim.py'de zorunlu.)
 printf '\n'; grep '^BİLGİ' yazim.txt
 printf '\nSonuç: %d geçti · %d kaldı\n' "$GECEN" "$KALAN"

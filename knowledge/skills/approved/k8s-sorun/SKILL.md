@@ -54,10 +54,15 @@ betik (saha G7/G8/G12/G59/G65: kaynaksız "container runtime down", NotReady nod
 sayısı çelişkisi, tam yaml dökümü):
 
 ```bash
-ssh root@<master> "/var/lib/rancher/rke2/bin/kubectl --kubeconfig /etc/rancher/rke2/rke2.yaml get nodes,pods,events,ds,leases -A -o json" | python3 /root/ai/opencode/knowledge/skills/approved/k8s-sorun/k8s-ozet.py -
+ssh root@<master> "hostname | sed s/^/KAYNAK_HOST=/; /var/lib/rancher/rke2/bin/kubectl --kubeconfig /etc/rancher/rke2/rke2.yaml get nodes,pods,events,ds,leases -A -o json" | python3 /root/ai/opencode/knowledge/skills/approved/k8s-sorun/k8s-ozet.py - --kume <küme>
 ```
 
-Betik ayrıca **etcd çoğunluğunu** basar (Alp, 2026-11-23 — gpu-prod master1 Unavailable): "R/N master Ready · çoğunluk için en az
+**Kimlik (Alp, 2026-12-08):** `KAYNAK_HOST` satırı ve `--kume <küme>` (envanterdeki küme adı ya da `"platform(küme)"`) her zaman. Betik
+komutun çalıştığı makineyi node listesinde, node'ları o kümenin envanterinde arar; tutmazsa **⛔ KÜME KARIŞMASI** basar ve özet
+vermez (çıkış 3) — o çıktıdan tablo yazma, kümenin kendi master'ından yeniden al. Saha: ajan GPU kümesinin master'ını (3934 OVS
+restart) development kümesinin tablosuna yazdı, "sorun bu" dedi. Bir platformun bütün kümeleri: `kume-bul` §5 (`kume-bul.py platform`).
+
+Betik ayrıca **etcd çoğunluğunu** basar (Alp, 2026-11-23 — bir kümede master1 Unavailable): "R/N master Ready · çoğunluk için en az
 N/2+1"; bir master daha düşerse API'nin duracağını uyarır, çoğunluk yoksa "ÇOĞUNLUK YOK" der (node Ready'ye göre — üye sağlığı
 etcdctl). Ready olmayan node için sonraki adım `rke2-edr/node-durum.py` (ssh olmuyorsa erişilemeyen node modu, sonra konsol).
 **Sağlık kontrolü sırası:** `k8s-ozet` (küme) → sorunlu node'lara `node-durum` → geçmiş için `sar-ozet --son`.

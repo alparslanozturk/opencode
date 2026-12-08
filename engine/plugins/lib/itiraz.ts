@@ -58,3 +58,21 @@ export function kesilenEki(mesajlar: string[]): string {
     "kullanıcıya yeniden çalıştırmayı sor — kesmesinin bir nedeni olabilir."
   )
 }
+
+// Döngü kesici (Alp, 2026-12-08). Saha: ajan "Bu çok uzun sürüyor… farklı bir yaklaşım deneyeyim" cümlesini tekrar ederek
+// 41 dakika boyunca kullanıcıya dönmeden komut çalıştırdı. Kural AGENTS'ta vardı ("aynı başarısız adımı ikiden fazla deneme"),
+// uyulmadı. Kullanıcıdan yeni mesaj gelmeden DONGU_ESIK'ten fazla bash çağrısı → çağrı reddedilir, model durum yazıp sorar.
+// Sayaç kullanıcı mesajında (prompt kancası) sıfırlanır. Eşik: OPS_DONGU_ESIK (varsayılan 15).
+export const DONGU_ESIK = (() => {
+  const n = Number(process.env.OPS_DONGU_ESIK)
+  return Number.isInteger(n) && n > 0 ? n : 15
+})()
+
+export function donguMesaji(n: number, esik = DONGU_ESIK): string {
+  return (
+    `[döngü kesici] Kullanıcıdan yeni mesaj gelmeden bu turda ${n}. komutu çağırdın (sınır ${esik}). Bu komut ÇALIŞTIRILMADI. ` +
+    "Komut çalıştırmayı bırak ve kullanıcıya kısa yaz: 1) ne arıyordun, 2) hangi komut ne verdi (çıktıdan, aynen; çıktısı " +
+    "olmayanı \"sonuç yok\" diye), 3) neyi bilmiyorsun / nerede takıldın, 4) nasıl devam edelim — sor. Aynı işi başka yoldan " +
+    "deneme; kullanıcı cevap verince sayaç sıfırlanır."
+  )
+}

@@ -22,7 +22,7 @@ Bu dosya her istekte okunur; kısa tutulur. Her bölümün tam metni (saha olayl
 
 Her oturumda yüklü: bu dosya ve **kurumsal bilgi** (`~/ai/work/opencode/kurumsal-bilgi.ini`; `[doğrula]` satırı kesin değildir). İş gelince
 isteğin sözcüklerini aşağıda **yukarıdan aşağı** ara → ilk eşleşen satır → kurumsal bilgi bölümü → beceriyi yükle → betiği kullan.
-Eşleşme yoksa sor; tahminle beceri seçme. Tablodaki betik yolu `B=/root/ai/opencode/knowledge/skills/approved` köküne göredir — tam örnek: `python3 /root/ai/opencode/knowledge/skills/approved/rhel-performans/sar-ozet.py`.
+Eşleşme yoksa sor; tahminle beceri seçme. Tablodaki betik yolu `B=/root/ai/opencode/knowledge/skills/approved` köküne göredir: `python3 $B/rhel-performans/sar-ozet.py`.
 Yolu aynen birleştir; `find`/`ls` ile arama.
 
 | İsteğin sözcükleri | Kurumsal bilgi | Beceri → betik |
@@ -35,7 +35,7 @@ Yolu aynen birleştir; `find`/`ls` ile arama.
 | aide · dosya bütünlüğü · file integrity · fim · bütünlük kontrol | — | `rhel-aide` → `rhel-aide/aide-ozet.py` (CIS 6.1.x: `rhel-cis`) |
 | sep · symantec · antivirüs · istisna · xdr · twistlock · defender | — | `rke2-edr` → `rke2-edr/sep-istisna.py` (paket: `sep-paket`) |
 | %100 · cpu yüksek · yüksek cpu · cpu kullanımı · load average · yük dağılmıyor · yoruluyor · node neden yavaş · node sağlık · node durumu · sunucu sağlık · dmesg · kernel log · çekirdek log · oom · bellek yüksek · ram yüksek | — | `rke2-edr` → `rke2-edr/node-durum.py` (yalnız CPU: `rke2-edr/node-cpu.py`; geçmiş: `rhel-performans/sar-ozet.py --son`) |
-| sağlık kontrolü · kümesini incele · kümeyi incele · küme sağlık · cluster sağlık | 4 ağ blokları | `kume-bul` → `k8s-sorun` → `k8s-sorun/k8s-ozet.py` → sorunlu node'a `rke2-edr/node-durum.py` |
+| platform · platformun kümeleri · küme hızlı kontrol · sağlık kontrolü · kümesini incele · kümeyi incele · küme sağlık · cluster sağlık | 4 ağ blokları | platform: `kume-bul/kume-bul.py platform "<ad>"` · küme: `kume-bul` → `k8s-sorun/k8s-ozet.py - --kume <ad>` → `rke2-edr/node-durum.py` |
 | nfs · nfsidmap · dizin boş · dizinler gelmedi | 9 bilinen sorunlar | `rhel-nfs` → `rhel-nfs/nfs-tani.py` |
 | idm · ipa · sudo · hbac · ad trust · kerberos | 6 süreçler | `idm-erisim` · `idm-kurulum` · `idm-bakim` |
 | gpu dağılım · gpu kullanım · gpu kart · gpu durum · gpu operator · gpu sürücü · gpu pod · kaç gpu · nvidia · run:ai · runai · vllm · mig | — | `rke2-gpu` → `rke2-gpu/gpu-dagilim.py` (sürücü `rhel-gpu-surucu`, operator `rke2-gpu-kurulum`, `rke2-runai`) |
@@ -57,7 +57,7 @@ Yolu aynen birleştir; `find`/`ls` ile arama.
 | rke2 yükselt · rancher yükselt · antrea | — | `rke2-yukseltme` → `surum-uyum/uyum.py` |
 | envanter çıkar · sunucu envanteri · ip blokları · ağ haritası · kaç domain · drc | 1 ağ · 2 DMZ · 4 ağ blokları | `kurum-envanter` → `kurum-envanter/envanter-harita.py` |
 | terminating · force delete · --force · failedkillpod · pod silinmedi · pod açık kalmış | — | `k8s-sorun` → "Takılı Terminating" |
-| küme · namespace · ns kapasite · pod · node · rancher · kubectl · notready · port-forward | 4 ağ blokları | `kume-bul` → `k8s-sorun` → `k8s-sorun/k8s-ozet.py` → sorunlu node'a `rke2-edr/node-durum.py` (hata kullanıcının komutundaysa önce erişim yolunu sor — `k8s-sorun` Önce sor 4) |
+| küme · namespace · ns kapasite · pod · node · rancher · kubectl · notready · port-forward | 4 ağ blokları | `kume-bul` → `k8s-sorun` (hata kullanıcının komutundaysa önce erişim yolunu sor) |
 | leapp · ana sürüm | — | `rhel-yukseltme` → `rhel-yukseltme/leapp-rapor.py` |
 | os upgrade · güncelle · dnf · yama · reboot · yeniden başlat | 7 servis davranışı | `rhel-guncelleme` → `filo-kontrol/filo-tablo.py` |
 | disk · /data · büyüt · extend · lvm · dolu · inode · raid · mdadm · /models | — | `rhel-depolama` → `rhel-depolama/disk-durum.py` (veri dizisi: initramfs/dracut gerekmez, §8b) |
@@ -148,7 +148,7 @@ Var olan mount'u `unshare` içinde remount etmek gerçek sistemi değiştirir. A
 ## Envanter / rapor işleri
 - Kullanıcı açıkça "bağlan / kubectl çalıştır / canlı çıkar" demediyse envanter işi **dosyadan** okunur (`hosts*.ini`, CSV/XLSX).
 - "Bu sunucu/IP hangi kümede, Rancher hangi kümeleri yönetiyor, sertifika/ingress" → `kume-bul.py <ad|IP>` (ad, kısa ad ve IP eşler).
-- **Seri sunucu** (`splelastic1…8` — sondaki sayı atılınca aynı ad): birinde sorun bulunca aynı okumayı serinin tamamında çalıştır, tabloda
+- **Seri sunucu** (`web1…8`: sondaki sayı atılınca aynı ad): birinde sorun bulunca aynı okumayı serinin tamamında çalıştır, tabloda
   hepsi bir satır. Seri 3 harf grubu değildir.
 - Aynı tabloda birim karıştırma; toplamları doğrula; kaynak ve tarih yaz.
 - **Buradan erişilemeyen platform:** yapıştırılan tablo kaynaktır; yalnız sorulan platforma cevap ver; canlı bilgi gerekiyorsa kullanıcının
@@ -163,7 +163,7 @@ Ayrıntı: AYRINTI › Envanter / rapor işleri.
   (`find`/`ls`) arama. **Ad verildiyse IP isteme:** `is-envanter.py kontrol-<ad> <adlar>` çözer (DNS + ssh portu); adlar sonra
   hosts.ini'den, elle yeniden yazma (harf kayar). "DNS'te yok" yalnız onun `⚠️` satırı / boş `getent hosts <ad>` ile, satırı göster.
   Her ssh okumasında `echo h=$(hostname)` yazdır, istenen adla karşılaştır. Platform (Rancher) ≠ küme: "X platformunda Y" → Y'nin master'ları. `platform(küme)`'yi `kume-bul.py` ile **aynen** ara.
-  Sağlık sonucunun ilk satırı: küme · node sayısı · Ready/NotReady; sayı envanterle tutmuyorsa hedefi yeniden teyit et.
+  Sağlık sonucunun ilk satırı: küme · kaynak master · node sayısı · Ready/NotReady.
 - Erişim public key ile (parola yok; erişim testi `ansible <adlar> -m ping`): `ssh -o StrictHostKeyChecking=accept-new root@<sunucu> "<komut>"` (`=no` yalnız yeniden kurulan sunucuya ilk
   bağlantıda — `idm-kurulum` §5a). Host dosyası arama. Erişim yalnız kontrol makinesinden: sunucular arası ssh/scp varsayma; dosya kontrol
   makinesi üzerinden taşınır (`fetch` → `copy`).
@@ -171,6 +171,7 @@ Ayrıntı: AYRINTI › Envanter / rapor işleri.
   `ssh root@<master1> "/var/lib/rancher/rke2/bin/kubectl --kubeconfig /etc/rancher/rke2/rke2.yaml get nodes"`.
   Her kümenin verisi **kendi master'ından** (G122): Rancher local'den downstream'e tünel, `kubectl proxy`, Rancher `/k8s/clusters/` API'si,
   token/kubeconfig üretme yok. Master bilinmiyorsa `kume-bul` ya da sor; 1. master erişilmezse öbür master'lar sırayla (haritadan). Ad/namespace'i önce listeden al (`get <tür> -A | grep`).
+  **İki kümenin çıktısı tek tabloya girmez**; küme/rol addan çıkarılmaz (`k8s-ozet.py --kume`).
   Anthos: `anthos-erisim` (ajan bağlanmaz).
 - **Kurum gerçekleri:** RHEL 7–10, template'ten. **SELinux ve firewalld kapalı** (kurum kararı — "açın" deme, sebep sayma). **root ssh
   kapatılmaz** (CIS istisnası; "PermitRootLogin no" önerme). DNS/NTP MS AD'den. Yeni sunucuda IPv6 kapalı olabilir.

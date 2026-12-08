@@ -180,6 +180,20 @@ hosts.ini'yi değiştirmeye başladı; yarıda kesilen komutun sonucunu "✓" di
   sonuna "önce komut + çıktı, tahmin ayrı, yeni sebep uydurma, bu cevapta değişiklik yok" notu; kullanıcı bir aracı kestiyse
   (`session.tool.failed` aborted) sonraki mesaja "kesilen çağrının çıktısı yok" notu.
 
+## Döngü kesici · küme kimliği (2026-12-08)
+
+Saha: ajan platformun kümelerini bulamadı, "Bu çok uzun sürüyor… farklı bir yaklaşım deneyeyim" diyerek 41 dakika kullanıcıya
+dönmeden komut çalıştırdı. Ertesi turda GPU kümesinin master'ını development kümesinin tablosuna yazıp "asıl sorun" dedi; itirazda
+"gelişmiş bir karıştırma" dedi ama komutu göstermedi. Kural metinde vardı ("aynı adımı ikiden fazla deneme", G127 "hedefi teyit et").
+
+- **Döngü kesici** (`lib/itiraz.ts`, `guvenlik-v2.ts`): kullanıcıdan yeni mesaj gelmeden 15'ten fazla bash çağrısı → çağrı
+  reddedilir (denetim kaydında `DONGU`). Ret mesajı: ne arıyordun, hangi komut ne verdi, neyi bilmiyorsun, nasıl devam — sor.
+  Kullanıcı yazınca sayaç sıfırlanır. Eşik `OPS_DONGU_ESIK` (varsayılan 15).
+- **Küme kimliği betikte:** `k8s-ozet.py --kume <ad>` + uzak komutta `KAYNAK_HOST` — komutun çalıştığı makine node listesinde ya
+  da node'lar o kümenin envanterinde değilse özet basılmaz (çıkış 3). `kume-bul.py platform` her kümenin tablosunu yalnız kendi
+  master'ının çıktısından yazar; master1 cevap vermezse master2, master3.
+- `kume-bul.py` (arama, `uyeler`, `platform`, `k8s`) okuma sayılır; yalnız `--kaydet` onaya düşer.
+
 ## Kilitlerin sınırları (dürüst liste)
 
 - K1 kabuk komutlarını, ansible'ı, ssh'ı, kubectl/helm'i ve modelin yazıp çalıştırdığı `.sh` betiklerini

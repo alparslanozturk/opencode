@@ -1,6 +1,6 @@
 ---
 name: kume-bul
-description: Sunucu adı/IP'nin hangi RKE2 kümesine ve Rancher'a ait olduğunu, Rancher'ın kümelerini, node'ları ve sertifika CN/SAN'ını bulurken kullan — deterministik `kume-bul.py` (envanter + kubectl JSON, `--kaydet`). "hangi kümede", "hangi rancher", "kümeleri listele", "envanterde ara", "sertifikadan bak", "master mı worker mı", "küme bul" isteklerinde tetiklenir. Sertifika değiştirme `rancher-sertifika`.
+description: Sunucu/IP hangi RKE2 kümesinde ve Rancher'da, Rancher'ın kümeleri, platformun bütün kümelerinde node durumu, sertifika CN/SAN — `kume-bul.py` (envanter + kubectl JSON, `--kaydet`, `platform`). "hangi kümede", "kümeleri listele", "platformun kümeleri", "platform kontrol", "envanterde ara", "sertifikadan bak", "master mı worker mı" isteklerinde tetiklenir. Sertifika değiştirme `rancher-sertifika`.
 ---
 
 # Envanter ve küme kimliği — `kume-bul.py`
@@ -91,17 +91,35 @@ ssh root@<rancher-local-master> "/var/lib/rancher/rke2/bin/kubectl --kubeconfig 
 
 ### 3b. Rancher'ın yönettiği bir kümenin kendi node listesi → `--kume <ad>` (Alp, 2026-11-23)
 
-gpu-prod örneği: node'lar envanterde ve DNS'te yoktu, master1 erişilemezdi; ajan komşu IP'leri tahmin etti. Doğrusu: **erişilen herhangi
+Saha örneği (bir GPU kümesi): node'lar envanterde ve DNS'te yoktu, master1 erişilemezdi; ajan komşu IP'leri tahmin etti. Doğrusu: **erişilen herhangi
 bir master'dan** node listesini alıp envantere yazmak:
 
 ```bash
 ssh root@<master> "/var/lib/rancher/rke2/bin/kubectl --kubeconfig /etc/rancher/rke2/rke2.yaml get nodes -o json" | python3 /root/ai/opencode/knowledge/skills/approved/kume-bul/kume-bul.py k8s --kaydet --kume <kume-adi>
 ```
 
-(`<master>`: erişilen herhangi bir master · `<kume-adi>`: Rancher'daki ad, ör. gpu-prod) → `ansible/inventories/kume-<ad>.ini`: `[kume_<ad>_master]` / `[kume_<ad>_worker]`, `ansible_host` = kubelet'in InternalIP'si,
+(`<master>`: erişilen herhangi bir master · `<kume-adi>`: Rancher'daki ad, ör. ornek-gpu) → `ansible/inventories/kume-<ad>.ini`: `[kume_<ad>_master]` / `[kume_<ad>_worker]`, `ansible_host` = kubelet'in InternalIP'si,
 `k8s_rol`. Dosya yazar (onay ekranı) — önce kullanıcıya tek cümleyle söyle. Yalnız kendi ürettiği dosyanın üzerine yazar; tekrar
 çalıştırmak günceller. Sonra `kume-bul.py <node>` bağlanmadan bulur; `node-durum.py` için IP buradan da gelir.
 **Master erişilemezse** (ssh banner timeout / refused) sıradaki master'ı dene — komşu IP tahmin etme.
+
+## 5. Platformun bütün kümeleri — `KB platform "<platform>"` (Alp, 2026-12-08)
+
+"Platformdaki kümeler", "platform kontrol", "tüm kümelerin node durumu" isteği. Saha: ajan kümeleri bulamadı, 41 dakika "farklı bir
+yaklaşım deneyeyim" döngüsünde kaldı; sonra GPU kümesinin master'ını development tablosuna yazdı. Alp'in tarifi bu betikte:
+
+1. `KB platform "<platform>"` — kümeleri envanterden okur (önce §3 Rancher haritası, yoksa `<platform>` / `<platform>-<küme>` grupları),
+   her kümenin master'larını envanter sırasıyla listeler ve **tek bir salt-okunur ansible komutu** basar: bütün kümelerin bütün
+   master'larında `kubectl get nodes -o json`, `--tree` ile dosyaya. Komutu **değiştirmeden** çalıştır.
+   Platform envanterde yoksa betik §3'ü söyler (local master'dan `--kaydet`; master1 olmazsa master2). Local master'ın adını bilmiyorsan sor.
+2. `KB platform "<platform>" --tree <dizin>` — küme başına: ilk cevap veren master (master1 olmazsa master2, master3), node tablosu
+   (rol, Ready, süre, InternalIP, kubelet), envanterle fark, etcd çoğunluğu. **Kimlik denetimi:** komutun çalıştığı master kendi
+   çıktısındaki node listesinde yoksa ya da node'ların çoğu o kümenin envanterinde yoksa o çıktı KULLANILMAZ (⛔ satırı).
+   Cevap vermeyen master'ın satırı ansible'ın kendi hata metnidir.
+3. Gerekirse betiğin bastığı `ansible '<NotReady node'lar, cevapsız master'lar>' -m command -a uptime -o` — ssh var mı. UNREACHABLE'ın
+   sebebi (donma, yük, ağ) bu çıktıdan bilinmez: yazma, kullanıcıya sor; cevap veren node'da `rke2-edr/node-durum.py`.
+
+Cevap: betiğin tablolarını **aynen** ver. Bir kümenin satırını başka kümenin çıktısından, addan ya da önceki turdan yazma.
 
 ## 4. Sertifika / Secret elle (betik yoksa) (G88, G94)
 

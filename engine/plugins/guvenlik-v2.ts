@@ -23,7 +23,7 @@ import { deriveTarget, truncate } from "./lib/maskele"
 import { bulguOnaysizKomut, kesinOkuma, kilitDenetle, onaysizYetki, planKapsami } from "./lib/kilit"
 import type { KilitKarari, Yetki } from "./lib/kilit"
 import { calismaKoku, hafizaEki, isYoluBul, yapilanEkle } from "./lib/hafiza"
-import { itirazEki, kesilenArac, kesilenEki } from "./lib/itiraz"
+import { itirazEki, kesilenArac, kesilenEki, DONGU_ESIK, donguMesaji } from "./lib/itiraz"
 import { STALE_PENDING_MS, beceriCommit, denetimYazici, oneriyleTamamla, planHedefiIsle, sha256, sonAsistanMetni, sonKullaniciMetni, yetkiIsle, yetkiSakla, yetkiYukle } from "./lib/denetim"
 
 // --- 2.x eklenti bağlamının kullandığımız kadarı (@opencode/plugin promise API) ---
@@ -145,6 +145,7 @@ export async function guvenlikKur(ctx: Baglam) {
   const hatirlatilan = new Set<string>()
   // Kullanıcının kestiği araç çağrıları (session.tool.failed aborted) → sonraki mesaja "çıktısı yok" notu (lib/itiraz.ts)
   const kesilenler = new Map<string, string[]>()
+  const komutSayac = new Map<string, number>() // kök sessionID → son kullanıcı mesajından beri bash çağrısı (döngü kesici)
   const planUyarildi = new Set<string>() // kök sessionID + iş dizini: "önce plan" hatırlatması bir kez
   const DEFTER = /\b(is-kaydi|is-envanter|is-durum|filo-tablo)\.py\b/ // iş defteri betikleri: hafızaya yazılmaz (kendileri kayıt tutar)
 
@@ -199,6 +200,7 @@ export async function guvenlikKur(ctx: Baglam) {
       yetkiler.delete(sessionID)
       yetkiSakla(yetkiler, sessionID)
       kesilenler.delete(sessionID)
+      komutSayac.delete(sessionID)
       for (const [id, root] of kokler) {
         if (id === sessionID || root === sessionID) {
           kokler.delete(id)
@@ -226,6 +228,7 @@ export async function guvenlikKur(ctx: Baglam) {
       }
       // Uydurma önlemi (Alp 2026-12-08, lib/itiraz.ts): itiraz → "önce komut+çıktı" notu; kesilen çağrı → "çıktısı yok" notu.
       // Yetki ayrıştırmasından SONRA eklenir (not metni yetki sayılmaz).
+      komutSayac.delete(k) // döngü kesici: kullanıcı yazdı → sayaç sıfır
       const kesik = kesilenEki(kesilenler.get(e.sessionID) ?? [])
       kesilenler.delete(e.sessionID)
       const not = kesik + itirazEki(e.prompt.text ?? "")
@@ -289,6 +292,29 @@ export async function guvenlikKur(ctx: Baglam) {
       else if (!kilit && onaysizYetki(kapsam) &&
         (tool === "bash" ? typeof args.command === "string" && bulguOnaysizKomut(args.command, calismaDizini) : ["edit", "write", "patch"].includes(e.tool)))
         okumalar.add(`${e.sessionID}:${e.id}`)
+      // Döngü kesici (lib/itiraz.ts): kullanıcıdan cevap almadan DONGU_ESIK'ten fazla komut → durum yaz, sor.
+      if (tool === "bash") {
+        const n = (komutSayac.get(k) ?? 0) + 1
+        komutSayac.set(k, n)
+        if (!kilit && n > DONGU_ESIK && ENFORCE && IZIN_SORAN.has(e.tool)) {
+          const mesaj = donguMesaji(n)
+          yaz({
+            timestamp: new Date().toISOString(),
+            sessionID: e.sessionID,
+            tool: e.tool,
+            argsHash,
+            target: truncate(`DONGU :: ${target}`),
+            resultStatus: "denied",
+            policyDecision: "deny",
+            latencyMs: 0,
+            outputSha256: null,
+            model: model(e.sessionID),
+            yetki,
+          })
+          okumalar.delete(`${e.sessionID}:${e.id}`)
+          kararlar.set(`${e.sessionID}:${e.id}`, { kilit: "DONGU", mesaj })
+        }
+      }
       if (kilit) {
         // "sor" yalnız izin soran araçta (shell) mümkün; başka araçta belirsiz karar da engeldir (şüphede kilit)
         const sor = Boolean(kilit.sor) && IZIN_SORAN.has(e.tool)

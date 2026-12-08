@@ -1193,7 +1193,9 @@ export function saltOkunur(argv: string[]): boolean {
       // yalnız stdin'den okuyup biçimleyen json.tool (çıktı dosyası argümanı yok) — gerisi kod çalıştırır
       if (a[0] === "-m" && a[1] === "json.tool" && a.slice(2).filter(secenekDegil).length === 0) return true
       // kitin yalnız okuyup yazdıran beceri betikleri — tam yol şart (aynı adlı başka dosya okuma sayılmaz). 2026-11-02
-      return OKUYAN_BECERI_BETIGI.has(a[0] ?? "")
+      if (OKUYAN_BECERI_BETIGI.has(a[0] ?? "")) return true
+      // kume-bul.py: arama, `uyeler`, `platform` ve `k8s` (stdin) yalnız okur; yalnız `--kaydet` envantere dosya yazar (2026-12-08)
+      return KUME_BUL.has(a[0] ?? "") && !a.slice(1).some((x) => x === "--kaydet" || x.startsWith("--kaydet="))
     case "ssh-keygen":
       // yalnız parmak izi gösterme (-l [-f dosya] [-E hash]) ve known_hosts'ta arama (-F ad); -A/-R/-t/-p vb. anahtar üretir/değiştirir
       return a.every((x, i) => ["-l", "-lf", "-f", "-E", "-F", "-v"].includes(x) || ["-f", "-lf", "-E", "-F"].includes(a[i - 1] ?? "")) &&
@@ -1249,7 +1251,8 @@ export function saltOkunur(argv: string[]): boolean {
 // Dosya yazmayan, yalnız okuyup basan beceri betikleri (kaynağı denetlendi: open() yalnız okuma, subprocess yok/yalnız openssl okuma;
 // kesinti-ozet: yalnız yerel `ansible <grup> --list-hosts`; envanter-fark: kume-bul'dan yalnız ayristir() — dosya okur;
 // erisim-blok: yalnız yerel `ansible --list-hosts` + `ansible-inventory --list`; uzak-ozet: bu ikisini çağırır; aide-ozet: filo-tablo
-// oku()/beklenen() — yerel `ansible --list-hosts`; rhsa-kontrol: --komut yalnız basar, diğer kip filo-tablo oku()/durum() — subprocess yok).
+// oku()/beklenen() — yerel `ansible --list-hosts`; rhsa-kontrol: --komut yalnız basar, diğer kip filo-tablo oku()/durum() — subprocess yok; k8s-ozet --kume: yalnız
+// `kume-bul.py uyeler` — envanter okur).
 // Kit yolu ve kur.sh'ın kurduğu kopya (~/.config/opencode/skills/<beceri>/ — beceri yükleyicisi modele bu dizini gösterir; saha G121:
 // ajan bu yolu kullandı, K6'ya takıldı). Kurulu kopyaya ajan yazamaz (K6), çalıştırmak okuma sayılır.
 const OKUYAN_BETIKLER = ["kurum-registry/imaj-yol.py", "rhel-ca-guven/ca-dogrula.py", "veeam-linux/veeam-tani.py", "rhel-nfs/nfs-tani.py",
@@ -1264,6 +1267,11 @@ export const OKUYAN_BECERI_BETIGI = new Set(
     const cfg = process.env.XDG_CONFIG_HOME ? join(process.env.XDG_CONFIG_HOME, "opencode") : join(home, ".config", "opencode")
     return ["/root/ai/opencode/knowledge/skills/approved/" + x, join(cfg, "skills", x), "~/.config/opencode/skills/" + x, "$HOME/.config/opencode/skills/" + x]
   }),
+)
+
+const KUME_BUL = new Set(
+  ["/root/ai/opencode/knowledge/skills/approved/kume-bul/kume-bul.py", "~/.config/opencode/skills/kume-bul/kume-bul.py",
+    "$HOME/.config/opencode/skills/kume-bul/kume-bul.py", join(userInfo().homedir, ".config", "opencode", "skills", "kume-bul", "kume-bul.py")],
 )
 
 // is-envanter.py (2026-11-13, G126; 2026-11-23): yalnız çalışma kökünde dn/<no>/hosts.ini ya da is/<gün>-<etiket>/hosts.ini yazar

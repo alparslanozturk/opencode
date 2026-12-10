@@ -6,7 +6,7 @@ Doktor'un sahadaki modele tek seferlik yaptırmak istediği işler. Kullanım (s
 
 İş bitince dosyayı sahada silme (git kirlenir) — Doktor bir sonraki committe repodan kaldırır. `kur.sh` bu dizini kurmaz.
 
-Betik olan işler (`*.py`) modele verilmez — Alp doğrudan çalıştırır, ör.:
+Betik olan işler (`*.py`) modele verilmez — Alp doğrudan çalıştırır; betik işi bitince kendini siler, Doktor sonraki committe repodan kaldırır:
 
-    python3 /root/ai/opencode/temp/kurumsal-bilgi-duzelt.py          # yedek alır, düzeltir, farkı gösterir
-    python3 /root/ai/opencode/temp/kurumsal-bilgi-duzelt.py --kuru   # yalnız gösterir
+    python3 /root/ai/opencode/temp/kurumsal-bilgi-duzenle.py --kuru  # yalnız rapor + önizleme
+    python3 /root/ai/opencode/temp/kurumsal-bilgi-duzenle.py         # yedek alır, düzenler, kendini siler

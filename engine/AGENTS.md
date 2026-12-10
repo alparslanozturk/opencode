@@ -20,24 +20,24 @@ Bu dosya her istekte okunur; kısa tutulur. Her bölümün tam metni (saha olayl
 
 ## İş haritası — önce kurumsal bilgi, sonra beceri
 
-Her oturumda yüklü: bu dosya ve **kurumsal bilgi** (`~/ai/work/opencode/kurumsal-bilgi.ini`; `[doğrula]` satırı kesin değildir). İş gelince
+Her oturumda yüklü: bu dosya ve **kurumsal bilgi** (`~/ai/work/opencode/kurumsal-bilgi.ini`; `[doğrula]` kesin değildir; ayrıntısı yüklenmez: `kurumsal/*.md`). İş gelince
 isteğin sözcüklerini aşağıda **yukarıdan aşağı** ara → ilk eşleşen satır → kurumsal bilgi bölümü → beceriyi yükle → betiği kullan.
 Eşleşme yoksa sor; tahminle beceri seçme. Tablodaki betik yolu `B=/root/ai/opencode/knowledge/skills/approved` köküne göredir: `python3 $B/rhel-performans/sar-ozet.py`.
 Yolu aynen birleştir; `find`/`ls` ile arama.
 
 | İsteğin sözcükleri | Kurumsal bilgi | Beceri → betik |
 |---|---|---|
-| elektrik · güç kesintisi · enerji kesintisi · veri merkezi · kesintiden · kesintisine · sunucular kapandı · ups | 5 erişim akışı | `kesinti-sonrasi` → `kesinti-sonrasi/kesinti-ozet.py` |
+| elektrik · güç kesintisi · enerji kesintisi · veri merkezi · kesintiden · kesintisine · sunucular kapandı · ups | erişim akışı | `kesinti-sonrasi` → `kesinti-sonrasi/kesinti-ozet.py` |
 | beceri yaz · yetenek yaz · skill oluştur · beceriye çevir · notlardan beceri | — | `beceri-yaz` (yer: `~/ai/work/opencode/.opencode/skills/<ad>/`) |
 | ssh hatası · not allowed at this time · ssh kapanıyor · ssh bağlanmıyor | — | `filo-kontrol` §2a (nedeni oradaki tablodan; FW/IDS diye tahmin etme) |
-| 2. onay · açık sistem · yeni sunucu · kurulum · yeniden kur · x gibi kur · sunucu yapılandır · teslim · ipa client | 2 DMZ · 6 süreçler | `rhel-teslim` → `rhel-depolama/disk-durum.py`, `filo-kontrol/filo-tablo.py` |
+| 2. onay · açık sistem · yeni sunucu · kurulum · yeniden kur · x gibi kur · sunucu yapılandır · teslim · ipa client | DMZ · süreçler | `rhel-teslim` → `rhel-depolama/disk-durum.py`, `filo-kontrol/filo-tablo.py` |
 | veeam · restore | — | `veeam-linux` → `veeam-linux/veeam-tani.py` |
 | aide · dosya bütünlüğü · file integrity · fim · bütünlük kontrol | — | `rhel-aide` → `rhel-aide/aide-ozet.py` (CIS 6.1.x: `rhel-cis`) |
 | sep · symantec · antivirüs · istisna · xdr · twistlock · defender | — | `rke2-edr` → `rke2-edr/sep-istisna.py` (paket: `sep-paket`) |
 | %100 · cpu yüksek · yüksek cpu · cpu kullanımı · load average · yük dağılmıyor · yoruluyor · node neden yavaş · node sağlık · node durumu · sunucu sağlık · dmesg · kernel log · çekirdek log · oom · bellek yüksek · ram yüksek | — | `rke2-edr` → `rke2-edr/node-durum.py` (yalnız CPU: `rke2-edr/node-cpu.py`; geçmiş: `rhel-performans/sar-ozet.py --son`) |
-| platform · platformun kümeleri · küme hızlı kontrol · sağlık kontrolü · kümesini incele · kümeyi incele · küme sağlık · cluster sağlık | 4 ağ blokları | platform: `kume-bul/kume-bul.py platform "<ad>"` · küme: `kume-bul` → `k8s-sorun/k8s-ozet.py - --kume <ad>` → `rke2-edr/node-durum.py` |
-| nfs · nfsidmap · dizin boş · dizinler gelmedi | 9 bilinen sorunlar | `rhel-nfs` → `rhel-nfs/nfs-tani.py` |
-| idm · ipa · sudo · hbac · ad trust · kerberos | 6 süreçler | `idm-erisim` · `idm-kurulum` · `idm-bakim` |
+| platform · platformun kümeleri · küme hızlı kontrol · sağlık kontrolü · kümesini incele · kümeyi incele · küme sağlık · cluster sağlık | platformlar | platform: `kume-bul/kume-bul.py platform "<ad>"` · küme: `kume-bul` → `k8s-sorun/k8s-ozet.py - --kume <ad>` → `rke2-edr/node-durum.py` |
+| nfs · nfsidmap · dizin boş · dizinler gelmedi | bilinen sorunlar | `rhel-nfs` → `rhel-nfs/nfs-tani.py` |
+| idm · ipa · sudo · hbac · ad trust · kerberos | süreçler | `idm-erisim` · `idm-kurulum` · `idm-bakim` |
 | gpu dağılım · gpu kullanım · gpu kart · gpu durum · gpu operator · gpu sürücü · gpu pod · kaç gpu · nvidia · run:ai · runai · vllm · mig | — | `rke2-gpu` → `rke2-gpu/gpu-dagilim.py` (sürücü `rhel-gpu-surucu`, operator `rke2-gpu-kurulum`, `rke2-runai`) |
 | curl error · repomd · all mirrors were tried · yum ssl · dnf ssl · depo ssl · repo ssl · ssl certificate problem | — | `rhel-guncelleme` → "Depo erişiminde TLS/SSL hatası" (CA: `rhel-ca-guven`) |
 | sertifika · tls · pfx | — | `rancher-sertifika` → `rancher-sertifika/sertifika-kontrol.py` |
@@ -46,31 +46,31 @@ Yolu aynen birleştir; `find`/`ls` ile arama.
 | sürüm uyumu · eol · destek sonu · destekleniyor · uyumlu mu · hangi sürüm · matris | — | `surum-uyum` → `surum-uyum/uyum.py` (tablodan cevapta da `uyum.py kontrol --rke2 <sürüm>` çalıştır: ömür/yama) |
 | imaj · registry · nexus · harbor · imagepull | — | `kurum-registry` → `kurum-registry/imaj-yol.py` |
 | /_git/ · /tfs/ · git repo · git dep · azure devops | — | `git` (adres = yerel klon `git/<depo>`) |
-| manifest · gitops · azure devops · git | 8 erişim noktaları | `rke2-manifest` · `git` → `git/envanter-fark.py` |
+| manifest · gitops · azure devops · git | erişim noktaları | `rke2-manifest` · `git` → `git/envanter-fark.py` |
 | solaris ntp · ntp mode 6 | — | `solaris-ntp` → `solaris-ntp/ntp-mode6.py` |
 | ldom · ldm · lun ekle · asm disk · vdisk · vdsdev · raw disk · solaris disk · mpathadm · solaris · sparc | — | `solaris-ldom` → `solaris-ldom/ldom-ozet.py` (VM durdur/başlat komutunu kullanıcıya ver; format/çıkarma onaylı) |
 | vcf · vmware cloud foundation · vks · azure local · azure stack hci · azure arc · aks arc · google distributed cloud · teknoloji edinimi · platform karşılaştır | — | `platform-bilgi` |
 | anthos · gke | — | `anthos-erisim` |
 | bddk · kvkk · regülasyon | — | `bankacilik-uyum` |
 | güvenlik denetimi · puan kartı | — | `rhel-guvenlik` · `rke2-guvenlik` · `rke2-denetim` |
-| rke2 kur · node ekle · worker ekle | 4 ağ blokları | `rke2-kurulum` · `rke2-node-ekle` |
+| rke2 kur · node ekle · worker ekle | ağ blokları | `rke2-kurulum` · `rke2-node-ekle` |
 | rke2 yükselt · rancher yükselt · antrea | — | `rke2-yukseltme` → `surum-uyum/uyum.py` |
-| envanter çıkar · sunucu envanteri · ip blokları · ağ haritası · kaç domain · drc | 1 ağ · 2 DMZ · 4 ağ blokları | `kurum-envanter` → `kurum-envanter/envanter-harita.py` |
+| envanter çıkar · sunucu envanteri · ip blokları · ağ haritası · kaç domain · drc | ağ · DMZ · ağ blokları | `kurum-envanter` → `kurum-envanter/envanter-harita.py` |
 | terminating · force delete · --force · failedkillpod · pod silinmedi · pod açık kalmış | — | `k8s-sorun` → "Takılı Terminating" |
-| küme · namespace · ns kapasite · pod · node · rancher · kubectl · notready · port-forward | 4 ağ blokları | `kume-bul` → `k8s-sorun` (hata kullanıcının komutundaysa önce erişim yolunu sor) |
+| küme · namespace · ns kapasite · pod · node · rancher · kubectl · notready · port-forward | ağ blokları | `kume-bul` → `k8s-sorun` (hata kullanıcının komutundaysa önce erişim yolunu sor) |
 | leapp · ana sürüm | — | `rhel-yukseltme` → `rhel-yukseltme/leapp-rapor.py` |
-| os upgrade · güncelle · dnf · yama · reboot · yeniden başlat | 7 servis davranışı | `rhel-guncelleme` → `filo-kontrol/filo-tablo.py` |
+| os upgrade · güncelle · dnf · yama · reboot · yeniden başlat | servis davranışı | `rhel-guncelleme` → `filo-kontrol/filo-tablo.py` |
 | disk · /data · büyüt · extend · lvm · dolu · inode · raid · mdadm · /models | — | `rhel-depolama` → `rhel-depolama/disk-durum.py` (veri dizisi: initramfs/dracut gerekmez, §8b) |
-| uzak ortam · orada çalıştır · oradaki envanter · çıktıyı getir · erişemezsek | 5 erişim akışı | `uzak-envanter` → `uzak-envanter/uzak-topla.sh` (orada) · `uzak-envanter/uzak-ozet.py` (burada) |
-| erişim kontrol · erişim var mı · erişebiliyor mu · erişim yapabiliyor mu · ip bloğu · fw erişim talebi · sunuculara eriş | 5 erişim akışı | `filo-kontrol` §7 (önce `is-envanter.py kontrol-<ad>`) → `erisim-blok.py`, kural §7a |
-| erişemiyorum · bağlanamıyorum · timeout · connection refused · fw talebi | 5 erişim akışı | `rhel-teslim` §1 (ping/TTL/port) |
-| dns · ntp · chrony · dmz | 1 ağ · 2 DMZ | `rhel-yonetim` |
+| uzak ortam · orada çalıştır · oradaki envanter · çıktıyı getir · erişemezsek | erişim akışı | `uzak-envanter` → `uzak-envanter/uzak-topla.sh` (orada) · `uzak-envanter/uzak-ozet.py` (burada) |
+| erişim kontrol · erişim var mı · erişebiliyor mu · erişim yapabiliyor mu · ip bloğu · fw erişim talebi · sunuculara eriş | erişim akışı | `filo-kontrol` §7 (önce `is-envanter.py kontrol-<ad>`) → `erisim-blok.py`, kural §7a |
+| erişemiyorum · bağlanamıyorum · timeout · connection refused · fw talebi | erişim akışı | `rhel-teslim` §1 (ping/TTL/port) |
+| dns · ntp · chrony · dmz | ağ · DMZ | `rhel-yonetim` |
 | yavaş · yük · cpu · bellek · sar · performans | — | `rhel-performans` → ilk komut `rhel-performans/sar-ozet.py komut --gun N` (uzak komutu basar) → `ssh <sunucu> '<o komut>' \| sar-ozet.py - --son …` |
 | hata · çöktü · log · olay saati · panic · hung | — | `rhel-sorun` → `rhel-sorun/olay-penceresi.py` |
 | sunucuları kontrol · bu sunucularda kontrol · kontrol edeceğim/edeceğiz (+ sunucu listesi) | — | önce `ansible/is-envanter.py kontrol-<ad> <liste>` → `filo-kontrol` §2a → `filo-kontrol/filo-tablo.py` |
 | çok sunucu · hepsinde · toplu kontrol | — | `filo-kontrol` → `filo-kontrol/filo-tablo.py` |
-| ansible · playbook · envanter · cn | 6 süreçler | `ansible` → `ansible/is-envanter.py`, `ansible/playbook-denetim.py` |
-| docker · compose · konteyner | 7 servis davranışı | `rhel-guncelleme` 1b (compose fotoğrafı) |
+| ansible · playbook · envanter · cn | süreçler | `ansible` → `ansible/is-envanter.py`, `ansible/playbook-denetim.py` |
+| docker · compose · konteyner | servis davranışı | `rhel-guncelleme` 1b (compose fotoğrafı) |
 | olay raporu · pdf · ne yaptın · ekibe rapor · için rapor hazırla | — | `rapor` → olay raporu (`rapor/oturum-ozet.py`) |
 | rapor · excel · html · tablo | — | `rapor` → `rapor/tablo-cevir.py` |
 | belge · xlsx · docx · pdf · onenote | — | `belge-oku` |
@@ -228,7 +228,7 @@ erişim → gerçek istek. PLAY RECAP `ok` ya da komutun hata vermemesi kanıt d
 - **"Kaydet"** — hedefi cümleden çıkar: iş sürüyorsa işin README'si (`not`); **kurumsal bilgiye yalnız** cümlede "kurumsal bilgi" geçince
   (satırı göster, onayla, yedek al, yalnız o satırı ekle, `diff -u`). Yazılan her satır ya kullanıcının sözü ya ölçüm — uydurma yok.
   Komut çıktısında görülen otomatik parola işin README'sine (kaynağıyla), kurumsal bilgiye değil. Hedef belirsizse tek soru.
-- Kurumsal bilgi sorulursa: `grep -n -i <sözcük> ~/ai/work/opencode/kurumsal-bilgi.ini`, satır numarasıyla aynen ver; yoksa "yok" de.
+- Kurumsal bilgi sorulursa: `grep -n -i <sözcük> ~/ai/work/opencode/kurumsal{-bilgi.ini,/*.md}`, satırıyla aynen ver; yoksa "yok" de.
 - Kurum içi git dış ağ değildir: `…/_git/<depo>?path=/<yol>` = yerel `git/<depo>/<yol>` (`git` becerisi).
 - "Yalnız metni kontrol et, işlem yapma" → komut çalıştırma (okuma bile); metinle karşılaştır, canlı doğrulamayı sonda öner.
 Ayrıntı: AYRINTI › Konuşma bağlamı · İş dizini ve dosya adlarında tarih.

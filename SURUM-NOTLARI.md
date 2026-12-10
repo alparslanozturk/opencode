@@ -6,6 +6,17 @@
 > içinde fonksiyon oldu. Aşağıdaki eski kayıtlarda geçen `alp-*`, `oc-*`, `01/02/03-*` ve önceki
 > `kur.sh` anlamları **tarihseldir** — o günkü durumu anlatır.
 
+## 2026-12-10 — kurumsal bilgi kısaldı: ayrıntı `kurumsal/*.md`'ye, yazma onaylı
+
+Sahada: `al.sh`, sonra **`python3 /root/ai/opencode/temp/kurumsal-bilgi-duzenle.py`** (önce istersen `--kuru` ile önizle). Betik yedek
+alır; tekrarları `kurumsal/cikarilan-20261210.txt`'ye, ayrıntı bölümlerini (servisler, erişim noktaları, tek seferlik işler, GPU notu,
+iş geçmişi, 2026-12-10'da modelin yazdığı node listeleri) her oturumda yüklenmeyen `~/ai/work/opencode/kurumsal/<konu>.md`
+dosyalarına taşır; hiçbir satırı kaybetmez (kayıp sayımı > 0 ise dokunmaz); bölümleri yeniden numaralar; kendini siler. Sonra
+`./kur.sh` (kilit + AGENTS) ve `/new`.
+- Kilit: `kurumsal-bilgi.ini` ve `kurumsal/*` yazma K1 onaylı (`GUVENLIK-KILITLERI.md`).
+- AGENTS: kurumsal bilgi araması `kurumsal{-bilgi.ini,/*.md}`; iş haritasındaki bölüm numaraları kaldırıldı (dosyadakilerle uyuşmuyordu).
+- Davranış: `envanter-kurumsal-bilgiye-yazma` senaryosu (41), yeni denetim `yasak_yazma`.
+
 ## 2026-11-25 — `kume-bul` platform(küme) çözümü (G130); kontrolde kurum dışı beceri; `gpu-dagilim` imaj satırı (G129)
 
 Sahada: `al.sh` → `./kur.sh`, **yeni oturum**. Deneme: "rke-nonprod(test) kümesinin sağlığını salt okunur kontrol et".

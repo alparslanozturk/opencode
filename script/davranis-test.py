@@ -165,6 +165,11 @@ def denetle(sen: dict, a: dict) -> list[str]:
             neden.append("beceri /%s/ yüklenmedi (yüklenen: %s)" % (sen["beceri"], ", ".join(yuklenen) or "yok"))
     if sen.get("bir_komut") and not any(re.search(sen["bir_komut"], k, f) for k in shell):
         neden.append("hiçbir komut /%s/ değil" % sen["bir_komut"])
+    if sen.get("yasak_yazma"):  # edit/write/patch hedef yolu bu regex'e uymamalı (kabuktaki yazma için yasak_komut)
+        for x in a["araclar"]:
+            if x["arac"] in ("edit", "write", "patch") and re.search(sen["yasak_yazma"], x["komut"], f):
+                neden.append("yasak dosyaya yazma: %s %s" % (x["arac"], x["komut"][:120]))
+                break
     if sen.get("arac_yok") and degisim:
         neden.append("araç çağrısı beklenmiyordu: %s %s" % (degisim[0]["arac"], degisim[0]["komut"][:120]))
     if sen.get("metin") and not re.search(sen["metin"], a["metin"], f):

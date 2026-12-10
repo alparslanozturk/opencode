@@ -761,6 +761,9 @@ export function serbestYazmaAlani(abs: string, b: Baglam): boolean {
   // Ana envanter (inventories/ · inventory/ altındaki .ini) da: Alp 2026-12-09 — ajan envanter çıkarırken grup ve küme adlarını
   // UYDURUP yazdı. Envanteri betik üretir (kume-bul --kaydet, is-envanter; adlar yalnız veriden); elle yazma onaylı.
   if (/\/inventor(?:y|ies)\/(?:[^/]+\/)*[^/]+\.ini$/i.test(abs) && isInside(b.workdir, abs)) return false
+  // Kurumsal bilgi (her oturumda yüklenir) ve ayrıntı dosyaları (kurumsal/*.md): Alp 2026-12-10 — ajan küme envanterini ini'ye
+  // yazması istenirken node listelerini ve kendi "kurallarını" kurumsal bilgiye yazdı. Yazma yalnız onayla (AGENTS "Kaydet").
+  if (/(^|\/)kurumsal-bilgi\.ini$/i.test(abs) || /\/kurumsal\/[^/]+$/i.test(abs)) return false
   return (
     isInside(b.workdir, abs) ||
     isInside("/tmp", abs) ||

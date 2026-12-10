@@ -1487,6 +1487,20 @@ describe("İş envanteri (hosts.ini) elle düzenleme onaylı (saha 2026-12-08: a
     expect(kilitDenetle("bash", { command: "cat ansible/inventories/ornek.ini" }, workdir, undefined)).toBeNull()
     expect(kilitDenetle("write", { filePath: "ansible/inventories/notlar.md", content: "x" }, workdir, undefined)).toBeNull()
   })
+  test("kurumsal bilgi ve kurumsal/*.md elle yazma → K1 onay (Alp 2026-12-10: node listeleri kurumsal bilgiye yazıldı)", () => {
+    for (const [tool, args] of [
+      ["edit", { filePath: "kurumsal-bilgi.ini", oldString: "a", newString: "b" }],
+      ["write", { filePath: "kurumsal/platform-nodlari.md", content: "x" }],
+      ["bash", { command: "cat >> kurumsal-bilgi.ini <<'EOF'\nkume: ornek\nEOF" }],
+      ["bash", { command: "echo x >> /root/ai/work/opencode/kurumsal-bilgi.ini" }],
+      ["bash", { command: "sed -i 's/a/b/' kurumsal/servisler.md" }],
+    ] as [string, Record<string, unknown>][]) {
+      const k = kilitDenetle(tool, args, workdir, undefined)
+      expect([tool, JSON.stringify(args), k?.kilit, k?.sor]).toEqual([tool, JSON.stringify(args), "K1", true])
+    }
+    expect(kilitDenetle("bash", { command: "grep -n -i dmz kurumsal-bilgi.ini kurumsal/*.md" }, workdir, undefined)).toBeNull()
+    expect(kilitDenetle("bash", { command: "cp -p kurumsal-bilgi.ini kurumsal-bilgi.ini.20261210-1200" }, workdir, undefined)).toBeNull()
+  })
   test("okuma serbest; başka iş dosyası serbest kalır", () => {
     expect(kilitDenetle("bash", { command: "cat is/20261208-x/hosts.ini" }, workdir, undefined)).toBeNull()
     expect(kilitDenetle("write", { filePath: "is/20261208-x/README.md", content: "not" }, workdir, undefined)).toBeNull()

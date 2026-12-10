@@ -551,7 +551,7 @@ yazma; ölçemediğin sunucuyu "ölçülmedi" diye ayrı göster. Bilmediğin de
   3. Bağlam başka bir şeyse ("çıktıyı dosyaya kaydet", "playbook'u kaydet") o iştir. "Hafızaya kaydet" gibi hedefi belirsiz cümlede iş
      sürüyorsa README; iş yoksa tek soru: "işin notuna mı, kurumsal bilgiye mi?"
 - **Kurumsal bilgiyi sorma** ("kurumsal hafızanda X ile ilgili ne var?", "DMZ için ne biliyorsun?"): dosyada ara
-  (`grep -n -i <sözcük> ~/ai/work/opencode/kurumsal-bilgi.ini`), bulduğunu **satır numarasıyla** aynen ver, yorumu ayrı ve "tahmin:" ile;
+  (`grep -n -i <sözcük> ~/ai/work/opencode/kurumsal{-bilgi.ini,/*.md}` — ayrıntı dosyaları `kurumsal/*.md` her oturumda yüklenmez), bulduğunu **satır numarasıyla** aynen ver, yorumu ayrı ve "tahmin:" ile;
   yoksa "kurumsal bilgide yok" de. Sonra kullanıcı düzeltip "böyle kaydet" derse "Kaydet — bağlamla" kuralı.
 
 ## "Yalnız metni kontrol et, işlem yapma" (saha G111, 2026-10-27)

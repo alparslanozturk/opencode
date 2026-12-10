@@ -48,6 +48,19 @@ def aralik(desen):
     return out[:512]
 
 
+def envanter_koku():
+    """Envanterin aranacağı kök (Alp 2026-12-09: opencode başka dizinde açılınca kume-bul envanteri bulamıyordu).
+    Sıra: OPS_CALISMA_KOK → çalışma dizininde ansible/ inventories/ inventory/ varsa orası → sabit kök
+    (OPS_SABIT_KOK, varsayılan ~/ai/work/opencode — hafiza.ts calismaKoku ile aynı) → çalışma dizini. Her zaman mutlak yol."""
+    if os.environ.get("OPS_CALISMA_KOK"):
+        return os.path.abspath(os.path.expanduser(os.environ["OPS_CALISMA_KOK"]))
+    cwd = os.path.abspath(os.getcwd())
+    if any(os.path.isdir(os.path.join(cwd, k)) for k in KOKLER):
+        return cwd
+    sabit = os.path.abspath(os.path.expanduser(os.environ.get("OPS_SABIT_KOK", "~/ai/work/opencode")))
+    return sabit if os.path.isdir(sabit) else cwd
+
+
 def dosyalar(kok):
     ortam = os.environ.get("OPS_AGENT_ENVANTER")
     if ortam:
@@ -176,7 +189,7 @@ def grup_degeri(anahtar, grup_vars, ad):
 
 
 def envanter_yukle(ek=None):
-    liste = ek or dosyalar(os.getcwd())
+    liste = ek or dosyalar(envanter_koku())
     kayitlar, gruplar, cocuklar, grup_vars = [], {}, {}, {}
     for d in liste:
         ayristir(d, kayitlar, gruplar, cocuklar, grup_vars)
@@ -283,9 +296,9 @@ def main(argv):
         print("kullanım: kume-bul.py <ad|kısa ad|IP> [...] [--dosya <envanter.ini>]...")
         return 2
 
-    liste = ek or dosyalar(os.getcwd())
+    liste = ek or dosyalar(envanter_koku())
     if not liste:
-        print("Envanter dosyası bulunamadı (cwd=%s; ansible/, inventories/, inventory/ altında *.ini / hosts*)." % os.getcwd())
+        print("Envanter dosyası bulunamadı (kök=%s; ansible/, inventories/, inventory/ altında *.ini / hosts*)." % envanter_koku())
         return 1
     kayitlar, gruplar, cocuklar, grup_vars = [], {}, {}, {}
     for d in liste:
@@ -598,7 +611,7 @@ def kume_kaydet(yol, kume_adi, dugum, tarih):
     if not k:
         print("\n--kume: ad geçersiz")
         return 1
-    yol = yol or os.path.join("ansible", "inventories", "kume-%s.ini" % k.replace("_", "-"))
+    yol = yol or os.path.join(envanter_koku(), "ansible", "inventories", "kume-%s.ini" % k.replace("_", "-"))
     imza = "# kume-bul.py k8s --kaydet --kume ile üretildi"
     if os.path.exists(yol) and imza not in open(yol, encoding="utf-8", errors="replace").read(400):
         print("\n--kaydet: %s var ve bu betikle üretilmemiş — üzerine yazılmadı." % yol)
@@ -630,7 +643,7 @@ def rancher_kaydet(yol, server_url, satirlar, tarih):
         print("\n--kaydet: server-url okunmadı — dosya adı/kaynak belirsiz, yazılmadı.")
         return 1
     temiz = lambda s: re.sub(r"[^a-z0-9_]+", "_", str(s).lower()).strip("_")
-    yol = yol or os.path.join("ansible", "inventories", "rancher-%s.ini" % host)
+    yol = yol or os.path.join(envanter_koku(), "ansible", "inventories", "rancher-%s.ini" % host)
     imza = "# kume-bul.py k8s --kaydet ile üretildi"
     if os.path.exists(yol) and imza not in open(yol, encoding="utf-8", errors="replace").read(400):
         print("\n--kaydet: %s var ve bu betikle üretilmemiş — üzerine yazılmadı." % yol)
@@ -649,7 +662,9 @@ def rancher_kaydet(yol, server_url, satirlar, tarih):
         for ad, ip, roller in dugumler:
             out.append("%s%s rancher_rol=%s" % (ad, " ansible_host=%s" % ip if ip_mi(ip) else "", ",".join(roller) or "-"))
         out += ["[%s:vars]" % g, "rancher_url=%s" % server_url, "rancher_kume_id=%s" % kid,
-                "rancher_kume_adi=%s" % al(k, "spec", "displayName"), "k8s_surum=%s" % al(k, "status", "version", "gitVersion")]
+                "rancher_kume_adi=%s" % al(k, "spec", "displayName"), "k8s_surum=%s" % al(k, "status", "version", "gitVersion"),
+                # tür yalnız Rancher'ın kendi alanlarından (status.driver/provider); addan çıkarılmaz (Alp 2026-12-09: custom/Anthos/…)
+                "rancher_surucu=%s" % al(k, "status", "driver"), "k8s_saglayici=%s" % al(k, "status", "provider")]
     d = os.path.dirname(yol)
     if d and not os.path.isdir(d):
         os.makedirs(d)
@@ -717,6 +732,31 @@ def tree_hata(d):
     return None
 
 
+HARITA_GUN = 30
+
+
+def harita_yasi(yollar, bugun=None):
+    """Rancher haritası (rancher_kaydet başlığındaki tarih) HARITA_GUN'den eskiyse ya da tarihsizse uyarır: downstream kümeler
+    eklenip çıkarıldıkça harita bayatlar (Alp 2026-12-09: 9 eski + 2 yeni platform, yeni kümeler custom ekleniyor)."""
+    import datetime
+    bugun = bugun or datetime.date.today()
+    for y in yollar:
+        try:
+            bas = open(y, encoding="utf-8", errors="replace").read(600)
+        except OSError:
+            continue
+        if "kume-bul.py k8s --kaydet ile üretildi" not in bas:
+            continue
+        m = re.search(r"^# kaynak: .*· (\d{4}-\d{2}-\d{2})\s*$", bas, re.M)
+        if not m:
+            print("  ⚠ harita %s: üretim tarihi yok — güncel mi bilinmiyor; §3 `--kaydet` ile yenile." % y)
+            continue
+        gun = (bugun - datetime.date.fromisoformat(m.group(1))).days
+        if gun > HARITA_GUN:
+            print("  ⚠ harita %s %d gün önce üretildi (%s) — o günden sonra eklenen/çıkarılan küme burada YOK. Yenile: platformun local"
+                  " kümesinin bir master'ında §3 komutu → `kume-bul.py k8s --kaydet` (salt-okunur)." % (y, gun, m.group(1)))
+
+
 def platform_main(argv):
     import datetime
     tree = None
@@ -734,7 +774,7 @@ def platform_main(argv):
         print('kullanım: kume-bul.py platform "<platform>" [--tree <dizin>]   (SKILL.md §5)')
         return 2
     liste, kayitlar, gruplar, cocuklar, grup_vars = envanter_yukle()
-    print("Okunan envanter: %s" % (", ".join(os.path.relpath(d) for d in liste) or "YOK"))
+    print("Okunan envanter: %s" % (", ".join(os.path.abspath(d) for d in liste) or "YOK"))
     kaynak, kumeler = platform_kumeleri(pf, gruplar, cocuklar, grup_vars)
     if not kumeler:
         etiket = sorted({url_etiket(grup_degeri(a, grup_vars, "rancher_url")) for a in grup_vars if grup_degeri(a, grup_vars, "rancher_url")})
@@ -750,12 +790,16 @@ def platform_main(argv):
         uye = uyeler_ozyineli(a, gruplar, cocuklar)
         masterlar = [h for h in uye if r.get(h) == "master"]
         adi = grup_degeri(a, grup_vars, "rancher_kume_adi") or grup_degeri(a, grup_vars, "k8s_kume") or a[1]
-        bilgi.append({"anahtar": a, "adi": adi.strip("\"'"), "uye": uye, "rol": r, "master": masterlar})
-    dosyalar_ = sorted({os.path.relpath(b["anahtar"][0]) for b in bilgi})
+        tur = [grup_degeri(a, grup_vars, v).strip("\"'") for v in ("rancher_surucu", "k8s_saglayici")]
+        tur = "/".join(dict.fromkeys(t for t in tur if t and t != "?")) or "bilinmiyor"
+        bilgi.append({"anahtar": a, "adi": adi.strip("\"'"), "uye": uye, "rol": r, "master": masterlar, "tur": tur})
+    dosyalar_ = sorted({os.path.abspath(b["anahtar"][0]) for b in bilgi})
     print("\n== Platform %s — %d küme (kaynak: %s · %s)" % (pf, len(bilgi), kaynak, " ".join(dosyalar_)))
     for b in bilgi:
-        print("  [%s] küme=%s · node %d · master (%d): %s" % (b["anahtar"][1], b["adi"], len(b["uye"]), len(b["master"]),
-                                                          " ".join(b["master"]) or "BİLİNMİYOR"))
+        print("  [%s] küme=%s · tür %s · node %d · master (%d): %s" % (b["anahtar"][1], b["adi"], b["tur"], len(b["uye"]),
+                                                                    len(b["master"]), " ".join(b["master"]) or "BİLİNMİYOR"))
+    if kaynak == "Rancher haritası":
+        harita_yasi(dosyalar_)
     rolsuz = [b for b in bilgi if not b["master"]]
     if rolsuz:
         print("  ⚠ master'ı envanterde belli olmayan küme: %s — rol yok (rancher_rol/k8s_rol ya da …_master grubu). Addan tahmin etme:"
@@ -766,7 +810,7 @@ def platform_main(argv):
         if not hepsi:
             return 1
         damga = datetime.datetime.now().strftime("%Y%m%d-%H%M")
-        dizin = "cikti/platform/%s-%s" % (pf, damga)
+        dizin = os.path.join(envanter_koku(), "cikti", "platform", "%s-%s" % (pf, damga))
         print("\nSonraki adım — salt-okunur, TEK komut. Her kümenin bütün master'larında aynı anda çalışır; betik küme başına envanter")
         print("sırasıyla ilk cevap veren master'ı kullanır (master1 olmazsa master2, master3). Komutu değiştirmeden çalıştır:")
         print("  ansible '%s' %s -m command -a '%s get nodes -o json' -f 30 -T 20 --tree %s" % (",".join(hepsi), ii, KUBECTL, dizin))

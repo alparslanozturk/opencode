@@ -567,6 +567,26 @@ mini_kisayol_kur() {
   yesil "  kısayol kuruldu: $baglanti → $BENIM mini"
 }
 
+# `ock` = iş kökünde opencode (Alp, 2026-12-09: "başka dizinde açarsam ne değişir?"). Oturum listesi dizine bağlı (proje kimliği
+# git deposu yoksa dizin yolu) ve kilidin serbest yazma alanı açılan dizin → nerede olursan ol aynı kökte açar. Kök: OPS_CALISMA_KOK,
+# yoksa ~/ai/work/opencode (lib/hafiza.ts calismaKoku ile aynı sıra). `oc` değişmedi (bulunduğun dizinde açar).
+ock_kisayol_kur() {
+  local baglanti="$HEDEF_DIZIN/ock" isaret="# kur.sh: ock" yedek
+  if [ -e "$baglanti" ] || [ -L "$baglanti" ]; then
+    if ! grep -qF "$isaret" "$baglanti" 2>/dev/null; then
+      yedek="$baglanti.bak-$(date +%Y%m%d-%H%M%S)"
+      mv "$baglanti" "$yedek"
+      sari "  'ock' başka bir dosyaydı → yedeklendi: $yedek"
+    fi
+  fi
+  printf '%s\n' '#!/bin/sh' "$isaret (iş kökünde opencode)" \
+    'kok="${OPS_CALISMA_KOK:-$HOME/ai/work/opencode}"' \
+    'cd "$kok" 2>/dev/null || { echo "ock: iş kökü yok: $kok (mkdir -p \"$kok\" ya da OPS_CALISMA_KOK)" >&2; exit 1; }' \
+    "exec \"$BENIM\" \"\$@\"" > "$baglanti"
+  chmod 755 "$baglanti"
+  yesil "  kısayol kuruldu: $baglanti → cd \${OPS_CALISMA_KOK:-~/ai/work/opencode} && $BENIM"
+}
+
 # ---------------------------------------------------------------------------
 #  T3 — çıktı (output) sınırını uçtan öğren.
 #
@@ -1180,6 +1200,7 @@ PY
   kisayol_kur opencode
   kisayol_kur oc
   mini_kisayol_kur
+  ock_kisayol_kur
 
   case ":$PATH:" in
     *":$HEDEF_DIZIN:"*) ;;
@@ -1203,6 +1224,7 @@ PY
   fi
   yesil "  kuruldu  : $HOME/.opencode/bin/opencode · ayar $HOME/.config/opencode/ · kısayol $HEDEF_DIZIN/opencode (oc)"
   echo  "  çalıştır : cd <veri/proje dizini> && opencode     (kısa ad: oc)"
+  echo  "  iş kökü  : ock   (nerede olursan ol ~/ai/work/opencode'da açar — aynı oturum listesi, aynı yazma alanı)"
   if [ "$MINI_VAR" -eq 1 ]; then
     echo  "  tekerlek : cd <veri/proje dizini> && ocm          (fare tekerleğiyle kaydırma + terminalde seçim; = opencode mini)"
   fi

@@ -17,6 +17,12 @@ Kaynak etiketi: **(Alp)** kurum bilgisi · **(saha G…)** saha gözlemi · **(�
   gerçek zamanlı AV taraması + IPS + IDS ürünü (Alp: "sanırım" — bileşenleri sunucuda ölç: `lsmod` `sisap`/`sisevt`, `sisidsdaemon`
   süreci, §1). RHEL makinelerde SEP'in bazı istisnaları (exception) var — hangi yol/süreç `[SAHA]`.
   Ölç (okuma): `kubectl get ds -A | grep -i -e defender -e twistlock` (1. master) · node'da `pgrep -a defender` · `lsmod | grep -i sis`.
+- **Alp, 2026-12-09 (sözlü):** SEP'li RHEL sunucularda performans kaybı ve **donma** sürüyor. Sanal dosya sistemleri (cgroup vb.)
+  taramadan hariç tutuldu; **IPS çalışmıyor**, **tarama + gerçek zamanlı tarama (Auto-Protect) çalışıyor**. Eskiden XDR ile çakışıyordu
+  (XDR artık yok — yine ölç). Sürüm Alp'e göre "8.1.4" `[SAHA]` — repodaki son ölçüm 14.3.9681.9100 (2026-11-23); paket adını oku
+  (`sep-istisna.py komut`), söylenene göre yazma. Çoğu sunucuda sysstat yok → geçmiş bakılamaz; kurmak değişikliktir (CN, kullanıcı).
+  Donma akışı: `node-durum.py` (D süreçleri + beklediği çekirdek yeri: `fanotify`/`fsnotify`/`sis*` = tarama bekleniyor → bulgu) →
+  §2b (istisna yazımı `[NONE]` + tam yol, "Scan files on remote computers") → §3 (olay anı yığını) → §4 (kapat-gözle, tek ajan).
   Aşağıdaki maddeler tarihseldir; ajan durumu her olayda §1 komutuyla ölçülür.
 
 - Test kümesi worker'larında üç ajan (Alp, saha G72, 2026-10-20): **SEP** (Symantec, `sisamdagent`; `sisap`/`sisevt` modülleri —

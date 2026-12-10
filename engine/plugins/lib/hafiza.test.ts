@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test"
 import { mkdirSync, mkdtempSync, readFileSync, utimesSync, writeFileSync } from "fs"
 import { tmpdir } from "os"
 import { join } from "path"
-import { acikIsler, calismaKoku, hafizaEki, hatirlatma, isYoluBul, yapilanEkle } from "./hafiza"
+import { acikIsler, calismaKoku, disDizinNotu, hafizaEki, hatirlatma, isYoluBul, yapilanEkle } from "./hafiza"
 
 function kok() {
   const d = mkdtempSync(join(tmpdir(), "hafiza."))
@@ -74,5 +74,21 @@ describe("iş hafızası", () => {
   test("kök: OPS_CALISMA_KOK önce, sabit kök yoksa çalışma dizini", () => {
     expect(calismaKoku("/cwd", { OPS_CALISMA_KOK: "/x/y" })).toBe("/x/y")
     expect(calismaKoku("/cwd", { OPS_SABIT_KOK: "/yok/boyle/dizin" })).toBe("/cwd")
+  })
+})
+
+describe("dış dizin notu (Alp 2026-12-09)", () => {
+  test("kökte ya da altında açıldıysa not yok", () => {
+    expect(disDizinNotu("/k/is/20261209-x", "/k")).toBe("")
+    expect(disDizinNotu("/k", "/k/")).toBe("")
+  })
+  test("kök dışında: kök, dizin ve oturum listesi uyarısı", () => {
+    const n = disDizinNotu("/root/baska", "/k")
+    expect(n).toContain("iş kökünün (/k) dışında açıldı (/root/baska)")
+    expect(n).toContain("eski oturumlar bu dizinin listesinde görünmez")
+    expect(n).toContain("cd /k && opencode")
+  })
+  test("ön eki aynı kardeş dizin kök sayılmaz", () => {
+    expect(disDizinNotu("/k2", "/k")).not.toBe("")
   })
 })

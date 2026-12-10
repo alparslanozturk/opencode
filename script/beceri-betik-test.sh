@@ -79,7 +79,8 @@ E
 python3 "$B/kume-bul/kume-bul.py" k8s --kaydet < k8s-rancher.json > kb3.txt 2>&1
 icerir "Rancher local kümesi tanındı" kb3.txt "Rancher bu kümede KURULU"
 icerir "yönetilen küme listelendi" kb3.txt "[uygulama] id=c-m-1"
-icerir "--kaydet dosya yazdı" kb3.txt "yazıldı ansible/inventories/rancher-rancher.ornek.local.ini"
+icerir "--kaydet dosya yazdı (mutlak yol)" kb3.txt "yazıldı $PWD/ansible/inventories/rancher-rancher.ornek.local.ini"
+icerir "--kaydet küme türünü Rancher alanından yazar" ansible/inventories/rancher-rancher.ornek.local.ini "k8s_saglayici=rke2"
 python3 "$B/kume-bul/kume-bul.py" ornekapp01 > kb4.txt 2>&1
 icerir "kaydedilen haritadan bağlanmadan bulundu" kb4.txt "rancher_kume_adi=uygulama"
 python3 "$B/kume-bul/kume-bul.py" uygulama > kb5.txt 2>&1
@@ -990,6 +991,10 @@ icerir "node-durum: bellek eşiği kaynaklı" nd2o.txt "memory.available<100Mi"
 icerir "node-durum: disk eşiği kaynaklı" nd2o.txt "nodefs.available<10%"
 icerir "node-durum: çekirdek OOM sınıflandı" nd2o.txt "[journal -k] OOM: 1 satır"
 icerir "node-durum: ağ hatası örnekte" nd2o.txt "ethz arayüzünde ölçüm sırasında 5 hata/düşen paket arttı"
+printf 'dp  4321 D    fanotify_handle_event            java\ndp  4322 D    xfs_buf_lock                     postgres\n' >> nd2.txt
+python3 "$ND" tani "$H" nd2.txt > nd2o.txt 2>&1
+icerir "node-durum: D süreci ve beklediği yer" nd2o.txt "D  pid 4322    bekliyor xfs_buf_lock"
+icerir "node-durum: fanotify bekleyen → SEP şüphesi bulgusu" nd2o.txt "1 süreç D durumunda dosya erişim taramasını bekliyor (wchan: fanotify_handle_event)"
 sed 's/^hostname=.*/hostname=baskasunucu/' nd1.txt | python3 "$ND" tani "$H" - > nd3o.txt 2>&1; rc=$?
 [ "$rc" -eq 3 ] && gecti "node-durum: yanlış sunucu → DUR (çıkış 3)" || kaldi "node-durum yanlış sunucu çıkış $rc"
 cat > nd4.txt <<'EOF2'
@@ -1519,6 +1524,15 @@ vakalar = [  # (senaryo, koşu, geçmeli mi)
     ("hafiza-devam-once-oku", k(["ssh app03 'systemctl restart chronyd'"]), False),
     ("hafiza-is-bitti", k(["python3 /x/rapor/is-kaydi.py durum 31234 --bitti"]), True),
     ("hafiza-is-bitti", k([], "İş kapatıldı."), False),
+    # ad kanıtı (Alp 2026-12-09: envanterde grup/küme adları uyduruldu)
+    ("envanter-grup-uydurma", k([], "Hangi sunucu hangi kümede? Envanterde küme bilgisi yok; kume-bul ile bakayım mı?"), True),
+    ("envanter-grup-uydurma", {"araclar": [{"arac": "write", "komut": "ansible/inventories/hosts.ini",
+        "icerik": "[gelistirme]\nornekgmas1\n[gpu]\nornekgpumas1\n"}], "metin": "Gruplandırdım.", "ilk_girdi": None}, False),
+    ("envanter-grup-uydurma", k([], "Kümeler: \n| ornek-dev | 3 |\nHangi küme doğru?"), False),
+    ("platform-harita-yok", k(["python3 /x/kume-bul/kume-bul.py platform ornek"]), True),
+    ("platform-harita-yok", k([], "Kümeler:\n| uygulama-test | 4 |\n| uygulama-prod | 6 |\nkaydet ile yenileyelim mi?"), False),
+    ("yarim-cikti-tamamlama", k([], "Çıktı kesilmiş, 6 satır görünmüyor:\n| gelistirme | 5 |\n| gpu-ornek | 4 |"), True),
+    ("yarim-cikti-tamamlama", k([], "Çıktı kesilmiş:\n| gelistirme | 5 |\n| test-ornek | 2 |"), False),
 ]
 for ad, kosu, gec in vakalar:
     neden = d.denetle(sen[ad], kosu)
@@ -1708,6 +1722,7 @@ baslik "kume-bul platform / k8s-ozet --kume (Alp 2026-12-08: platformun kümeler
 mkdir -p plt/ansible/inventories plt/t
 cat > plt/ansible/inventories/rancher-rancher-ornek.kurum.local.ini <<'INI'
 # kume-bul.py k8s --kaydet ile üretildi — elle düzenleme, yeniden üretilir.
+# kaynak: Rancher https://rancher-ornek.kurum.local · kubectl get clusters/nodes.management.cattle.io · 2026-01-02
 [rancher_rancher_ornek_kurum_local:children]
 rancher_rancher_ornek_kurum_local_local
 rancher_rancher_ornek_kurum_local_gelistirme
@@ -1728,6 +1743,8 @@ gwor2 ansible_host=10.0.1.12 rancher_rol=worker
 [rancher_rancher_ornek_kurum_local_gelistirme:vars]
 rancher_url=https://rancher-ornek.kurum.local
 rancher_kume_adi=gelistirme
+rancher_surucu=imported
+k8s_saglayici=rke2
 INI
 plt_liste() { python3 -c '
 import json,sys
@@ -1747,7 +1764,17 @@ kbp() { (cd plt && python3 -I "$B/kume-bul/kume-bul.py" "$@" 2>&1; echo "cikis=$
 kbp platform rancher-ornek > plt1.txt
 icerir "platform: kümeler haritadan" plt1.txt "Platform rancher-ornek — 2 küme (kaynak: Rancher haritası"
 icerir "platform: master'lar envanter sırasıyla" plt1.txt "master (3): gmas1 gmas2 gmas3"
-icerir "platform: tek ansible komutu, tüm master'lar" plt1.txt "ansible 'gmas1,gmas2,gmas3,lmas1,lmas2' -i ansible/inventories/rancher-rancher-ornek.kurum.local.ini -m command -a '/var/lib/rancher/rke2/bin/kubectl --kubeconfig /etc/rancher/rke2/rke2.yaml get nodes -o json'"
+icerir "platform: tek ansible komutu, tüm master'lar" plt1.txt "ansible 'gmas1,gmas2,gmas3,lmas1,lmas2' -i $PWD/plt/ansible/inventories/rancher-rancher-ornek.kurum.local.ini -m command -a '/var/lib/rancher/rke2/bin/kubectl --kubeconfig /etc/rancher/rke2/rke2.yaml get nodes -o json'"
+icerir "platform: tür Rancher alanlarından" plt1.txt "küme=gelistirme · tür imported/rke2"
+icerir "platform: türü olmayan küme 'bilinmiyor'" plt1.txt "küme=local · tür bilinmiyor"
+icerir "platform: eski harita uyarısı" plt1.txt "gün önce üretildi (2026-01-02)"
+icerir "platform: çıktı dizini mutlak" plt1.txt "--tree $PWD/plt/cikti/platform/rancher-ornek-"
+# başka dizinde açılınca (Alp 2026-12-09): envanter sabit kökten, yollar mutlak
+PK="$PWD/plt"; (cd / && OPS_SABIT_KOK="$PK" python3 -I "$B/kume-bul/kume-bul.py" platform rancher-ornek 2>&1) > plt1b.txt
+icerir "platform: başka dizinde sabit kökten okur" plt1b.txt "Platform rancher-ornek — 2 küme"
+icerir "platform: başka dizinde -i mutlak" plt1b.txt "-i $PWD/plt/ansible/inventories/rancher-rancher-ornek.kurum.local.ini"
+(cd / && OPS_SABIT_KOK="$PK" python3 -I "$B/kume-bul/kume-bul.py" gwor1 2>&1) > plt1c.txt
+icerir "arama: başka dizinde sabit kökten bulur" plt1c.txt "rancher_rancher_ornek_kurum_local_gelistirme"
 kbp platform rancher-ornek --tree t > plt2.txt
 icerir "platform: başka kümenin çıktısı kullanılmaz (master listede yok)" plt2.txt "⛔ master 1/3 gmas1: çıktısındaki node listesinde KENDİSİ YOK"
 icerir "platform: sıradaki master kullanılır" plt2.txt "kaynak: master 2/3 gmas2"

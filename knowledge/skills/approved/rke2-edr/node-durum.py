@@ -55,6 +55,7 @@ def node_komut(saat):
         'ps -eo rss=,comm= --sort=-rss | head -6 | sed "s/^/rss /"; '
         'for f in cpu memory io; do echo "psi $f $(cat /proc/pressure/$f 2>/dev/null | tr "\\n" " ")"; done; '
         'echo dstate=$(ps -eo stat= | grep -c "^D"); '
+        'ps -eo pid=,stat=,wchan:32=,comm= 2>/dev/null | grep -E "^ *[0-9]+ D" | head -20 | sed "s/^/dp /"; '
         'df -P -x tmpfs -x devtmpfs -x overlay -x squashfs 2>/dev/null | sed "s/^/df /"; '
         'df -Pi -x tmpfs -x devtmpfs -x overlay -x squashfs 2>/dev/null | sed "s/^/dfi /"; '
         'echo ct=$(cat /proc/sys/net/netfilter/nf_conntrack_count 2>/dev/null)/$(cat /proc/sys/net/netfilter/nf_conntrack_max 2>/dev/null); '
@@ -229,6 +230,15 @@ def tani(node, metin):
                 ad, r / dt, w_ / dt, "%.1f" % ((rms + wms) / float(n)) if n else "-", min(100.0, io / (dt * 10.0))))
         print("disk G/Ç (%.1f sn örnek, /proc/diskstats): %s" % (dt, " · ".join(sat) if sat else "G/Ç yok"))
     print("D durumunda (G/Ç bekleyen) süreç: %s" % d.get("dstate", "?"))
+    # Alp 2026-12-09: SEP'li sunucular donuyor. D süreçlerinin neyi beklediği (wchan) donma anının en ucuz kanıtı: fanotify/fsnotify ya da
+    # sis* = dosya erişiminde güvenlik ajanının taramasını bekliyor (rhel-sorun §3 tablosu, rke2-edr §2b/§3.1). Tek örnek — kanıt değil, iz.
+    dp = [x.split(None, 3) for x in satirlar(metin, "dp")]
+    for x in dp:
+        print("  D  pid %-7s bekliyor %-32s %s" % (x[0], x[2] if len(x) > 2 else "?", x[3] if len(x) > 3 else ""))
+    ajan = [x for x in dp if len(x) > 2 and re.search(r"fanotify|fsnotify|^sis|symev|symap", x[2], re.I)]
+    if ajan:
+        bulgu.append("%d süreç D durumunda dosya erişim taramasını bekliyor (wchan: %s) — güvenlik ajanı (SEP) şüphesi; kanıt için olay anı"
+                     " yığını rke2-edr §3.1, tek örnek sebep değildir" % (len(ajan), ", ".join(sorted({x[2] for x in ajan}))))
     # --- Ağ
     print("\n-- Ağ")
     n1, n2 = netdev(satirlar(metin, "nd1")), netdev(satirlar(metin, "nd2"))

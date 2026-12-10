@@ -22,7 +22,7 @@ import { basename, dirname, join } from "path"
 import { deriveTarget, truncate } from "./lib/maskele"
 import { bulguOnaysizKomut, kesinOkuma, kilitDenetle, onaysizYetki, planKapsami } from "./lib/kilit"
 import type { KilitKarari, Yetki } from "./lib/kilit"
-import { calismaKoku, hafizaEki, isYoluBul, yapilanEkle } from "./lib/hafiza"
+import { calismaKoku, disDizinNotu, hafizaEki, isYoluBul, yapilanEkle } from "./lib/hafiza"
 import { itirazEki, kesilenArac, kesilenEki, DONGU_ESIK, donguMesaji } from "./lib/itiraz"
 import { STALE_PENDING_MS, beceriCommit, denetimYazici, oneriyleTamamla, planHedefiIsle, sha256, sonAsistanMetni, sonKullaniciMetni, yetkiIsle, yetkiSakla, yetkiYukle } from "./lib/denetim"
 
@@ -239,6 +239,8 @@ export async function guvenlikKur(ctx: Baglam) {
         try {
           const ek = hafizaEki(isKoku, e.prompt.text ?? "")
           if (ek) e.prompt.text = (e.prompt.text ?? "") + ek
+          const dis = disDizinNotu(calismaDizini, isKoku)
+          if (dis) e.prompt.text = (e.prompt.text ?? "") + dis
         } catch (h) {
           console.error("[guvenlik] hafıza özeti okunamadı:", h)
         }

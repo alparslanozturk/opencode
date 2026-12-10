@@ -758,6 +758,9 @@ export function serbestYazmaAlani(abs: string, b: Baglam): boolean {
   // bazlı yapayım" diye envanteri değiştirmeye başladı)
   // /tmp'deki geçici envanter (BULGU işi, G126) serbest kalır.
   if (/(^|\/)hosts\.ini$/i.test(abs) && isInside(b.workdir, abs)) return false
+  // Ana envanter (inventories/ · inventory/ altındaki .ini) da: Alp 2026-12-09 — ajan envanter çıkarırken grup ve küme adlarını
+  // UYDURUP yazdı. Envanteri betik üretir (kume-bul --kaydet, is-envanter; adlar yalnız veriden); elle yazma onaylı.
+  if (/\/inventor(?:y|ies)\/(?:[^/]+\/)*[^/]+\.ini$/i.test(abs) && isInside(b.workdir, abs)) return false
   return (
     isInside(b.workdir, abs) ||
     isInside("/tmp", abs) ||

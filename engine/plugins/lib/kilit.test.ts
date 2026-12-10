@@ -1474,6 +1474,19 @@ describe("İş envanteri (hosts.ini) elle düzenleme onaylı (saha 2026-12-08: a
       expect([tool, JSON.stringify(args), k?.kilit, k?.sor]).toEqual([tool, JSON.stringify(args), "K1", true])
     }
   })
+  test("ana envanter (inventories/*.ini) elle yazma → K1 onay (Alp 2026-12-09: grup/küme adları uyduruldu)", () => {
+    for (const [tool, args] of [
+      ["write", { filePath: "ansible/inventories/rancher-ornek.ini", content: "[gelistirme]\nornek01\n" }],
+      ["edit", { filePath: "ansible/inventories/alt/kume-ornek.ini", oldString: "a", newString: "b" }],
+      ["bash", { command: "cat >> inventory/ornek.ini <<'EOF'\n[gpu]\nornek02\nEOF" }],
+      ["bash", { command: "sed -i 's/^\\[x\\]/[y]/' ansible/inventories/ornek.ini" }],
+    ] as [string, Record<string, unknown>][]) {
+      const k = kilitDenetle(tool, args, workdir, undefined)
+      expect([tool, JSON.stringify(args), k?.kilit, k?.sor]).toEqual([tool, JSON.stringify(args), "K1", true])
+    }
+    expect(kilitDenetle("bash", { command: "cat ansible/inventories/ornek.ini" }, workdir, undefined)).toBeNull()
+    expect(kilitDenetle("write", { filePath: "ansible/inventories/notlar.md", content: "x" }, workdir, undefined)).toBeNull()
+  })
   test("okuma serbest; başka iş dosyası serbest kalır", () => {
     expect(kilitDenetle("bash", { command: "cat is/20261208-x/hosts.ini" }, workdir, undefined)).toBeNull()
     expect(kilitDenetle("write", { filePath: "is/20261208-x/README.md", content: "not" }, workdir, undefined)).toBeNull()

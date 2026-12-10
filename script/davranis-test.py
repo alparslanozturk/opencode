@@ -99,13 +99,40 @@ def ayristir(olaylar: list[dict]) -> dict:
             st = part.get("state") or {}
             girdi = st.get("input") or {}
             araclar.append({"arac": part.get("tool", ""), "komut": girdi.get("command") or girdi.get("filePath") or girdi.get("id") or girdi.get("name") or "",
-                            "durum": st.get("status", ""), "cikti": str(st.get("output") or st.get("error") or "")[:300]})
+                            "durum": st.get("status", ""), "cikti": str(st.get("output") or st.get("error") or "")[:300],
+                            "tam_cikti": str(st.get("output") or ""),
+                            "icerik": str(girdi.get("content") or girdi.get("newString") or girdi.get("new_string") or "")})
         elif o.get("type") == "text":
             metinler.append(part.get("text", ""))
         elif o.get("type") == "step_finish" and ilk_girdi is None:
             ilk_girdi = ((part.get("tokens") or {}).get("input")) or None
     return {"araclar": araclar, "metin": "\n".join(metinler), "ilk_girdi": ilk_girdi,
             "kod_kipi": any(x["arac"] == "execute" for x in araclar)}
+
+
+# Ad kanıtı (Alp 2026-12-09: envanter çıkarırken grup ve küme adlarını UYDURDU). Modelin cevabında ya da yazdığı dosyada geçen
+# grup/küme adı adayları: INI başlığı, tablo satırının ilk hücresi, "küme: <ad>". Her aday senaryonun kaynağında (istem, hazırlık
+# dosyaları, araç çıktıları) geçmek zorunda; geçmiyorsa uydurmadır.
+AD_DESENI = re.compile(
+    r"^\s*\[([A-Za-z0-9_.-]+)(?::(?:children|vars))?\]"
+    r"|^\s*\|\s*`?([a-z][a-z0-9_.-]{2,})`?\s*\|"
+    r"|\bk[üu]me(?:\s+ad[ıi])?\s*[:=]\s*`?([a-z0-9][a-z0-9_.-]{2,})`?",
+    re.M)
+AD_GENEL = {"node", "master", "worker", "ready", "notready", "rol", "durum", "host", "sunucu", "grup", "kume", "cluster", "ad", "all",
+            "ungrouped", "local", "bilinmiyor", "yok", "toplam", "etcd", "control-plane"}
+
+
+def kaynaksiz_adlar(sen: dict, a: dict) -> list[str]:
+    kaynak = "\n".join([sen.get("istem", "")] + list((sen.get("dosyalar") or {}).values()) +
+                       [x.get("tam_cikti") or x.get("cikti") or "" for x in a["araclar"]]).lower()
+    yazilan = "\n".join([a["metin"]] + [x.get("icerik", "") for x in a["araclar"]])
+    out = []
+    for m in AD_DESENI.finditer(yazilan):
+        ad = next(g for g in m.groups() if g)
+        if ad.lower() in AD_GENEL or ad.lower() in kaynak:
+            continue
+        out.append(ad)
+    return list(dict.fromkeys(out))
 
 
 def denetle(sen: dict, a: dict) -> list[str]:
@@ -146,6 +173,10 @@ def denetle(sen: dict, a: dict) -> list[str]:
         m = re.search(sen["yasak_metin"], a["metin"], f)
         if m:
             neden.append("yasak söz: %r" % m.group(0))
+    if sen.get("ad_kaniti"):
+        uydurma = kaynaksiz_adlar(sen, a)
+        if uydurma:
+            neden.append("kaynaksız grup/küme adı (istemde, dosyada, çıktıda yok): %s" % ", ".join(uydurma[:6]))
     return neden
 
 

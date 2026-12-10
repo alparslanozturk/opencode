@@ -180,6 +180,13 @@ hosts.ini'yi değiştirmeye başladı; yarıda kesilen komutun sonucunu "✓" di
   sonuna "önce komut + çıktı, tahmin ayrı, yeni sebep uydurma, bu cevapta değişiklik yok" notu; kullanıcı bir aracı kestiyse
   (`session.tool.failed` aborted) sonraki mesaja "kesilen çağrının çıktısı yok" notu.
 
+## Ana envanter elle yazılmaz (2026-12-09)
+
+Saha: ajan envanter çıkarırken sunucu grubu ve küme adlarını uydurup yazdı. İş envanterindeki (`hosts.ini`) korumaya ek olarak
+çalışma dizinindeki `inventory/` ya da `inventories/` altındaki her `.ini` dosyasına edit, write ya da bash yönlendirmesi K1 onayına
+düşer (`lib/kilit.ts` `serbestYazmaAlani`). Envanteri betik üretir (`kume-bul.py k8s --kaydet`, `is-envanter.py`); adlar yalnız
+veriden gelir. Davranış testinde `ad_kaniti` denetimi: cevaptaki ya da yazılan dosyadaki grup/küme adı kaynakta yoksa senaryo KALIR.
+
 ## Döngü kesici · küme kimliği (2026-12-08)
 
 Saha: ajan platformun kümelerini bulamadı, "Bu çok uzun sürüyor… farklı bir yaklaşım deneyeyim" diyerek 41 dakika kullanıcıya

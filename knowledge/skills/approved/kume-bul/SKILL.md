@@ -121,6 +121,14 @@ yaklaşım deneyeyim" döngüsünde kaldı; sonra GPU kümesinin master'ını de
 
 Cevap: betiğin tablolarını **aynen** ver. Bir kümenin satırını başka kümenin çıktısından, addan ya da önceki turdan yazma.
 
+Ek (Alp, 2026-12-09):
+- **Tür sütunu:** `tür` Rancher'ın kendi alanlarından gelir (`status.driver` / `status.provider` → haritada `rancher_surucu`,
+  `k8s_saglayici`); custom, içe aktarılmış ya da Anthos ayrımı addan yapılmaz. Harita eskiyse alan yoktur, değeri `bilinmiyor` olur.
+- **Harita yaşı:** harita 30 günden eskiyse ya da tarihsizse betik ⚠ basar. Sonradan eklenen downstream küme haritada yoktur → §3 ile yenile.
+- **Hangi dizinde açılırsa açılsın** envanter iş kökünden okunur (`OPS_CALISMA_KOK` → çalışma dizini, `ansible/` varsa → `~/ai/work/opencode`);
+  basılan `-i` ve `--tree` yolları mutlaktır.
+- **Grup ve küme adı yalnız veriden:** envanteri `--kaydet` yazar. `inventories/*.ini` dosyasına elle yazma onaya düşer (kilit).
+
 ## 4. Sertifika / Secret elle (betik yoksa) (G88, G94)
 
 - `.data` değerleri base64 → bir kez `base64 -d` → PEM → `openssl x509`. `kubernetes.io/tls`'te `tls.crt` PEM'dir — `-inform DER` deneme.

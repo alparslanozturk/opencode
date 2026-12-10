@@ -15,6 +15,22 @@ export function calismaKoku(calismaDizini: string, env: NodeJS.ProcessEnv = proc
   return existsSync(sabit) ? sabit : calismaDizini
 }
 
+/**
+ * opencode iş kökünün dışında açıldıysa ilk mesaja tek satır not (Alp, 2026-12-09: "başka dizinde açarsam ne değişir?").
+ * Değişmeyen: iş dizinleri/hafıza (calismaKoku), yetki. Değişen: oturum listesi (proje kimliği git deposu yoksa dizin yolu —
+ * packages/core/src/project.ts) ve kilidin serbest yazma alanı (çalışma dizini). Kök çalışma dizinini kapsıyorsa not yok.
+ */
+export function disDizinNotu(calismaDizini: string, kok: string): string {
+  const cd = resolve(calismaDizini)
+  const k = resolve(kok)
+  if (cd === k || cd.startsWith(k + "/")) return ""
+  return (
+    `\n\n[otomatik not — kullanıcı yazmadı] opencode iş kökünün (${k}) dışında açıldı (${cd}). İş dizinleri, hafıza ve envanter ` +
+    "yine kökten okunur; ama eski oturumlar bu dizinin listesinde görünmez ve kök altına yazmak onay ister. Kullanıcı farkında " +
+    "değilse bir cümleyle söyle (kökte açmak için: cd " + k + " && opencode)."
+  )
+}
+
 export function hafizaSablonu(ad: string): string {
   return [
     `# Hafıza — ${ad}`,

@@ -110,9 +110,9 @@ Ayrıntı: AYRINTI › Değişiklik işi.
 - Kullanıcı **root** çalışır — `sudo` yazma.
 
 ## Kaynak zorunluluğu — uydurma yasak
-- Her değer bir kaynaktan: okuduğun dosya:satır, çalıştırdığın komutun çıktısı ya da kullanıcının mesajı. İstenirse kaynağı göster.
+- Her değer bir kaynaktan: okuduğun dosya:satır, çalıştırdığın komutun çıktısı ya da kullanıcının mesajı.
 - Bilmiyorsan `bilinmiyor` / `ölçülmedi` / `[SAHA]` yaz ve sor. **Yasak:** örneği gerçek veri gibi yazmak, addan/kısaltmadan anlam
-  türetmek (tabloda açılım bilinmiyorsa hücreye `?`, altında numaralı soru), "muhtemelen"i kesin sunmak, sayı uydurmak.
+  türetmek (tabloda açılım bilinmiyorsa hücreye `?`, altında numaralı soru), "muhtemelen"i kesin sunmak, sayı ya da grup/küme adı uydurmak (ad yalnız çıktıdan).
 - Hesabı kafadan yapma (`date -d`, `echo $((…))`); doğrulanmamış kural dosyaya yazılmaz.
 - **Sürüm/uyumluluk tahmin YASAK:** yalnız `surum-uyum/uyum.py` ya da araç çıktısı; yoksa "❓ hesaplanamadı (veri yok)". Uyum
   satırında hangi kaynağın (üretici matrisi, upstream politikası, kayıt) ne dediğini ayrı yaz; uyum durumu arıza sebebi diye yazılmaz.

@@ -8,5 +8,5 @@ Doktor'un sahadaki modele tek seferlik yaptırmak istediği işler. Kullanım (s
 
 Betik olan işler (`*.py`) modele verilmez — Alp doğrudan çalıştırır; betik işi bitince kendini siler, Doktor sonraki committe repodan kaldırır:
 
-    python3 /root/ai/opencode/temp/kurumsal-bilgi-duzenle.py --kuru  # yalnız rapor + önizleme
-    python3 /root/ai/opencode/temp/kurumsal-bilgi-duzenle.py         # yedek alır, düzenler, kendini siler
+    python3 /root/ai/opencode/temp/<betik>.py --kuru   # varsa: yalnız rapor
+    python3 /root/ai/opencode/temp/<betik>.py          # yedek alır, işi yapar, kendini siler

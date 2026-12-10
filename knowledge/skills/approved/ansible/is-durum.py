@@ -4,6 +4,7 @@
 #
 #   python3 is-durum.py dn/29000          # her playbook için: ✅ bitti · ❌ düştü · 🔌 erişilemedi · ⏳ henüz çalışmadı · ▶ şu an çalışıyor
 #   python3 is-durum.py dn/29000 --ayrinti   # sunucu başına son sonuç + düşenin hata satırı
+#   ad-hoc koşu da sayılır (ör. ANSIBLE_LOG_PATH=dn/29000/logs/00-ping.log ansible -i … -m ping): "h | SUCCESS/UNREACHABLE!" satırları
 #   python3 is-durum.py dn/29000 --sec 3 --pb 01-reboot      # "ilk 3'ünü yap": o playbook'ta henüz BİTMEMİŞ ilk 3 sunucu → -l '<adlar>'
 #   python3 is-durum.py dn/29000 --sec 10% --pb 01-reboot --grup stl   # "%10'unu yap" (yukarı yuvarlanır, en az 1); grup içinden
 #
@@ -17,6 +18,7 @@ SATIR = re.compile(r"^(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d),\d+ p=(\d+) u=\S+ n=\S+ \
 RECAP = re.compile(r"^(\S+)\s+: ok=(\d+)\s+changed=(\d+)\s+unreachable=(\d+)\s+failed=(\d+)")
 FATAL = re.compile(r"^fatal: \[([^\]]+)\]: (FAILED|UNREACHABLE)! => (.*)$")
 SONUC = re.compile(r"^(ok|changed|skipping|fatal|failed): \[([^\]]+)\]")
+ADHOC = re.compile(r"^(\S+) \| (SUCCESS|CHANGED|UNREACHABLE!|FAILED!?)(?: =>|:| \|)\s*(.*)$")  # ad-hoc (ansible -m …) sonuç satırı
 GOREV = re.compile(r"^TASK \[(.*)\] \**$")
 MSG = re.compile(r'"msg": "((?:[^"\\]|\\.)*)"')
 
@@ -74,6 +76,16 @@ def calismalar(yol):
                 continue
             if c.get("recap_bas") and c["recap"]:
                 c["bitti"] = True
+            ad = ADHOC.match(metin)
+            if ad:  # ad-hoc koşu (ör. -m ping): PLAY RECAP yok, sunucu başına tek satır kesin sonuçtur (ölçüldü, ansible-core 2.16)
+                h, t = ad.group(1), ad.group(2)
+                c["adhoc"] = True
+                c["gorev"] = c["gorev"] or "ad-hoc"
+                c["recap"][h] = "🔌" if t.startswith("UNREACHABLE") else ("❌" if t.startswith("FAILED") else "✅")
+                if c["recap"][h] != "✅":
+                    ms = MSG.search(ad.group(3))
+                    c["hata"][h] = "ad-hoc — %s" % (ms.group(1) if ms else ad.group(3))[:160]
+                continue
             g = GOREV.match(metin)
             if g:
                 c["gorev"] = g.group(1)
@@ -88,7 +100,7 @@ def calismalar(yol):
                 c["gorulen"].append(s.group(2))
     for c in out:
         if c["recap"]:
-            c["bitti"] = True
+            c["bitti"] = not (c.get("adhoc") and canli(c["pid"]))  # süren ad-hoc: gelen satırlar kesin, kalanlar ⏳
     return out
 
 

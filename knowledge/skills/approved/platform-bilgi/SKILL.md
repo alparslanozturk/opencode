@@ -14,6 +14,8 @@ Bu beceri **bilgi kartıdır**, komut çalıştırmaz. Her satırın kaynağı y
 - Temel: **Red Hat** (RHEL 7–10, Satellite ile kurulum/baseline). Sanallaştırma ESX/vCenter.
 - **VCF** (VMware Cloud Foundation) yakında gündemde olabilir — karar/sürüm `[SAHA]`.
 - **Google Anthos** kullanılıyor (erişim zinciri `anthos-erisim`).
+- **Kubernetes (Alp, 2026-12-10):** 9 Rancher platformu (7 eski + 2 yeni RKE2: üst/alt ortam, ileride ana platform); içlerinde RKE2 ve
+  Anthos kümeleri, yönetim Rancher arayüzünden. Ayrıntı `kume-bul` SKILL "Kurumdaki platformlar".
 - **Azure'un on-prem çözümleri** ciddi biçimde değerlendiriliyor — Microsoft lisansları alınmış; **depolama (storage) kısmı hariç**
   kullanılması düşünülüyor. Hangi ürün (Azure Local, Arc, AKS Arc) ve "storage hariç"in tam anlamı `[SAHA]` — §4 soruları.
 

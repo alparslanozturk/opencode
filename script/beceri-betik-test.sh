@@ -1426,6 +1426,12 @@ printf '2026-11-12 11:00:00,1 p=1 %s PLAY RECAP ****\n2026-11-12 11:00:00,1 p=1 
 python3 "$B/ansible/is-durum.py" std/dn/29000 > std10.txt 2>&1
 icermez "yeniden koşup biten artık düşmüş görünmez" std10.txt "❌ düştü: dt01"
 icerir "son koşu ✅" std10.txt "01-reboot — ✅ 1/6"
+# ad-hoc koşu (Alp 2026-12-10: "nasıl gidiyor" — ping gibi ad-hoc da sayılır; satır biçimi ansible-core 2.16'da ölçüldü)
+printf '2026-12-10 23:32:02,530 p=999999 %s sx01 | SUCCESS => {"changed": false,"ping": "pong"}\n2026-12-10 23:32:05,263 p=999999 %s sx02 | UNREACHABLE!: Failed to connect to the host via ssh: timed out\n2026-12-10 23:32:06,1 p=999999 %s sx03 | FAILED! => {"changed": false, "msg": "izin yok"}\n' "$P" "$P" "$P" > std/dn/29000/logs/00-ping.log
+python3 "$B/ansible/is-durum.py" std/dn/29000 > std11.txt 2>&1
+icerir "ad-hoc: sayım" std11.txt "00-ping — ✅ 1/6 · ❌ 1/6 · 🔌 1/6 · ⏳ 3/6"
+icerir "ad-hoc: erişilemeyen + sebep" std11.txt "sx02: ad-hoc — Failed to connect to the host via ssh: timed out"
+icerir "ad-hoc: düşen + msg" std11.txt "sx03: ad-hoc — izin yok"
 
 baslik "rhsa-kontrol (Alp 2026-11-12: RHSA kurulu mu — updateinfo --installed depoda yok ile kurulu değil'i ayıramıyor)"
 RK="$B/rhel-guncelleme/rhsa-kontrol.py"

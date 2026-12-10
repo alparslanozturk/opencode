@@ -153,6 +153,15 @@ ANSIBLE_RETRY_FILES_SAVE_PATH=dn/<numara>/logs ansible-playbook -i dn/<numara>/h
   🔌 erişilemedi · ⏳ bekliyor, grup grup. Çıktıyı **aynen** aktar; kendi durum tablonu kurma. Elle yazılmış `.ini` varsa uyarır.
 - Kullanıcı canlı izlemek isterse: `tail -f dn/<numara>/logs/01-reboot.log` (kendi terminalinde; her satır saatli).
 - Düşen/erişilemeyen düzeltildikten sonra: aynı komut `-l @dn/<numara>/logs/01-reboot.retry` (bitenlere dokunmaz).
+- **Çok sunuculu ad-hoc da aynı biçim** (ping, okuma — saha 2026-12-10: 229 sunucuya ön planda ping, 2 dakikada süre sınırı, sonuç
+  /tmp'de kayboldu): `ANSIBLE_LOG_PATH=<iş dizini>/logs/00-ping.log ansible -i <iş dizini>/hosts.ini all -m ping -o -f 30 -T 10`,
+  `background: true`. `is-durum.py` ad-hoc satırlarını da sayar (✅/❌/🔌/⏳). Envanter /tmp'de değil, iş dizininde (`is-envanter.py`).
+- **"Nasıl gidiyor?"** sorusunda önce `is-durum.py <iş dizini>` (sayı + düşenlerin sebebi), sonra gerekiyorsa logun son satırları
+  (`tail -n 30 <log>`). Tahmini süre/yüzde uydurma; yalnız sayım.
+- **Durdurma** (Alp, 2026-12-10): kullanıcı "durdur" derse arka plandaki komutun PID'ini (komut aracının sonucu) `kill <pid>`; PID
+  bilinmiyorsa `pgrep -af 'ansible'` ile göster, hangisi olduğunu sor. Kullanıcı kendisi: boş istemde **↓** → Shell sekmesi →
+  Enter çıktı, **Ctrl+D** durdur. Durdurmak yalnız bu makinedeki ansible'ı keser; o an uzakta çalışan görevin bitip bitmediği
+  bilinmez → `is-durum.py` + etkilenen sunucularda durumu oku, sonra yeniden başlatmayı sor (`-l @…retry` ya da `-l '<kalanlar>'`).
 
 ### İş envanteri betiği — saha G100/G101
 

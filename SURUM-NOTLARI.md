@@ -6,6 +6,15 @@
 > içinde fonksiyon oldu. Aşağıdaki eski kayıtlarda geçen `alp-*`, `oc-*`, `01/02/03-*` ve önceki
 > `kur.sh` anlamları **tarihseldir** — o günkü durumu anlatır.
 
+## 2026-12-10 — ansible: ad-hoc da izlenir, durdurma yolu; kurumdaki 9 platform
+
+Sahada: `al.sh` → `./kur.sh`, `/new`.
+- `is-durum.py` ad-hoc koşuyu da sayar (`ANSIBLE_LOG_PATH` ile `ansible -m ping` vb.; `h | SUCCESS/UNREACHABLE!/FAILED!` satırları —
+  ansible-core 2.16'da ölçüldü). Çok sunuculu ad-hoc da iş dizininde, logla, `background: true`.
+- "Nasıl gidiyor?" → `is-durum.py`; "durdur" → `kill <pid>`; kullanıcı kendisi: boş istemde ↓ → Shell sekmesi → Ctrl+D.
+- Platform bilgisi (Alp): 9 platform (7 eski + 2 yeni RKE2, üst/alt ortam); yeni ikisinde kümeler in-place yükseltilir, Anthos hariç —
+  `kume-bul`, `rke2-yukseltme`, `platform-bilgi`.
+
 ## 2026-12-10 — kurumsal bilgi kısaldı: ayrıntı `kurumsal/*.md`'ye, yazma onaylı
 
 Sahada: `al.sh`, sonra **`python3 /root/ai/opencode/temp/kurumsal-bilgi-duzenle.py`** (önce istersen `--kuru` ile önizle). Betik yedek

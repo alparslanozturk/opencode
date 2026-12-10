@@ -42,6 +42,10 @@ farklı ad"**; tek sorguda grup üyeleri ve `[grup:vars]` (gizli alanlar `***`);
 - **Platform** (Alp, 2026-11-27) = Rancher'ın kurulu olduğu upstream küme (admin küme; Rancher'daki adı `local`). Rancher oradan
   downstream kümeleri yönetir (RKE2, AKS, EKS, GKE, Anthos … herhangi bir Kubernetes). "Platformun kümeleri" = downstream'ler;
   platformun kendi node'ları ayrı bir küme sayılır.
+- **Kurumdaki platformlar (Alp, 2026-12-10):** 9 platform — 7 eski Rancher platformu + 2 yeni RKE2 platformu (üst ortam = prod,
+  alt ortam = nonprod). Yeni ikisi "amiral gemisi": yıllar içinde ana platform olacak. Hepsinde Rancher kurulu; içlerinde RKE2 ve
+  Anthos kümeleri var, yönetim Rancher arayüzünden. Yeni iki platformdaki kümeler **in-place** yükseltilebilir — **Anthos hariç**
+  (kendi yükseltme prosedürü, arayüzden). Platform adı/URL'si kurumsal bilgide; küme ve node listesi yalnız envanterden (`--kaydet`).
 - **`platform(küme)`** (ör. `KB "rke-nonprod(test)"`, saha G130): tırnak içinde aynen ver; betik `[platform-küme]` grubunu ya da haritadaki
   `rancher_url` + `rancher_kume_adi` eşleşmesini basar. "ADAY"/"BELİRSİZ" → sor. "YOK" → platform grubu kümenin yerine geçmez. Düz ad
   sorgusunda "AYNI ÖNEKLE n GRUP DAHA VAR" uyarısı çıkarsa kullanıcının yazdığı ekle karşılaştır.

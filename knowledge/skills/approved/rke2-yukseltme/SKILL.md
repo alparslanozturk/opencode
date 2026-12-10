@@ -8,6 +8,8 @@ description: Rancher / RKE2 / Antrea yükseltmesini planlarken kullan — adım 
 **Kural:** uyum, ömür (EOL) ve sıra kararını **betik verir, sen hesaplama** — `surum-uyum` becerisindeki `uyum.py`
 (çalıştırma, veri ve güncelleme orada). Bu beceri Kubernetes tarafının (Rancher / RKE2 / Antrea) yükseltme planıdır;
 Anthos ve VMware VCF yükseltmeleri ayrı beceri olacak (veri geldikçe `anthos-…`, `vcf-…`).
+Kurum (Alp, 2026-12-10): iki yeni RKE2 platformundaki (üst/alt ortam) kümeler in-place yükseltilir; **Anthos kümeleri hariç** — onların
+kendi prosedürü var, bu beceri onları planlamaz (`kume-bul` SKILL "Kurumdaki platformlar").
 
 ```bash
 python3 /root/ai/opencode/knowledge/skills/approved/surum-uyum/uyum.py kontrol --rancher v2.14.3 --rke2 v1.33.13+rke2r1 --antrea v2.3.0 --rhel 9.2,9.4,9.8

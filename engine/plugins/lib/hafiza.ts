@@ -45,11 +45,20 @@ export function hafizaSablonu(ad: string): string {
   ].join("\n")
 }
 
-/** Metinde geçen iş yolu (dn/<no> ya da is/<gün>-<etiket>) → var olan iş dizini (mutlak). */
+/** İşlerin kökü (Alp, 2026-12-10): <çalışma kökü>/isler (dn/, is/, cikti/ altında). Taşınmamış eski düzende (kökte dn/ ya da is/ var,
+ *  isler/ yok) çalışma kökünün kendisi — is-kaydi.py / is-envanter.py is_koku ile aynı kural. */
+export function isKoku(kok: string): string {
+  const d = join(kok, "isler")
+  if (existsSync(d) || !["dn", "is"].some((x) => existsSync(join(kok, x)))) return d
+  return kok
+}
+
+/** Metinde geçen iş yolu ([isler/]dn/<no> ya da [isler/]is/<gün>-<etiket>) → var olan iş dizini (mutlak). */
 export function isYoluBul(metin: string, kok: string): string | undefined {
   const re = /(?:^|[\s'"=:(/])((?:dn\/\d{3,})|(?:is\/\d{8}-[A-Za-z0-9._-]+))(?=$|[\s'"/);|&])/g
+  const isk = isKoku(kok)
   for (const m of metin.matchAll(re)) {
-    const d = join(kok, m[1].replace(/[.]+$/, ""))
+    const d = join(isk, m[1].replace(/[.]+$/, ""))
     if (existsSync(d) && statSync(d).isDirectory()) return d
   }
   return undefined
@@ -83,7 +92,7 @@ export interface AcikIs {
 export function acikIsler(kok: string, simdi = Date.now(), gun = 14, azami = 5): AcikIs[] {
   const out: AcikIs[] = []
   for (const alt of ["dn", "is"]) {
-    const ana = join(kok, alt)
+    const ana = join(isKoku(kok), alt)
     let adlar: string[] = []
     try {
       adlar = readdirSync(ana)
@@ -110,7 +119,7 @@ export function acikIsler(kok: string, simdi = Date.now(), gun = 14, azami = 5):
 /** Oturumun ilk mesajına eklenen kısa hatırlatma (kullanıcıya da görünür — gizli değil). */
 export function hatirlatma(isler: AcikIs[], kok: string): string {
   if (!isler.length) return ""
-  const satirlar = isler.map((i) => `- ${i.ad} (${join(kok, i.ad)}) · ${i.durum} · sıradaki: ${(i.sirada || "verilmedi").slice(0, 160)}`)
+  const satirlar = isler.map((i) => `- ${i.ad} (${join(isKoku(kok), i.ad)}) · ${i.durum} · sıradaki: ${(i.sirada || "verilmedi").slice(0, 160)}`)
   return [
     "",
     "",
@@ -130,10 +139,10 @@ const DEVAM = /\b(devam|kald[ıi]ğ[ıi]m[ıi]z|kald[ıi]k|yar[ıi]m kal|nerede 
 export function hafizaEki(kok: string, metin: string, simdi = Date.now()): string {
   const anilan: string[] = []
   // inceleme 2026-12-07: numara isYoluBul gibi \d{3,}; is/ etiketi büyük/küçük harf duyarsız ve sözcük sınırıyla ; tek sözcüklük etiket ("rhel") yalnız dizin adının tamamı anılınca
-  for (const m of metin.matchAll(/(?<![\w])(\d{3,})(?![\w])/g)) if (existsSync(join(kok, "dn", m[1]))) anilan.push(`dn/${m[1]}`)
+  for (const m of metin.matchAll(/(?<![\w])(\d{3,})(?![\w])/g)) if (existsSync(join(isKoku(kok), "dn", m[1]))) anilan.push(`dn/${m[1]}`)
   const kucuk = metin.toLocaleLowerCase("tr")
   try {
-    for (const ad of readdirSync(join(kok, "is"))) {
+    for (const ad of readdirSync(join(isKoku(kok), "is"))) {
       const et = ad.slice(9).toLocaleLowerCase("tr")
       if (et.length < 4) continue
       const kac = et.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
@@ -146,7 +155,7 @@ export function hafizaEki(kok: string, metin: string, simdi = Date.now()): strin
   const tek = [...new Set(anilan)].slice(0, 3)
   if (tek.length) {
     const satirlar = tek.map((ad) => {
-      const dizin = join(kok, ad)
+      const dizin = join(isKoku(kok), ad)
       try {
         const m = readFileSync(join(dizin, HAFIZA), "utf8")
         const durum = (m.match(/^Durum:\s*(.*)$/m)?.[1] ?? "").trim() || "?"

@@ -75,7 +75,7 @@ Alp (2026-11-23): "genel anlamda nfs v3 ve nfsv4 için performans" — iki sür�
 ```bash
 python3 $B/nfs-tani.py perf-komut 10       # iki okuma, arada 10 sn — basılan komutu sunucuda çalıştır, çıktıyı borula:
 ssh root@<sunucu> '<basılan komut>' | python3 $B/nfs-tani.py perf -
-# çok sunucu: ansible <grup> -i <iş envanteri> -m shell -t cikti/filo/nfsperf -a '<komut>' → nfs-tani.py perf cikti/filo/nfsperf/<sunucu>
+# çok sunucu: ansible <grup> -i <iş envanteri> -m shell -t isler/cikti/filo/nfsperf -a '<komut>' → nfs-tani.py perf isler/cikti/filo/nfsperf/<sunucu>
 ```
 
 Betik her NFS bağlaması için sürümü (`vers=`), etkin seçenekleri (rsize/wsize/proto/timeo/retrans/hard-soft/nconnect) ve işlem başına

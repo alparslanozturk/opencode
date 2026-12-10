@@ -44,8 +44,8 @@ python3 /root/ai/opencode/knowledge/skills/approved/rhel-ca-guven/ca-dogrula.py 
   --hedef /etc/pki/ca-trust/source/anchors/<ad>.crt --url https://<url-1> --url https://<url-2> --grup <iş grubu>
 ```
 
-Betik iki satır basar — **aynen** çalıştır: (1) `ansible <grup> -i <envanter> -m shell -a '<okuma>' -t cikti/ca-dogrula` (her sunucuda:
-dosya var mı + sha, güven paketinde mi, `trust list` sayısı, URL'ler `curl` ile; hepsi okuma), (2) `ca-dogrula.py tablo cikti/ca-dogrula …`.
+Betik iki satır basar — **aynen** çalıştır: (1) `ansible <grup> -i <envanter> -m shell -a '<okuma>' -t isler/cikti/ca-dogrula` (her sunucuda:
+dosya var mı + sha, güven paketinde mi, `trust list` sayısı, URL'ler `curl` ile; hepsi okuma), (2) `ca-dogrula.py tablo isler/cikti/ca-dogrula …`.
 Tablo: `sunucu · dosya · sha · paket · trust · url · karar`. Karar **TAMAM** ya da **EKSİK: <sebep>**:
 
 | Sebep | Anlam / sonraki adım |

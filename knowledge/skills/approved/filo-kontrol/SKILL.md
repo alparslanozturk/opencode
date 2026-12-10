@@ -18,7 +18,7 @@ Ansible ad-hoc bunu tek komutta, paralel ve makine okunur biçimde yapar.
 
 Ölçülebileni sorma: kimin kapsandığı (`--list-hosts`), erişim, değerler — §1–§7 komutları ve `filo-tablo.py` / `erisim-blok.py` toplar.
 Sunucu listesi verilmiş kontrol işi ("bu sunucularda … kontrol edeceğiz"): önce `ansible/is-envanter.py kontrol-<ad> <liste>`
-→ `is/<gün>-kontrol-<ad>/hosts.ini`; aşağıdaki komutlar `-i` ile o envanterde. Bu beceri yalnız okur; değişiklik isteniyorsa "Sınır" bölümü.
+→ `isler/is/<gün>-kontrol-<ad>/hosts.ini`; aşağıdaki komutlar `-i` ile o envanterde. Bu beceri yalnız okur; değişiklik isteniyorsa "Sınır" bölümü.
 
 ## 1. Kimi kapsıyorsun — önce bunu gör
 
@@ -65,8 +65,8 @@ Sunucu listesiyle "ssh erişimi, ipa-client kurulu/yapılandırılmış mı, Sat
 (`is-envanter.py kontrol-<ad> <liste>`), sonra tek komut, sonra tablo. Root gerekmez (`-b` yok):
 
 ```bash
-ansible all -i is/<gün>-kontrol-<ad>/hosts.ini -m shell -f 10 -T 10 -t cikti/filo/kontrol -a 'echo ipa_paket=$(rpm -q ipa-client >/dev/null 2>&1 && echo var || echo yok); echo ipa_yapilandirma=$(test -s /etc/ipa/default.conf && echo var || echo yok); echo ipa_alan=$(awk -F" *= *" "/^domain/{print \$2; exit}" /etc/ipa/default.conf 2>/dev/null); echo sssd=$(systemctl is-active sssd 2>/dev/null); echo rhsm_sunucu=$(awk -F" *= *" "/^hostname/{print \$2; exit}" /etc/rhsm/rhsm.conf 2>/dev/null); echo rhsm_kayit=$(test -s /etc/pki/consumer/cert.pem && echo var || echo yok)'
-python3 <filo-kontrol>/filo-tablo.py cikti/filo/kontrol
+ansible all -i isler/is/<gün>-kontrol-<ad>/hosts.ini -m shell -f 10 -T 10 -t isler/cikti/filo/kontrol -a 'echo ipa_paket=$(rpm -q ipa-client >/dev/null 2>&1 && echo var || echo yok); echo ipa_yapilandirma=$(test -s /etc/ipa/default.conf && echo var || echo yok); echo ipa_alan=$(awk -F" *= *" "/^domain/{print \$2; exit}" /etc/ipa/default.conf 2>/dev/null); echo sssd=$(systemctl is-active sssd 2>/dev/null); echo rhsm_sunucu=$(awk -F" *= *" "/^hostname/{print \$2; exit}" /etc/rhsm/rhsm.conf 2>/dev/null); echo rhsm_kayit=$(test -s /etc/pki/consumer/cert.pem && echo var || echo yok)'
+python3 <filo-kontrol>/filo-tablo.py isler/cikti/filo/kontrol
 ```
 
 - **ssh erişimi** = sunucunun çıktısı geldi mi; gelmeyen/UNREACHABLE olan tabloda ayrı listelenir (giriş/sudo hatası mesajıyla).
@@ -126,8 +126,8 @@ Disk dolu sunucuda `command`/`shell` modülü **hiç çalışmaz**: ansible önc
 asılı kalabilir: her ölçüm kendi `timeout 5`'i içinde, asılırsa değer `takildi` yazılır, gerisi gelir.
 
 ```bash
-ansible <grup> -i <envanter> -m raw -f 20 -T 10 --task-timeout 30 -t cikti/filo/ilk -a 'echo yuk=$(cut -d" " -f1-3 /proc/loadavg); echo d_surec=$(ps -eo stat= | grep -c "^D"); echo d_ilk=$(ps -eo stat=,comm= | grep "^D" | tr -s " " | cut -d" " -f2 | sort | uniq -c | sort -rn | head -3 | tr -s " " | tr "\n" ","); for m in / /var /tmp; do v=$(timeout 5 df -P -l $m 2>/dev/null | tail -1 | tr -s " " | cut -d" " -f5); echo doluluk$m=${v:-takildi}; done; v=$(timeout 5 df -P -i / 2>/dev/null | tail -1 | tr -s " " | cut -d" " -f5); echo inode/=${v:-takildi}'
-python3 /root/ai/opencode/knowledge/skills/approved/filo-kontrol/filo-tablo.py cikti/filo/ilk --kv --grup <grup> -i <envanter>
+ansible <grup> -i <envanter> -m raw -f 20 -T 10 --task-timeout 30 -t isler/cikti/filo/ilk -a 'echo yuk=$(cut -d" " -f1-3 /proc/loadavg); echo d_surec=$(ps -eo stat= | grep -c "^D"); echo d_ilk=$(ps -eo stat=,comm= | grep "^D" | tr -s " " | cut -d" " -f2 | sort | uniq -c | sort -rn | head -3 | tr -s " " | tr "\n" ","); for m in / /var /tmp; do v=$(timeout 5 df -P -l $m 2>/dev/null | tail -1 | tr -s " " | cut -d" " -f5); echo doluluk$m=${v:-takildi}; done; v=$(timeout 5 df -P -i / 2>/dev/null | tail -1 | tr -s " " | cut -d" " -f5); echo inode/=${v:-takildi}'
+python3 /root/ai/opencode/knowledge/skills/approved/filo-kontrol/filo-tablo.py isler/cikti/filo/ilk --kv --grup <grup> -i <envanter>
 ```
 
 Okuma (kanıt sırası — "tahmin:" ile, kanıt gelince kesinleşir):
@@ -160,8 +160,8 @@ bulunuyor.
 yüzde yazıldı, G77'de zaman aşımında kaybolan node'lar hiç anılmadı. `--tree` ile her sunucunun JSON'unu yaz, betik özetlesin:
 
 ```bash
-ansible <grup> -i <envanter> -m shell -f 20 -T 10 --task-timeout 30 -a '<okuma komutu>' -t cikti/filo/<etiket>
-python3 /root/ai/opencode/knowledge/skills/approved/filo-kontrol/filo-tablo.py cikti/filo/<etiket> --grup <grup> -i <envanter>
+ansible <grup> -i <envanter> -m shell -f 20 -T 10 --task-timeout 30 -a '<okuma komutu>' -t isler/cikti/filo/<etiket>
+python3 /root/ai/opencode/knowledge/skills/approved/filo-kontrol/filo-tablo.py isler/cikti/filo/<etiket> --grup <grup> -i <envanter>
 ```
 
 Betik basar (ölçüldü, ansible-core 2.16):
@@ -179,7 +179,7 @@ Betik basar (ölçüldü, ansible-core 2.16):
 ```
 
 Raporda tabloyu **aynen** aktar; birim/başlık ekleyebilirsin, değer değiştiremezsin. CSV/HTML/Excel gerekiyorsa `rapor`
-becerisi (girdi yine bu betiğin tablosu). Dizin çalışma dizininde (`cikti/filo/…`) — `/tmp`'ye yazma, dış dizin izni açar.
+becerisi (girdi yine bu betiğin tablosu). Dizin çalışma dizininde (`isler/cikti/filo/…`) — `/tmp`'ye yazma, dış dizin izni açar.
 
 ## 6. Sonucu ayıkla — asıl iş bu
 
@@ -207,8 +207,8 @@ erişiliyorsa başka yol." **Playbook yazma** — sabit mesajlı playbook örün
 talebi" metni her koşulda basılıyordu). İki komut:
 
 ```bash
-ansible <grup> -i <envanter> -m raw -a true -f 50 -T 5 --task-timeout 20 -t cikti/filo/erisim
-python3 /root/ai/opencode/knowledge/skills/approved/filo-kontrol/erisim-blok.py cikti/filo/erisim -i <envanter> --grup <grup> --kaynak <bu makinenin IP'si>
+ansible <grup> -i <envanter> -m raw -a true -f 50 -T 5 --task-timeout 20 -t isler/cikti/filo/erisim
+python3 /root/ai/opencode/knowledge/skills/approved/filo-kontrol/erisim-blok.py isler/cikti/filo/erisim -i <envanter> --grup <grup> --kaynak <bu makinenin IP'si>
 ```
 
 - `-m raw -a true`: yalnız ssh bağlantısı denenir, hedefte python gerekmez, hiçbir şey değişmez. `-T 5` bağlantı zaman aşımı.
@@ -220,7 +220,7 @@ python3 /root/ai/opencode/knowledge/skills/approved/filo-kontrol/erisim-blok.py 
     FW'ı olabilir, yetki/DNS olabilir — satırdaki sınıfa göre (`rhel-teslim` §1 ping/TTL/port).
   - **HEPSİNE ERİŞİLDİ**.
 - `/24` varsayımdır; kurumun ağ maskesi farklıysa kullanıcıya sor. Tek blokta tek sunucu varsa "blok kapalı" kararı zayıftır — söyle.
-- Başka makinede (ör. başka ortamın Satellite'ı) çalıştırılacaksa: kullanıcı orada ilk komutu çalıştırır, `cikti/filo/erisim`
+- Başka makinede (ör. başka ortamın Satellite'ı) çalıştırılacaksa: kullanıcı orada ilk komutu çalıştırır, `isler/cikti/filo/erisim`
   dizinini ve envanteri buraya getirir; betik burada çalışır (uzak makinede kit gerekmez). Betik çıktısını **aynen** aktar.
 
 ### 7a. Kural listesi — kaynak → hedef:port (FW talebi doğrulaması, Alp 2026-12-04)

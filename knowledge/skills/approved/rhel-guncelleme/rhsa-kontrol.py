@@ -219,10 +219,10 @@ def main(argv):
               % (" ".join(gecersiz) or "-"))
         return 2
     if komut:
-        print("ansible %s%s -m shell -f 20 -T 10 --task-timeout 300 -t cikti/filo/rhsa -a \"%s\"" % (
+        print("ansible %s%s -m shell -f 20 -T 10 --task-timeout 300 -t isler/cikti/filo/rhsa -a \"%s\"" % (
             hedef, " -i %s" % envanter if envanter else "", uzak_komut(kimlikler).replace('"', '\\"')))
-        print("sonra: python3 %s cikti/filo/rhsa %s" % (os.path.abspath(__file__), " ".join(kimlikler)))
-        print("(dizinde önceki çalıştırmadan kalan sunucu dosyaları da listelenir — farklı sunucu grubu için başka dizin: -t cikti/filo/rhsa-<grup>)")
+        print("sonra: python3 %s isler/cikti/filo/rhsa %s" % (os.path.abspath(__file__), " ".join(kimlikler)))
+        print("(dizinde önceki çalıştırmadan kalan sunucu dosyaları da listelenir — farklı sunucu grubu için başka dizin: -t isler/cikti/filo/rhsa-<grup>)")
         return 0
     if not dizin or not os.path.isdir(dizin):
         print("tree dizini yok: %s — önce: rhsa-kontrol.py --komut %s -i <envanter>" % (dizin, " ".join(kimlikler)))

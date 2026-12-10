@@ -12,8 +12,8 @@
 # Kaynak adları işin hosts.ini'sinden gelir (is-envanter.py kontrol-<ad> <adlar>) — elle yeniden yazma.
 #
 # kullanım:
-#   erisim-kural.py komut <kurallar> -i <hosts.ini> [--dizin cikti/filo/kural]   → çalıştırılacak ansible komutlarını basar (yalnız okur)
-#   erisim-kural.py ozet  <kurallar> -i <hosts.ini> [--dizin cikti/filo/kural]   → tablo (kural · kaynak host · hedef · port · sonuç)
+#   erisim-kural.py komut <kurallar> -i <hosts.ini> [--dizin isler/cikti/filo/kural]   → çalıştırılacak ansible komutlarını basar (yalnız okur)
+#   erisim-kural.py ozet  <kurallar> -i <hosts.ini> [--dizin isler/cikti/filo/kural]   → tablo (kural · kaynak host · hedef · port · sonuç)
 # Sonuç: AÇIK · RED (paket gitti, port dinlemiyor — FW konusu değil) · ZAMAN AŞIMI (FW/yol) · DNS YOK (kaynakta ad çözülmedi) ·
 #        KAYNAĞA ERİŞİLEMEDİ (ssh) · ÇIKTI YOK. Çıkış: 0 hepsi açık · 1 açık olmayan var · 2 kullanım/okuma hatası.
 import json
@@ -158,7 +158,7 @@ def main(argv):
     if len(argv) < 2 or argv[0] not in ("komut", "ozet"):
         print(open(__file__, encoding="utf-8").read().split("\nimport")[0])
         return 2
-    mod, yol, envanter, dizin = argv[0], argv[1], None, "cikti/filo/kural"
+    mod, yol, envanter, dizin = argv[0], argv[1], None, "isler/cikti/filo/kural"
     i = 2
     while i < len(argv):
         if argv[i] in ("-i", "--dizin") and i + 1 < len(argv):
@@ -171,7 +171,7 @@ def main(argv):
         print("bilinmeyen argüman: %s" % argv[i])
         return 2
     if not os.path.isfile(yol) or not envanter or not os.path.isfile(envanter):
-        print("kullanım: erisim-kural.py komut|ozet <kurallar> -i <hosts.ini> [--dizin cikti/filo/kural]")
+        print("kullanım: erisim-kural.py komut|ozet <kurallar> -i <hosts.ini> [--dizin isler/cikti/filo/kural]")
         return 2
     kurallar = kurallar_oku(yol)
     if mod == "komut":

@@ -7,7 +7,7 @@
 # Girdi (biri):
 #   - (tek sunucu, borunun başında ssh — betik bağlanmaz):
 #     ssh root@<sunucu> 'grep ^VERSION_ID= /etc/os-release; oscap xccdf eval --profile xccdf_org.ssgproject.content_profile_cis_server_l1 /usr/share/xml/scap/ssg/content/ssg-rhel10-ds.xml' | cis-ozet.py -
-#   - (çok sunucu) `ansible … -m shell -t cikti/cis -a '<aynı okuma>'` → cis-ozet.py cikti/cis
+#   - (çok sunucu) `ansible … -m shell -t isler/cikti/cis -a '<aynı okuma>'` → cis-ozet.py isler/cikti/cis
 # Seçenekler:
 #   --urun rhel9|rhel10 : çıktıda VERSION_ID satırı yoksa ürün (CIS madde numaraları ürüne göre değişir)
 #   --rke2              : sunucular RKE2 node'u — net.ipv4.ip_forward=1 kurum kararı (AGENTS), bulgu sayılmaz

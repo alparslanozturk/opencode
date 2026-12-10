@@ -11,8 +11,8 @@ Rapordaki sayılar komut çıktısından geliyorsa onları Python koduna/HTML'e 
 yönetime gidecek kapasite raporu uydurma çıktı). Yol: CSV'yi deterministik betik üretir, çevirici değerlere dokunmadan biçimler:
 
 ```bash
-python3 /root/ai/opencode/knowledge/skills/approved/filo-kontrol/filo-tablo.py cikti/filo/<etiket> --kv --csv rapor/<ad>_<tarih>.csv
-python3 /root/ai/opencode/knowledge/skills/approved/rhel-performans/sar-ozet.py cikti/sar/<etiket> --csv-dosya rapor/kapasite_<tarih>.csv
+python3 /root/ai/opencode/knowledge/skills/approved/filo-kontrol/filo-tablo.py isler/cikti/filo/<etiket> --kv --csv isler/cikti/rapor/<ad>_<tarih>.csv
+python3 /root/ai/opencode/knowledge/skills/approved/rhel-performans/sar-ozet.py isler/cikti/sar/<etiket> --csv-dosya isler/cikti/rapor/kapasite_<tarih>.csv
 python3 /root/ai/opencode/knowledge/skills/approved/rapor/tablo-cevir.py rapor/<ad>_<tarih>.csv --html rapor/<ad>_<tarih>.html --baslik "<başlık>" --kaynak "<komut/betik>"
 python3 /root/ai/opencode/knowledge/skills/approved/rapor/tablo-cevir.py rapor/<ad>_<tarih>.csv --xlsx rapor/<ad>_<tarih>.xlsx --baslik "<başlık>" --kaynak "<komut/betik>"
 ```
@@ -25,8 +25,8 @@ Aşağıdaki elle Python örnekleri yalnız betiği olmayan küçük, kullanıc�
 
 ## İş kaydı — `is-kaydi.py` (Alp, 2026-11-03)
 
-Geçici saha işinin planı, kanıtı ve sonucu tek dizinde. **CN'li iş:** iş dizini `dn/<numara>/` (`README.md` + `logs/plan.md`,
-`logs/okuma/`, `logs/sonuc.md`; envanter ve playbook'lar aynı dizinde — `ansible` §0). **CN'siz:** `is/<YYYYMMDD>-<etiket>/` — aynı düzen (README + `logs/` + `hosts.ini`); eski `~/ai/work/is-kayitlari/` yalnız okunur.
+Geçici saha işinin planı, kanıtı ve sonucu tek dizinde. **CN'li iş:** iş dizini `isler/dn/<numara>/` (`README.md` + `logs/plan.md`,
+`logs/okuma/`, `logs/sonuc.md`; envanter ve playbook'lar aynı dizinde — `ansible` §0). **CN'siz:** `isler/is/<YYYYMMDD>-<etiket>/` — aynı düzen (README + `logs/` + `hosts.ini`); eski `~/ai/work/is-kayitlari/` yalnız okunur.
 Ad'da saat yok. Zamanla kurumun iş bilgi tabanı olur; kurum verisi içerir, sahada kalır.
 **Dizini betik açar** (Alp, 2026-11-12: "her değişiklik numarası için DN dizininin içinde numarayla bir dizin"): CN'yi `--cn` ile ver, etikete
 tarih ya da CN yazma, kayıt dizinini/dosyalarını elle (`mkdir`, write) açma. Betiğin yolu aşağıdaki tam yoldur — başka yol deneme.
@@ -42,7 +42,7 @@ python3 $K liste redis --tur kriz --tarih 2026-11                               
 ```
 
 `plan.md`'yi doldur: önce sor cevapları, okuma kanıtı (dosya adıyla), adımlar (her biri ayrı komut), risk/geri dönüş. Verilmeyen alan
-"verilmedi" kalır. Betik yalnız bu iki köke (`dn/`, `is/`; çalışma kökü `~/ai/work/opencode`) yazar, var olan dosyanın üstüne yazmaz; kilitte onaysız.
+"verilmedi" kalır. Betik yalnız bu iki köke (`isler/dn/`, `isler/is/`; çalışma kökü `~/ai/work/opencode`) yazar, var olan dosyanın üstüne yazmaz; kilitte onaysız.
 
 **Biten oturumu kayda al, sonra listeden sil** (opencode 2.x'te arşiv yok; liste dizin başına, üst şeritteki sekme `ctrl+x w` ile
 kapanır ve oturum listede kalır — geri `ctrl+shift+t`):
@@ -108,7 +108,7 @@ metin üst üste, Türkçe harfler silinmiş). Model yalnız içeriği `.md` ola
 denetlenir) ve `--tek-sayfa` (yazı 10 → 7 pt küçülterek sığdırır) işini yapar. `.md` kaynak olarak PDF'in yanında kalır:
 ```bash
 P=/root/ai/opencode/knowledge/skills/approved/rapor/pdf-rapor.py
-python3 $P cikti/rapor/<ad>.md cikti/rapor/<ad>.pdf --tek-sayfa      # fpdf2 venv'deyse: <venv>/bin/python $P …
+python3 $P isler/cikti/rapor/<ad>.md isler/cikti/rapor/<ad>.pdf --tek-sayfa      # fpdf2 venv'deyse: <venv>/bin/python $P …
 ```
 Girdi: `# Başlık` + altında tek satır (tarih · küme · ns · hazırlayan · alıcı) · `## Bölüm` · `> [sorun] …` / `> [tamam] …` /
 `> [not] …` kutu · `| a | b |` tablo (ilk satır başlık) · `- madde` · `**kalın**`. Betik "1 sayfa · yazı X pt" basar; 7 pt'de
@@ -116,9 +116,9 @@ sığmazsa çıkış 1 — içeriği kısalt, uydurma özetle değil ayrıntıy�
 python'una root ile kurma uyarısı ciddiye alınır. Saha 2026-11-05: yönetim sunucusunda fpdf2 kurulup PDF doğrudan üretildi.
 
 **Dizin ve ad (Alp kararı, 2026-11-05)** — çalışma dizini altında:
-- rapor (küme/uygulama/olay — ansible'la ilgisi yok): `cikti/rapor/<küme>_<uygulama>-<tür>-<YYYYMMDD>.{md,pdf,html}`
-  ör. `cikti/rapor/<küme>_<uygulama>-olay-20261105.pdf`; aynı adın HTML'i ve PDF'i yan yana.
-- ansible çıktısı (tree, filo): `cikti/filo/<etiket>/` (AGENTS); playbook/envanter `ansible/` altında.
+- rapor (küme/uygulama/olay — ansible'la ilgisi yok): `isler/cikti/rapor/<küme>_<uygulama>-<tür>-<YYYYMMDD>.{md,pdf,html}`
+  ör. `isler/cikti/rapor/<küme>_<uygulama>-olay-20261105.pdf`; aynı adın HTML'i ve PDF'i yan yana.
+- ansible çıktısı (tree, filo): `isler/cikti/filo/<etiket>/` (AGENTS); playbook/envanter `ansible/` altında.
 - `<küme>` ve `<uygulama>` çıktıdaki adlarla (Rancher küme adı, namespace/deployment) — uydurma kısaltma yok. `<tür>`: olay · durum ·
   kapasite · kurulum · yukseltme (listede yoksa kullanıcıya sor). Var olanın üstüne yazma; yeniden adlandırma (`mv`) onaylı.
 

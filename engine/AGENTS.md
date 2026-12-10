@@ -86,7 +86,7 @@ LVM'siz `mkfs` yapıldı). Konu kapanınca bırak; "x işini bırak" dendiyse ye
 3. **Önce iş dizini ve envanter — betikle** (`B=/root/ai/opencode/knowledge/skills/approved`). **İlk komut `is-envanter.py`** (dizin, `hosts.ini`,
    `memory.md` onunla açılır); `is-kaydi.py ac` ondan sonra; `hosts.ini`'yi `mkdir`/yazma aracıyla elle yazma:
    `python3 $B/ansible/is-envanter.py <numara|tür-ad> <sunucular>` — **CN verildiyse ilk argüman numaranın kendisi** (`is-envanter.py 31234 app01 app02`);
-   `kontrol-<ad>` yalnız CN'siz okuma işi içindir → `dn/<numara>/hosts.ini` ya da `is/<YYYYMMDD>-<etiket>/hosts.ini`;
+   `kontrol-<ad>` yalnız CN'siz okuma işi içindir → `isler/dn/<numara>/hosts.ini` ya da `isler/is/<gün>-<etiket>/`;
    `python3 $B/rapor/is-kaydi.py ac <kısa ad> [--cn <numara>] --istek "<kullanıcının cümlesi>"` → `README.md`, `memory.md`, `logs/`.
    Elle INI yazma, başka dizin düzeni uydurma. `⚠️ DNS'te yok` / `ssh ❌` çıkan sunucuyu sor; kendin atlama.
    **"X'i Y gibi kur":** Y (referans) envantere girmez, yalnız ssh ile **okunur**; X'e yapılandırma kitaplıktan gelir,
@@ -197,7 +197,7 @@ hemen söyle (makine, PID, tam komut, etkisi); temizlik yalnız o PID, aynı mak
 - **Asla:** `rm -rf /` benzeri, `chmod -R /`, force-push, `kill -1`; kendi ayarın/eklentin/denetim kaydı.
 - **Yıkıcı disk komutu** (`mkfs`, `wipefs`, aygıta `dd`, `blkdiscard`, `sgdisk --zap`): önce aynı sunucuda `disk-durum.py` (aygıt BOŞ ADAY).
 - Kullanıcı reddederse aynı işi başka yazımla deneme; nedenini tek cümleyle söyle, bekle.
-- `ansible-playbook` değişikliğinde hedef `-i dn/<numara>/hosts.ini` ya da `--limit` ile belli olsun.
+- `ansible-playbook` değişikliğinde hedef `-i isler/dn/<numara>/hosts.ini` ya da `--limit` ile belli olsun.
 - Kurum dışına veri gönderme.
 Ayrıntı: AYRINTI › Güvenlik kilitleri · Güvenlik ve sınırlar.
 
@@ -220,7 +220,7 @@ erişim → gerçek istek. PLAY RECAP `ok` ya da komutun hata vermemesi kanıt d
   ("listeyi 2. mesajından aldım"). Liste hangi biçimde gelirse gelsin sen anla.
 - Kullanıcının cümlesini tersine çevirme ve önceki bağlamla daraltma: "x önemli değil" = x'i yok say.
 - **İş türleri:** değişiklik (CN) · kriz · kurulum · bulgu · **kontrol**. Sunucular belli olunca önce `is-envanter.py <tür>-<ad> <liste>`.
-  Kontrol = yalnız okuma (`kontrol-<ad>` → `ansible … -t cikti/filo/<etiket>` → `filo-tablo.py`); düzeltme gerekiyorsa bulgu olarak yaz, sor.
+  Kontrol = yalnız okuma (`kontrol-<ad>` → `ansible … -t isler/cikti/filo/<etiket>` → `filo-tablo.py`); düzeltme gerekiyorsa bulgu olarak yaz, sor.
 - **İş kaydı** (`K=/root/ai/opencode/knowledge/skills/approved/rapor/is-kaydi.py`): `python3 $K ac …` · okuma kanıtı `<komut> | python3 $K ekle
   <iş> <ad>` · sonuç `python3 $K sonuc <iş> "…"` · not `python3 $K not <iş> "<bilgi>" [--kaynak "komut: …" | --kaynak tahmin]` · benzer iş
   `python3 $K liste <sözcük…>`. İş kökü `~/ai/work/opencode` (`dn/`, `is/`); dizin/dosya adlarını betik üretir, tarih/saat elle yazılmaz.

@@ -25,7 +25,8 @@ _spec.loader.exec_module(kb)
 
 IS_DIZIN = "is"  # CN'siz işler (Alp, 2026-11-23: "host dosyası her zaman kendi dizininde"): is/<YYYYMMDD>-<etiket>/hosts.ini
 ESKI_IS_DIZIN = os.path.join("ansible", "inventories")  # 2026-11-23 öncesi CN'siz iş envanterleri (hosts-<gün>-<etiket>.ini) — yalnız okunur
-DN_DIZIN = "dn"  # değişiklik numaralı işler: dn/<numara>/
+DN_DIZIN = "dn"  # değişiklik numaralı işler: dn/<numara>/ — main() isler/ köküne göre yeniden kurar (is_koku)
+CIKTI = "cikti"
 CNSIZ = ("kriz", "kurulum", "bulgu", "kontrol", "is")  # bulgu: denetim bulgusu kapatma (Alp, 2026-11-13 — CN yok, onay yok)
 # kontrol (Alp, 2026-11-27): yalnız okuma işi (ör. "ssh erişimi / IdM kurulu mu") — envanter + iş kaydı aynı düzende, değişiklik YOK.
 # Ana envanter dizinindeki iş envanteri adı (tarihli kopya: hosts-20261022-dn29000.ini, hosts-20261112-kriz.ini) — kaynak sayılmaz.
@@ -56,14 +57,27 @@ def calisma_koku():
     if ortam:
         return os.path.abspath(os.path.expanduser(ortam))
     c = a = os.getcwd()
-    for _ in range(3):
-        if os.path.basename(a) == "dn" and any(os.path.isdir(os.path.join(os.path.dirname(a), k)) for k in ("ansible", "inventories", "inventory")):
-            return os.path.dirname(a)
+    for _ in range(4):
+        if os.path.basename(a) in ("dn", "is"):  # …/[isler/]dn/<no>[/logs]
+            ust = os.path.dirname(a)
+            if os.path.basename(ust) == "isler":
+                ust = os.path.dirname(ust)
+            if any(os.path.isdir(os.path.join(ust, k)) for k in ("ansible", "inventories", "inventory")):
+                return ust
         a = os.path.dirname(a)
     sabit = os.path.abspath(os.path.expanduser(os.environ.get("OPS_SABIT_KOK") or SABIT_KOK))  # test: OPS_SABIT_KOK=/yok
     if os.path.isdir(sabit):
         return sabit
     return c
+
+
+def is_koku(kok):
+    """İşlerin kökü (Alp, 2026-12-10): <çalışma kökü>/isler — dn/, is/, cikti/ onun altında. Taşınmamış eski düzende (kökte dn/ ya da is/
+    var, isler/ yok) çalışma kökünün kendisi."""
+    d = os.path.join(kok, "isler")
+    if os.path.isdir(d) or not any(os.path.isdir(os.path.join(kok, x)) for x in ("dn", "is")):
+        return d
+    return kok
 
 
 def aralik_ac(t):
@@ -329,6 +343,9 @@ def main(argv):
         os.chdir(calisma)  # yollar çalışma dizinine göre basılır (dn/<no>/…)
         if not cwd.startswith(calisma + os.sep):
             print("ℹ️ çalışma kökü: %s — aşağıdaki yollar buraya göre; komutları `cd %s` ile buradan çalıştır" % (calisma, calisma))
+    global IS_DIZIN, DN_DIZIN, CIKTI
+    isk = os.path.relpath(is_koku(calisma))  # "isler" (yeni düzen) ya da "." (taşınmamış eski düzen)
+    IS_DIZIN, DN_DIZIN, CIKTI = (os.path.normpath(os.path.join(isk, x)) for x in ("is", "dn", "cikti"))
     if argv[0] == "--liste":
         return liste()
     dosya_arg, notu, is_grup, asama, yenile, erisim_yok, kalan = [], "", "", "", False, False, []
@@ -598,9 +615,9 @@ def main(argv):
     pb = os.path.join(is_dizin, "01-<ad>.yaml") if is_dizin else "ansible/playbooks/<NN>-<ad>.yaml"
     if calisma != cwd:
         print("çalışma dizini: %s (yollar buna göre)" % calisma)
-    print("okuma (çok sunucu, tek komut — for … ssh döngüsü yazma): ansible all -i %s -m shell -a '<okuma>' -t cikti/filo/<etiket>" % yol)
+    print("okuma (çok sunucu, tek komut — for … ssh döngüsü yazma): ansible all -i %s -m shell -a '<okuma>' -t %s/filo/<etiket>" % (yol, CIKTI))
     if tur == "kontrol":  # Alp, 2026-11-27: kontrol = yalnız okuma; değişiklik yolu basılmaz
-        print("kontrol: YALNIZ OKUMA — sonuç tablosu: python3 %s cikti/filo/<etiket>" % os.path.normpath(os.path.join(BURASI, "..", "filo-kontrol", "filo-tablo.py")))
+        print("kontrol: YALNIZ OKUMA — sonuç tablosu: python3 %s %s/filo/<etiket>" % (os.path.normpath(os.path.join(BURASI, "..", "filo-kontrol", "filo-tablo.py")), CIKTI))
         print("  değişiklik gerekirse YAPMA: bulguyu yaz, kullanıcıya sor (CN / kriz / kurulum ayrı iş, ayrı etiket)")
         if is_dizin and not os.path.isfile(os.path.join(is_dizin, "logs", "plan.md")):
             print("iş kaydı (README.md + logs/, aynı dizin): python3 %s ac %s --istek \"<kullanıcının cümlesi>\""

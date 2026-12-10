@@ -181,11 +181,11 @@ printf '# yorum\n1a k1 10.0.0.5 443,8000\n3a g 10.0.0.21-22 22\n5 yok sunucu.orn
 python3 "$B/filo-kontrol/erisim-kural.py" komut ek-kural.txt -i ek.ini > ek0.txt 2>&1
 icerir "erisim-kural: aralık açılır" ek0.txt "/dev/tcp/10.0.0.22/22"
 icermez "erisim-kural: döngü yok (kilit salt-okunur tanısın)" ek0.txt "for t in"
-icerir "erisim-kural: tree dizini kural adıyla" ek0.txt "-t cikti/filo/kural/3a"
-mkdir -p cikti/filo/kural/1a cikti/filo/kural/3a
-printf '%s' '{"rc":0,"stdout":"K 10.0.0.5 443 ACIK\nK 10.0.0.5 8000 ZAMAN_ASIMI"}' > cikti/filo/kural/1a/k1
-printf '%s' '{"rc":0,"stdout":"K 10.0.0.21 22 ACIK\nK 10.0.0.22 22 RED"}' > cikti/filo/kural/3a/k1
-printf '%s' '{"unreachable":true,"msg":"ssh: connect to host k2 port 22: Connection timed out"}' > cikti/filo/kural/3a/k2
+icerir "erisim-kural: tree dizini kural adıyla" ek0.txt "-t isler/cikti/filo/kural/3a"
+mkdir -p isler/cikti/filo/kural/1a isler/cikti/filo/kural/3a
+printf '%s' '{"rc":0,"stdout":"K 10.0.0.5 443 ACIK\nK 10.0.0.5 8000 ZAMAN_ASIMI"}' > isler/cikti/filo/kural/1a/k1
+printf '%s' '{"rc":0,"stdout":"K 10.0.0.21 22 ACIK\nK 10.0.0.22 22 RED"}' > isler/cikti/filo/kural/3a/k1
+printf '%s' '{"unreachable":true,"msg":"ssh: connect to host k2 port 22: Connection timed out"}' > isler/cikti/filo/kural/3a/k2
 python3 "$B/filo-kontrol/erisim-kural.py" ozet ek-kural.txt -i ek.ini > ek1.txt 2>&1; echo "rc=$?" >> ek1.txt
 icerir "erisim-kural: açık" ek1.txt "10.0.0.5                           443    AÇIK"
 icerir "erisim-kural: zaman aşımı = FW" ek1.txt "ZAMAN AŞIMI (FW/yol)"
@@ -1106,14 +1106,14 @@ unset IS_KAYIT_KOK IS_DN_KOK
 # Sabit kök (Alp, 2026-11-23: "genelde orada çalışıyorum … sabit olabilir"): opencode başka dizinde açılsa da dn/ aynı yerde
 mkdir -p sabitkok/ansible baskadizin
 (cd baskadizin && OPS_CALISMA_KOK="$PWD/../sabitkok" IS_KAYIT_KOK="$PWD/../iskok2" python3 "$IK" ac x --cn 31000 > ../iks.txt 2>&1)
-[ -f sabitkok/dn/31000/README.md ] && gecti "sabit kök: is-kaydi dn/ sabit kökte (cwd başka)" || kaldi "sabit kök is-kaydi: $(cat iks.txt)"
+[ -f sabitkok/isler/dn/31000/README.md ] && gecti "sabit kök: is-kaydi dn/ sabit kökte (cwd başka)" || kaldi "sabit kök is-kaydi: $(cat iks.txt)"
 [ ! -d baskadizin/dn ] && gecti "sabit kök: cwd'de dn/ açılmaz" || kaldi "cwd'de dn açıldı"
 # CN'siz iş: is-envanter.py + is-kaydi.py aynı etiketle aynı dizinde (Alp, 2026-11-23: "host dosyası her zaman kendi dizininde")
 mkdir -p ortak/ansible/inventories && printf '[w]\nkrz01 ansible_host=10.0.0.5\n' > ortak/ansible/inventories/hosts.ini
 (cd baskadizin && OPS_CALISMA_KOK="$PWD/../ortak" python3 "$B/ansible/is-envanter.py" kriz-elektrik krz01 --erisim-yok > /dev/null 2>&1
  OPS_CALISMA_KOK="$PWD/../ortak" python3 "$IK" ac kriz-elektrik --istek "kesinti" > ../iko.txt 2>&1)
-ls ortak/is/*-kriz-elektrik/hosts.ini > /dev/null 2>&1 && ls ortak/is/*-kriz-elektrik/logs/plan.md > /dev/null 2>&1 && [ "$(ls ortak/is | wc -l)" -eq 1 ] \
-  && gecti "CN'siz: envanter + iş kaydı aynı dizin (is/<gün>-<etiket>/)" || kaldi "CN'siz ortak dizin: $(ls -R ortak/is 2>&1 | head -6)"
+ls ortak/isler/is/*-kriz-elektrik/hosts.ini > /dev/null 2>&1 && ls ortak/isler/is/*-kriz-elektrik/logs/plan.md > /dev/null 2>&1 && [ "$(ls ortak/isler/is | wc -l)" -eq 1 ] \
+  && gecti "CN'siz: envanter + iş kaydı aynı dizin (is/<gün>-<etiket>/)" || kaldi "CN'siz ortak dizin: $(ls -R ortak/isler/is 2>&1 | head -6)"
 
 baslik "oturum-ozet.py (oturum kanıtlı özeti; 2026-11-03)"
 cat > oz.json << 'JSON'
@@ -1286,15 +1286,15 @@ fi
 baslik "is-envanter sabit kök (OPS_CALISMA_KOK; Alp 2026-11-23)"
 mkdir -p iesk/ansible/inventories iesb && printf '[web]\nweb01 ansible_host=10.0.0.1\n' > iesk/ansible/inventories/hosts.ini
 (cd iesb && OPS_CALISMA_KOK="$PWD/../iesk" python3 "$B/ansible/is-envanter.py" 31001 web01 --erisim-yok > ../iesk.txt 2>&1)
-[ -f iesk/dn/31001/hosts.ini ] && gecti "sabit kök: iş envanteri kökte" || kaldi "sabit kök is-envanter: $(head -3 iesk.txt)"
-icerir "sabit kök: ana envanterden okundu" iesk/dn/31001/hosts.ini "ansible_host=10.0.0.1"
+[ -f iesk/isler/dn/31001/hosts.ini ] && gecti "sabit kök: iş envanteri kökte" || kaldi "sabit kök is-envanter: $(head -3 iesk.txt)"
+icerir "sabit kök: ana envanterden okundu" iesk/isler/dn/31001/hosts.ini "ansible_host=10.0.0.1"
 icerir "sabit kök: cwd farklıysa kök bildirilir" iesk.txt "çalışma kökü:"
 
 baslik "is-envanter --grup (tire → _, G116)"
 mkdir -p ie && printf '[web]\nweb01 ansible_host=10.0.0.1\n' > ie/ana.ini
 (cd ie && python3 "$B/ansible/is-envanter.py" dnt1 web01 --grup os-upgrade-29107 --dosya ana.ini --erisim-yok >/dev/null 2>&1
  python3 "$B/ansible/is-envanter.py" dnt2 web01 --grup 29107-x --dosya ana.ini --erisim-yok >/dev/null 2>&1)
-cat ie/dn/dnt1/hosts.ini > ie1.txt 2>/dev/null; cat ie/dn/dnt2/hosts.ini > ie2.txt 2>/dev/null
+cat ie/isler/dn/dnt1/hosts.ini > ie1.txt 2>/dev/null; cat ie/isler/dn/dnt2/hosts.ini > ie2.txt 2>/dev/null
 icerir "tireli grup adı _ ile" ie1.txt "[os_upgrade_29107]"
 icermez "tireli grup başlığı yok" ie1.txt "[os-upgrade-29107]"
 icerir "rakamla başlayan grup g_ önekli" ie2.txt "[g_29107_x]"
@@ -1309,7 +1309,7 @@ baslik "is-envanter bulgu: 'ad  IP' satırı ansible_host, cümle sözcüğü al
 mkdir -p ieb
 (cd ieb && printf 'Bu sunucular da sep calisiyor mu? abcmaster1  127.0.0.11\nabcmaster2  127.0.0.12\nbulgu kapatiyoruz.\n' |
   python3 "$B/ansible/is-envanter.py" bulgu - --erisim-yok > ../ieb.txt 2>&1)
-cat ieb/is/*-bulgu/hosts.ini > ieb1.txt 2>/dev/null
+cat ieb/isler/is/*-bulgu/hosts.ini > ieb1.txt 2>/dev/null
 icerir "ad + IP → ansible_host" ieb1.txt "abcmaster1 ansible_host=127.0.0.11"
 grep -q '^127\.0\.0\.12 ' ieb1.txt && kaldi "IP ayrı host yazıldı" || gecti "IP ayrı host değil"
 grep -q -e '^sep ' -e '^bu ' -e '^bulgu ' ieb1.txt && kaldi "cümle sözcüğü host yazıldı" || gecti "cümle sözcüğü host değil"
@@ -1319,53 +1319,53 @@ baslik "is-envanter dn/<numara>/ düzeni (Alp, 2026-11-12: her değişiklik numa
 mkdir -p ied/ansible/inventories && printf '[dtl]\ndtlweb01 ansible_host=10.0.0.11\ndtlweb02 ansible_host=10.0.0.12\n[stl]\nstlweb01 ansible_host=10.0.0.21\n' > ied/ansible/inventories/hosts.ini
 IE="$B/ansible/is-envanter.py"
 (cd ied && python3 "$IE" 29000 dtlweb01 dtlweb02 --erisim-yok > ../ied1.txt 2>&1)
-[ -f ied/dn/29000/hosts.ini ] && gecti "yalın numara → dn/<numara>/hosts.ini" || kaldi "dn yolu: $(cat ied1.txt | head -3)"
-icerir "çıktı: değişiklik şablondan, iş dizininde" ied1.txt "sablon/reboot.yaml dn/29000/01-reboot.yaml"
+[ -f ied/isler/dn/29000/hosts.ini ] && gecti "yalın numara → dn/<numara>/hosts.ini" || kaldi "dn yolu: $(cat ied1.txt | head -3)"
+icerir "çıktı: değişiklik şablondan, iş dizininde" ied1.txt "sablon/reboot.yaml isler/dn/29000/01-reboot.yaml"
 icerir "çıktı: önce tek sunucu" ied1.txt "önce -l <tek sunucu>"
-icerir "çıktı: standart komut log'lu" ied1.txt "ANSIBLE_LOG_PATH=dn/29000/logs/01-reboot.log"
+icerir "çıktı: standart komut log'lu" ied1.txt "ANSIBLE_LOG_PATH=isler/dn/29000/logs/01-reboot.log"
 icerir "çıktı: durum betiği" ied1.txt "is-durum.py"
 icerir "çıktı: for … ssh yok" ied1.txt "for … ssh döngüsü yazma"
 icerir "çıktı: iş kaydı komutu" ied1.txt "is-kaydi.py ac"
 (cd ied && python3 "$IE" dn29000 dtlweb02 dtlweb01 --erisim-yok > ../ied2.txt 2>&1)
-icerir "aynı sunucular (dn önekli yazım, sıra farklı) → yeniden yazılmaz" ied2.txt "zaten var (aynı sunucular): dn/29000/hosts.ini"
+icerir "aynı sunucular (dn önekli yazım, sıra farklı) → yeniden yazılmaz" ied2.txt "zaten var (aynı sunucular): isler/dn/29000/hosts.ini"
 (cd ied && python3 "$IE" 29000 stlweb01 --erisim-yok > ../ied3.txt 2>&1; echo "rc=$?" >> ../ied3.txt)
 icerir "aynı grup farklı sunucular → yazılmaz (rc=2)" ied3.txt "rc=2"
 icerir "farklı sunucularda grup adı önerilir" ied3.txt "--ad <ad>"
-icermez "ilk dosya değişmedi" ied/dn/29000/hosts.ini "stlweb01"
+icermez "ilk dosya değişmedi" ied/isler/dn/29000/hosts.ini "stlweb01"
 (cd ied && python3 "$IE" 29000 stl --ad STL --erisim-yok > ../ied4.txt 2>&1)
-icerir "--ad → aynı hosts.ini içinde grup" ied/dn/29000/hosts.ini "[stl]"
-icerir "--ad: önceki sunucular korunur" ied/dn/29000/hosts.ini "dtlweb01"
-[ ! -f ied/dn/29000/hosts-stl.ini ] && gecti "--ad ayrı dosya açmaz" || kaldi "hosts-stl.ini açıldı"
+icerir "--ad → aynı hosts.ini içinde grup" ied/isler/dn/29000/hosts.ini "[stl]"
+icerir "--ad: önceki sunucular korunur" ied/isler/dn/29000/hosts.ini "dtlweb01"
+[ ! -f ied/isler/dn/29000/hosts-stl.ini ] && gecti "--ad ayrı dosya açmaz" || kaldi "hosts-stl.ini açıldı"
 (cd ied && python3 "$IE" 29000 dtlweb01 --ad stl --erisim-yok > ../ied4b.txt 2>&1; echo "rc=$?" >> ../ied4b.txt)
 icerir "var olan grup farklı sunucu → yazılmaz" ied4b.txt "rc=2"
 (cd ied && python3 "$IE" 29000 dtlweb01 --ad stl --yenile --erisim-yok > ../ied4c.txt 2>&1)
-(cd ied && grep -A3 '^\[stl\]$' dn/29000/hosts.ini | tail -n +2 > ../ied4d.txt)
+(cd ied && grep -A3 '^\[stl\]$' isler/dn/29000/hosts.ini | tail -n +2 > ../ied4d.txt)
 icerir "--yenile grubu değiştirir" ied4d.txt "dtlweb01"
 # yapıştırılan liste: başlık satırları grup olur, CN satırı sunucu sayılmaz (Alp 2026-11-12: "aynı host dosyasına … gruplandırabilirsin")
 printf 'CN: 29001\nDTL sunucuları (2):\n- DTLWEB01\n- dtlweb02\nSTL:\n stlweb01\n' | (cd ied && python3 "$IE" 29001 - --erisim-yok > ../ied9.txt 2>&1)
-icerir "başlık → [dtl]" ied/dn/29001/hosts.ini "[dtl]"
-icerir "başlık → [stl]" ied/dn/29001/hosts.ini "[stl]"
-icermez "CN satırı sunucu değil" ied/dn/29001/hosts.ini "29001  #"
-icermez "envanterde olmayan yok (hepsi bulundu)" ied/dn/29001/hosts.ini "[is_ek]"
+icerir "başlık → [dtl]" ied/isler/dn/29001/hosts.ini "[dtl]"
+icerir "başlık → [stl]" ied/isler/dn/29001/hosts.ini "[stl]"
+icermez "CN satırı sunucu değil" ied/isler/dn/29001/hosts.ini "29001  #"
+icermez "envanterde olmayan yok (hepsi bulundu)" ied/isler/dn/29001/hosts.ini "[is_ek]"
 # DNS: envanterde olmayan ad çözülür (IP yorumda, ansible_host yazılmaz — kilit yetkisi ad ile), çözülmeyen işaretlenir; ssh TCP denemesi
 (cd ied && python3 "$IE" 29002 localhost yok-boyle-sunucu-x9 > ../ied10.txt 2>&1)
-icerir "DNS: localhost çözüldü" ied/dn/29002/hosts.ini "localhost  # DNS: localhost"
-icermez "DNS IP'si ansible_host olarak yazılmaz" ied/dn/29002/hosts.ini "localhost ansible_host="
-icerir "çözülmeyen işaretlenir" ied/dn/29002/hosts.ini "yok-boyle-sunucu-x9  # DNS'te yok"
+icerir "DNS: localhost çözüldü" ied/isler/dn/29002/hosts.ini "localhost  # DNS: localhost"
+icermez "DNS IP'si ansible_host olarak yazılmaz" ied/isler/dn/29002/hosts.ini "localhost ansible_host="
+icerir "çözülmeyen işaretlenir" ied/isler/dn/29002/hosts.ini "yok-boyle-sunucu-x9  # DNS'te yok"
 icerir "çıktı: erişim özeti" ied10.txt "erişim: ssh portu açık"
 icerir "çıktı: ansible ping önerisi" ied10.txt "-m ping -o"
 (cd ied && python3 "$IE" kriz stlweb01 --erisim-yok > ../ied5.txt 2>&1)
-ls ied/is/[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]-kriz/hosts.ini > /dev/null 2>&1 && gecti "CN'siz (kriz) → is/<YYYYMMDD>-kriz/hosts.ini (kendi dizininde)" || kaldi "kriz: $(head -2 ied5.txt)"
+ls ied/isler/is/[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]-kriz/hosts.ini > /dev/null 2>&1 && gecti "CN'siz (kriz) → is/<YYYYMMDD>-kriz/hosts.ini (kendi dizininde)" || kaldi "kriz: $(head -2 ied5.txt)"
 ls ied/ansible/inventories/hosts-*-kriz.ini > /dev/null 2>&1 && kaldi "CN'siz envanter ana envanter dizinine yazıldı" || gecti "CN'siz: ana envanter dizinine yazılmaz"
 # kontrol türü (Alp 2026-11-27): yalnız okuma — envanter aynı düzende, değişiklik/playbook yolu basılmaz
 (cd ied && python3 "$IE" kontrol-idm stlweb01 --erisim-yok > ../ied5k.txt 2>&1)
-ls ied/is/[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]-kontrol-idm/hosts.ini > /dev/null 2>&1 && gecti "kontrol → is/<gün>-kontrol-idm/hosts.ini" || kaldi "kontrol: $(head -2 ied5k.txt)"
+ls ied/isler/is/[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]-kontrol-idm/hosts.ini > /dev/null 2>&1 && gecti "kontrol → is/<gün>-kontrol-idm/hosts.ini" || kaldi "kontrol: $(head -2 ied5k.txt)"
 icerir "kontrol: yalnız okuma satırı" ied5k.txt "kontrol: YALNIZ OKUMA"
 icermez "kontrol: playbook/değişiklik yolu yok" ied5k.txt "ansible-playbook"
 icerir "kontrol: iş kaydı aynı etiket" ied5k.txt "ac kontrol-idm"
-(cd ied/dn/29000 && python3 "$IE" 29000 dtlweb01 dtlweb02 --erisim-yok > ../../../ied6.txt 2>&1)
-icerir "iş dizininin içinden çalıştırılınca kök aynı" ied6.txt "dn/29000/hosts.ini"
-[ ! -d ied/dn/29000/dn ] && gecti "iç içe dn/ açılmadı" || kaldi "iç içe dn/"
+(cd ied/isler/dn/29000 && python3 "$IE" 29000 dtlweb01 dtlweb02 --erisim-yok > ../../../../ied6.txt 2>&1)
+icerir "iş dizininin içinden çalıştırılınca kök aynı" ied6.txt "isler/dn/29000/hosts.ini"
+[ ! -d ied/isler/dn/29000/dn ] && gecti "iç içe dn/ açılmadı" || kaldi "iç içe dn/"
 (cd ied && python3 "$IE" --liste > ../ied7.txt 2>&1)
 icerir "--liste: dn altı" ied7.txt "dn/29001/hosts.ini"; icerir "--liste: CN'siz" ied7.txt "-kriz/hosts.ini"
 # iş envanteri kaynak sayılmaz: dn/ altı ana envanter aramasına girmez
@@ -1376,11 +1376,15 @@ icermez "kume-bul tarihli iş envanterini kaynak saymaz" ied8.txt "kriz.ini"
 baslik "§1c standart (Alp 2026-11-12: \"insan gibi yaz, loglarını görebil, ilk 3'ü / %10'u / hızlı\")"
 # başlıkta / ve Türkçe harf: "STL/SXL sunucuları (8):" sunucu sayılmaz, grup stl_sxl olur; ad olmayan sözcük dosyaya girmez
 printf 'STL/SXL sunucuları (2):\nstlweb01\ndtlweb01 sunucuları\nDTL ERİŞİM:\ndtlweb02\n' | (cd ied && python3 "$IE" 29003 - --erisim-yok > ../std1.txt 2>&1)
-icerir "STL/SXL başlığı → [stl_sxl]" ied/dn/29003/hosts.ini "[stl_sxl]"
-icermez "stl/sxl host satırı olmaz" ied/dn/29003/hosts.ini "stl/sxl"
-icermez "Türkçe sözcük host olmaz" ied/dn/29003/hosts.ini "sunucuları  #"
+icerir "STL/SXL başlığı → [stl_sxl]" ied/isler/dn/29003/hosts.ini "[stl_sxl]"
+icermez "stl/sxl host satırı olmaz" ied/isler/dn/29003/hosts.ini "stl/sxl"
+icermez "Türkçe sözcük host olmaz" ied/isler/dn/29003/hosts.ini "sunucuları  #"
 icerir "alınmayan sözcük ekranda söylenir" std1.txt "sunucu adı değil, alınmadı: sunucuları"
-icerir "DTL ERİŞİM → [dtl]" ied/dn/29003/hosts.ini "[dtl]"
+icerir "DTL ERİŞİM → [dtl]" ied/isler/dn/29003/hosts.ini "[dtl]"
+# taşınmamış eski düzen (Alp 2026-12-10: işler isler/ altına taşınır; taşınmamış sahada kökteki dn/ kullanılmaya devam eder)
+mkdir -p esk/ansible/inventories esk/dn && cp ied/ansible/inventories/hosts.ini esk/ansible/inventories/ 2>/dev/null
+(cd esk && python3 "$IE" 29010 dtlweb01 --erisim-yok > ../esk1.txt 2>&1)
+[ -f esk/dn/29010/hosts.ini ] && [ ! -d esk/isler ] && gecti "eski düzen: kökte dn/ varsa oraya yazar, isler/ açmaz" || kaldi "eski düzen: $(head -3 esk1.txt)"
 # şablonlar: sözdizimi, denetim temiz, hosts: all + serial + reboot modülü
 SB="$B/ansible/sablon"
 mkdir -p std/dn/29000/logs && printf '[stl]\nsx01\nsx02\nsx03\nsx04\n[dtl]\ndt01\ndt02\n' > std/dn/29000/hosts.ini
@@ -1774,7 +1778,7 @@ icerir "platform: tek ansible komutu, tüm master'lar" plt1.txt "ansible 'gmas1,
 icerir "platform: tür Rancher alanlarından" plt1.txt "küme=gelistirme · tür imported/rke2"
 icerir "platform: türü olmayan küme 'bilinmiyor'" plt1.txt "küme=local · tür bilinmiyor"
 icerir "platform: eski harita uyarısı" plt1.txt "gün önce üretildi (2026-01-02)"
-icerir "platform: çıktı dizini mutlak" plt1.txt "--tree $PWD/plt/cikti/platform/rancher-ornek-"
+icerir "platform: çıktı dizini mutlak" plt1.txt "--tree $PWD/plt/isler/cikti/platform/rancher-ornek-"
 # başka dizinde açılınca (Alp 2026-12-09): envanter sabit kökten, yollar mutlak
 PK="$PWD/plt"; (cd / && OPS_SABIT_KOK="$PK" python3 -I "$B/kume-bul/kume-bul.py" platform rancher-ornek 2>&1) > plt1b.txt
 icerir "platform: başka dizinde sabit kökten okur" plt1b.txt "Platform rancher-ornek — 2 küme"

@@ -29,8 +29,8 @@ Kaynak etiketi: **(Alp)** kurum bilgisi · **(RH)** RHEL 10 *Security hardening*
 ```bash
 B=/root/ai/opencode/knowledge/skills/approved
 python3 $B/rhel-aide/aide-ozet.py komut        # sunucuda çalışacak komutu basar (yalnız okur: rpm, stat, grep, findmnt, cat aide.conf)
-ansible <grup> -i <envanter> -m raw -f 30 -T 5 --task-timeout 60 -t cikti/filo/aide -a '<basılan komut>'
-python3 $B/rhel-aide/aide-ozet.py cikti/filo/aide --grup <grup> -i <envanter>
+ansible <grup> -i <envanter> -m raw -f 30 -T 5 --task-timeout 60 -t isler/cikti/filo/aide -a '<basılan komut>'
+python3 $B/rhel-aide/aide-ozet.py isler/cikti/filo/aide --grup <grup> -i <envanter>
 ```
 
 Tek sunucu: `ssh root@<sunucu> '<basılan komut>'` çıktısı okunur. Betik **aynen aktarılır**:

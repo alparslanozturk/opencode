@@ -46,9 +46,13 @@ def calisma_koku():
     if ortam:
         return os.path.abspath(os.path.expanduser(ortam))
     c = a = os.getcwd()
-    for _ in range(3):
-        if os.path.basename(a) == "dn" and any(os.path.isdir(os.path.join(os.path.dirname(a), k)) for k in ("ansible", "inventories", "inventory")):
-            return os.path.dirname(a)
+    for _ in range(4):
+        if os.path.basename(a) in ("dn", "is"):  # …/[isler/]dn/<no>[/logs]
+            ust = os.path.dirname(a)
+            if os.path.basename(ust) == "isler":
+                ust = os.path.dirname(ust)
+            if any(os.path.isdir(os.path.join(ust, k)) for k in ("ansible", "inventories", "inventory")):
+                return ust
         a = os.path.dirname(a)
     sabit = os.path.abspath(os.path.expanduser(os.environ.get("OPS_SABIT_KOK") or SABIT_KOK))  # test: OPS_SABIT_KOK=/yok
     if os.path.isdir(sabit):
@@ -56,8 +60,17 @@ def calisma_koku():
     return c
 
 
-DN_KOK = os.path.abspath(os.path.expanduser(os.environ.get("IS_DN_KOK") or os.path.join(calisma_koku(), "dn")))
-KOK = os.path.abspath(os.path.expanduser(os.environ.get("IS_KAYIT_KOK") or os.path.join(calisma_koku(), "is")))
+def is_koku(kok):
+    """İşlerin kökü (Alp, 2026-12-10): <çalışma kökü>/isler — dn/, is/, cikti/ onun altında. Taşınmamış eski düzende (kökte dn/ ya da is/
+    var, isler/ yok) çalışma kökünün kendisi."""
+    d = os.path.join(kok, "isler")
+    if os.path.isdir(d) or not any(os.path.isdir(os.path.join(kok, x)) for x in ("dn", "is")):
+        return d
+    return kok
+
+
+DN_KOK = os.path.abspath(os.path.expanduser(os.environ.get("IS_DN_KOK") or os.path.join(is_koku(calisma_koku()), "dn")))
+KOK = os.path.abspath(os.path.expanduser(os.environ.get("IS_KAYIT_KOK") or os.path.join(is_koku(calisma_koku()), "is")))
 ESKI_KOK = os.path.abspath(os.path.expanduser(os.environ.get("IS_ESKI_KOK") or "~/ai/work/is-kayitlari"))  # 2026-11-23 öncesi; yalnız okunur
 
 BASLIK = """- Açıldı: {zaman}

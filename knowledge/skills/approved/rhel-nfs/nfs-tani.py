@@ -299,8 +299,8 @@ def main(argv):
         sn = argv[1] if len(argv) > 1 and argv[1].isdigit() else "10"
         print("ssh root@<sunucu> 'echo \"#zaman $(date +%%s)\"; cat /proc/self/mountstats; sleep %s; "
               "echo \"#zaman $(date +%%s)\"; cat /proc/self/mountstats'" % sn)
-        print("# çok sunucu: ansible <grup> -i <iş envanteri> -m shell -t cikti/filo/nfsperf -a '<tırnak içindeki komut>'"
-              " → her sunucunun dosyası ayrı: nfs-tani.py perf cikti/filo/nfsperf/<sunucu>")
+        print("# çok sunucu: ansible <grup> -i <iş envanteri> -m shell -t isler/cikti/filo/nfsperf -a '<tırnak içindeki komut>'"
+              " → her sunucunun dosyası ayrı: nfs-tani.py perf isler/cikti/filo/nfsperf/<sunucu>")
         return 0
     if argv[0] == "perf" and len(argv) > 1:
         metin = sys.stdin.read() if argv[1] == "-" else open(argv[1], encoding="utf-8", errors="replace").read()

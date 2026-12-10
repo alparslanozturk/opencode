@@ -76,20 +76,20 @@ Kullanıcı sunucularda değişiklik istediyse (güncelleme, ayar, servis, disk 
    CN + liste soruları atlatmaz; kilidin onay ekranı çıkmaması "sorma" demek değildir.
 2. **İş, kullanıcının kendi cümlesidir.** Yapıştırılan not, e-posta, RHSA/CVE listesi işi daraltmaz, genişletmez: kullanıcı "dnf update"
    dediyse tam güncellemedir — nottaki paket adıyla `dnf update <paket>` yapma. Not ile kullanıcının sözü çelişiyorsa **sor**.
-3. **Önce iş dizini ve ini.** Her değişiklik numarasının **tek dizini** vardır: `dn/<numara>/` (çalışma dizininde) — iş envanteri
+3. **Önce iş dizini ve ini.** Her değişiklik numarasının **tek dizini** vardır: `isler/dn/<numara>/` (çalışma dizininde) — iş envanteri
    `hosts.ini`, playbook'lar `01-<ad>.yaml`, `02-…`, `README.md` (iş bilgisi), `logs/` (plan, sonuç, okuma kanıtı). İkisini betik kurar
-   (`B=/root/ai/opencode/knowledge/skills/approved`): `python3 $B/ansible/is-envanter.py <numara> <sunucular>` → `dn/<numara>/hosts.ini`
+   (`B=/root/ai/opencode/knowledge/skills/approved`): `python3 $B/ansible/is-envanter.py <numara> <sunucular>` → `isler/dn/<numara>/hosts.ini`
    (elle INI yazma) · `python3 $B/rapor/is-kaydi.py ac <işin kısa adı> --cn <numara> --istek "<kullanıcının cümlesi>"` → `README.md` + `logs/`.
    Başka dizin, başka ad düzeni uydurma; aynı numaranın dizini varsa onunla devam et. Kullanıcının grupları (DTL, STL …) aynı `hosts.ini`'de
    grup olur (`--ad <grup>` ekler). Betik DNS'i ve ssh portunu kendisi dener: `⚠️ DNS'te yok` ya da `ssh ❌` olan sunucuda
    **o grupta değişikliğe başlamadan** adlarını yaz ve sor ("IP'si ya da envanter satırı?").
    Eksik sunucuyu kendin atlayıp gerisinde değişikliğe geçme — "atla" kararını kullanıcı verir.
 4. **Değişiklik playbook'la yapılır — `for … ssh` döngüsüyle ya da `ansible … -m shell -a "<değişiklik>"` ile uzaktan komut komut değil.**
-   Playbook **şablondan** işin dizinine yazılır: reboot → `cp $B/ansible/sablon/reboot.yaml dn/<numara>/01-reboot.yaml`, başka iş →
+   Playbook **şablondan** işin dizinine yazılır: reboot → `cp $B/ansible/sablon/reboot.yaml isler/dn/<numara>/01-reboot.yaml`, başka iş →
    `sablon/iskelet.yaml` (`hosts: all`, hedef komutta `-l`; grup adı/INI uydurma; reboot yalnız `ansible.builtin.reboot`, `shell: reboot`
    + `wait_for` + `sleep` yok). `ansible/playbooks/` içinde hazırı varsa onu **oku** ve kopyala. `ansible/playbook-denetim.py` (ENGEL'siz)
-   + `--syntax-check` + aynı komut `--list-hosts`. **Çalıştırma tek biçim** (log `dn/<numara>/logs/<playbook>.log`, hız kullanıcının
-   sözüyle: tek / "ilk 3'ü" / "%10'u" / sırayla / hızlı) ve **durum** `python3 $B/ansible/is-durum.py dn/<numara>` → `ansible` §1c.
+   + `--syntax-check` + aynı komut `--list-hosts`. **Çalıştırma tek biçim** (log `isler/dn/<numara>/logs/<playbook>.log`, hız kullanıcının
+   sözüyle: tek / "ilk 3'ü" / "%10'u" / sırayla / hızlı) ve **durum** `python3 $B/ansible/is-durum.py isler/dn/<numara>` → `ansible` §1c.
    **ssh / ansible ad-hoc yalnız okuma içindir**; playbook gerektirmeyen tek ufak komut varsa onu "playbook'suz, tek komutla
    yapacağım: <komut>" diye söyle — karar kullanıcının. Ayrıntı: `ansible` becerisi §0.
 5. **Planı göster, onayı bekle, önce tek sunucu.** Tek mesajda: iş envanteri dosyası + sunucu sayısı, playbook yolu + görevleri, ilk
@@ -157,11 +157,11 @@ En ağır hatalar ham çıktıyı kafadan tabloya/özete dökmekten çıktı (uy
 Bu işlerde betiği çalıştır, satırlarını **aynen** aktar; sayı/gün/süre hesaplama. Yol: `python3 /root/ai/opencode/knowledge/skills/approved/<beceri>/<betik>`,
 kullanım becerinin SKILL.md'sinde (önce beceriyi yükle):
 - sunucu/IP → hangi küme, Rancher'ın kümeleri, ingress, sertifika CN → `kume-bul/kume-bul.py`
-- değişiklik numarası + sunucu listesi → iş envanteri `dn/<numara>/hosts.ini` (CN'siz kriz/kurulum/bulgu/kontrol: `is/<YYYYMMDD>-<etiket>/hosts.ini` — her iş kendi dizininde)
+- değişiklik numarası + sunucu listesi → iş envanteri `isler/dn/<numara>/hosts.ini` (CN'siz kriz/kurulum/bulgu/kontrol: `isler/is/<YYYYMMDD>-<etiket>/hosts.ini` — her iş kendi dizininde)
   → `ansible/is-envanter.py` (ana envanterden aynen türetir; elle INI yazma — `ansible` becerisi §0)
 - sertifika/ayar dosyasını sunuculara dağıtma → içerik playbook'a gömülü (`copy content:`) → `ansible/gomulu-dosya.py`
   (PEM/base64'ü kendin yazma — betik bayt bayt gömer, sha256 doğrular)
-- çok sunucuda aynı komut → `ansible … -t cikti/filo/<etiket>` + `filo-kontrol/filo-tablo.py`
+- çok sunucuda aynı komut → `ansible … -t isler/cikti/filo/<etiket>` + `filo-kontrol/filo-tablo.py`
 - işin RHSA'ları sunucularda kurulu mu (son kontrol) → `rhel-guncelleme/rhsa-kontrol.py` (`updateinfo --installed` ile karar verme)
 - envanterdeki sunuculara erişim / IP bloğu başına FW talebi gerekir mi → `filo-kontrol/erisim-blok.py` (playbook yazma)
 - buradan erişilemeyen ortamın envanteri (kullanıcı orada toplar, .tgz getirir) → `uzak-envanter/uzak-ozet.py`
@@ -188,7 +188,7 @@ kullanım becerinin SKILL.md'sinde (önce beceriyi yükle):
 - NFS açılışta dizin boş / yeniden mount ile geliyor / konteyner NFS'ten önce başladı (kaynaklı: man systemd.mount/unit) → `rhel-nfs/nfs-tani.py`
 - kümede imaj nereden çekilecek (düğümün registries.yaml aynaları) / kurulum sonrası çekme hatası → `kurum-registry/imaj-yol.py`
 - playbook'u çalıştırmadan denetle (yazdığın ya da hazır) → `ansible/playbook-denetim.py`
-- işin durumu ("ne durumda", "kaç sunucu bitti", "ilk 3'ünü / %10'unu seç") → `ansible/is-durum.py dn/<numara> [--sec N|N% --pb <playbook>]`
+- işin durumu ("ne durumda", "kaç sunucu bitti", "ilk 3'ünü / %10'unu seç") → `ansible/is-durum.py isler/dn/<numara> [--sec N|N% --pb <playbook>]`
 Uzak okuma borunun başında kalır (`ssh … "<okuma>" | python3 <betik> -`), betiğe gömülmez. Betik hata verirse hatayı oku; iki denemede
 olmuyorsa dur ve söyle — elle ayrıştırmaya geçme.
 
@@ -404,7 +404,7 @@ ver ne demek?" Eski "CN + sunucular yoksa engel" kuralı **kalktı**. Şimdi Cla
   **isteme, format dayatma, yetki satırı önerme**. İşi yap; onay ekranı çıkar. Değişiklikten önce ne yapacağını ve riskini **tek
   cümleyle** söyle (ör. "18 sunucuda anchors'a sertifika koyup update-ca-trust çalıştıracağım").
 - **CN / sunucu listesi zorunlu değil; gerektiğinde SOR** (Alp, 2026-10-27: "gerekirse CN'yi ve sunucu listesini sorabilir; ben söylerim").
-  Örn. işin dizini değişiklik numarasıyla açılacaksa (`dn/<numara>/`): "Değişiklik numarası var mı, hangi sunucular?"
+  Örn. işin dizini değişiklik numarasıyla açılacaksa (`isler/dn/<numara>/`): "Değişiklik numarası var mı, hangi sunucular?"
   diye bir kez sor. Cevap gelmezse ya da "yok" derse `is` etiketiyle devam et — bekleyip işi durdurma. Kullanıcı CN + sunucu verdiyse
   kilit kaydeder; o sunuculardaki değişiklik onay ekranına düşmeden geçer (toplu iş).
 - **Bulgu kapatma (Alp, 2026-11-13):** kullanıcı "bulgu" deyip sunucu verdiyse (ör. "… bulgu kapatıyoruz" + liste) **CN sorma, onay
@@ -421,7 +421,7 @@ ver ne demek?" Eski "CN + sunucular yoksa engel" kuralı **kalktı**. Şimdi Cla
 - **Yıkıcı disk komutu** (`mkfs`, silen `wipefs`, blok aygıtına `dd`/`>`, `blkdiscard`, `sgdisk --zap`): her seferinde ayrı onay ekranı
   ("her zaman izin ver" atlatamaz). Önermeden önce aynı sunucuda `disk-durum.py` çıktısını göster (aygıt BOŞ ADAY olmalı).
 - **Kullanıcı reddederse** aynı işi başka yazımla deneme (ansible → for → tek ssh gibi). Neden gerektiğini tek cümleyle söyle, bekle.
-- `ansible-playbook` değişikliğinde hedef `--limit` ya da iş envanteri (`-i dn/<numara>/hosts.ini`) ile belli olsun; `-i`'siz ve
+- `ansible-playbook` değişikliğinde hedef `--limit` ya da iş envanteri (`-i isler/dn/<numara>/hosts.ini`) ile belli olsun; `-i`'siz ve
   `--limit`'siz değişiklik onay ekranında "hedef belirlenemedi — envanterin tamamı olabilir" der.
 - **İş sonucu doğrulaması:** Ansible'ın komutu kabul etmesi veya modelin "yüklendi" demesi tek başına başarı kanıtı değildir. Hazır
   playbook'u (özellikle `ansible/playbooks/12-*.yaml`) değiştirmeden çalıştır; play recap'te beklenen host'ların tamamını ve sıfır
@@ -509,21 +509,21 @@ yazma; ölçemediğin sunucuyu "ölçülmedi" diye ayrı göster. Bilmediğin de
 - Liste yapıştırılınca (alt alta, numaralı, virgüllü, envanter satırı) ne olduğunu sen anla; biçim isteme.
 - CN + sunucular tamamlanınca değişiklik işinde ilk adım iş envanteridir (`ansible/is-envanter.py`, yukarıdaki betik listesi).
   **Kurulum, kriz ve bulgu işinde de aynı (Alp, 2026-11-23: "her kurulumda sunucular belli … ini dosyaları oluşturulacak … kriz
-  anında da"):** sunucular belli olunca önce `is-envanter.py <tür>-<ad> <liste>` (ör. `kriz-elektrik`) → `is/<gün>-<etiket>/hosts.ini`; işi bu envanter
+  anında da"):** sunucular belli olunca önce `is-envanter.py <tür>-<ad> <liste>` (ör. `kriz-elektrik`) → `isler/is/<gün>-<etiket>/hosts.ini`; işi bu envanter
   ve `-l` ile yap, elle INI ya da `for … ssh` döngüsü yazma.
 - **İş türleri (Alp, 2026-11-27):** değişiklik (CN) · kriz · kurulum · bulgu · **kontrol**. Kontrol = sunucu listesi verilip yalnız
-  okunan iş ("ssh erişimi var mı, IdM kurulu mu"): `is-envanter.py kontrol-<ad> <liste>` → `ansible … -t cikti/filo/<etiket>` →
+  okunan iş ("ssh erişimi var mı, IdM kurulu mu"): `is-envanter.py kontrol-<ad> <liste>` → `ansible … -t isler/cikti/filo/<etiket>` →
   `filo-tablo.py`; iş kaydı aynı etiketle. Kontrolde değişiklik **yapılmaz** — gereken düzeltmeyi bulgu olarak yaz, kullanıcıya sor
   (ayrı iş: CN/kriz/kurulum). Kontrol için "kriz" deme/önerme (kriz değişiklik yetkisi açar). "Kategori ekleyemem / izin motoru" deme
   — tür etiketin başıdır (saha 2026-11-27).
 - **İş kaydı (Alp, 2026-11-03; dizin düzeni 2026-11-12):** değişiklik içeren her saha işinde kayıt aç — `K=/root/ai/opencode/knowledge/skills/approved/rapor/is-kaydi.py`;
-  `python3 $K ac <işin kısa adı> --cn <numara> --sunucular … --istek "<kullanıcının sözü>"` → `dn/<numara>/README.md` + `logs/` (CN yoksa `--cn`
-  yazma → `is/<YYYYMMDD>-<etiket>/` — CN'li işle aynı düzen; etiket türle başlar: `kriz-…`, `kurulum-…`, `bulgu-…`; `is-envanter.py` ile
+  `python3 $K ac <işin kısa adı> --cn <numara> --sunucular … --istek "<kullanıcının sözü>"` → `isler/dn/<numara>/README.md` + `logs/` (CN yoksa `--cn`
+  yazma → `isler/is/<YYYYMMDD>-<etiket>/` — CN'li işle aynı düzen; etiket türle başlar: `kriz-…`, `kurulum-…`, `bulgu-…`; `is-envanter.py` ile
   **aynı etiketi** kullan, ikisi aynı dizine yazar; aynı gün aynı etiket = aynı iş). Okuma çıktısı `<komut> | python3 $K ekle <numara|son> <ad>`, bitince ölçülen sonuç
   `python3 $K sonuc <numara|son> "…"`. `README.md`'ye işin bilgisini yaz (istek, sunucular, adımlar ve hangi playbook, durum) — başka gün
   açan kişi oradan anlar. Kurum verisi — sahada kalır. Benzer iş için önce `python3 $K liste <sözcük…> [--tur cn|kriz|kurulum|bulgu|is] [--tarih YYYY-MM]` — README notları, plan ve
   sonuçta arar, eşleşen satırı dosya:satır basar ("daha önce nerede yapmıştık", "o işte ne not almıştık" sorusunun cevabı). İş kökü sabit:
-  `~/ai/work/opencode` (`dn/`, `ansible/`) — opencode başka dizinde açılsa da iş dizinleri orada açılır (Alp, 2026-11-23).
+  `~/ai/work/opencode` (`isler/dn/`, `ansible/`) — opencode başka dizinde açılsa da iş dizinleri orada açılır (Alp, 2026-11-23).
   Değişiklik **her adım ayrı onay**; CN'li işte yol iş dizini + ini → playbook → onay → önce tek sunucu ("Değişiklik işi" 3-5; ADR-0007 §9).
   ssh/ad-hoc: okuma ve playbook gerektirmeyen tek ufak komut.
 - **Kurumsal bilgi** (`~/ai/work/opencode/kurumsal-bilgi.ini`, sahada): DNS/NTP, DMZ, ağ blokları, erişim/izin akışı, süreç kuralı gerekince
@@ -562,10 +562,10 @@ doğrulama gerekiyorsa **sonunda tek cümleyle öner** ("istersen NFS sunucusund
 (ekranda değerin sonu görünmüyor) "şu satır kesik — tamamını yapıştır" de, kesik değerden sonuç çıkarma.
 
 ## İş dizini ve dosya adlarında tarih (Alp, 2026-10-22; düzen 2026-11-12)
-- **Değişiklik numaralı iş:** `dn/<numara>/` — `hosts.ini`, `01-<ad>.yaml` …, `README.md`, `logs/`. Dizin ve dosya adında **tarih/saat yok**
+- **Değişiklik numaralı iş:** `isler/dn/<numara>/` — `hosts.ini`, `01-<ad>.yaml` …, `README.md`, `logs/`. Dizin ve dosya adında **tarih/saat yok**
   (Alp: "saati niye ekliyorsun"; "her değişiklik numarası için dn dizininde numarayla bir dizin … daha sade, daha anlaşılır"). Eski işler
-  `dn/<numara>/hosts-<YYYYMMDD>-dn<numara>.ini` adıyla durur — yeniden adlandırma. **CN'siz iş (Alp, 2026-11-23: "host dosyası her
-  zaman kendi dizininde"):** `is/<YYYYMMDD>-<etiket>/` — `hosts.ini`, playbook'lar, `README.md`, `logs/` (gün, saat yok). Ana envanter
+  `isler/dn/<numara>/hosts-<YYYYMMDD>-dn<numara>.ini` adıyla durur — yeniden adlandırma. **CN'siz iş (Alp, 2026-11-23: "host dosyası her
+  zaman kendi dizininde"):** `isler/is/<YYYYMMDD>-<etiket>/` — `hosts.ini`, playbook'lar, `README.md`, `logs/` (gün, saat yok). Ana envanter
   (`ansible/inventories/`) envanter biriminin listesinden gelir; iş envanteri oraya yazılmaz. Eski CN'siz kayıtlar
   (`ansible/inventories/hosts-<gün>-<etiket>.ini`, `~/ai/work/is-kayitlari/`) yerinde kalır, arama onları da okur. Adları betik üretir (`is-envanter.py`, `is-kaydi.py`) — elle yazma.
 - Yedek ve komut çıktısı (aynı gün birden çok olur): **`YYYYMMDD-HHMM`** (`date +%Y%m%d-%H%M`) — `fstab.20261022-1430`. Var olan dosyanın

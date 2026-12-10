@@ -240,7 +240,7 @@ geri gelecek (kaynak/kopya yeri) — dönüşüm diskteki **her şeyi siler** ·
 **Karşılaştırma — salt-okunur, üç sunucuda aynı komut** (önce w3, sonra w1/w2; farkları tabloya koy):
 
 ```bash
-ansible <w1,w2,w3,> -i <iş envanteri> -m shell -t cikti/filo/models -a 'lsblk -o NAME,SIZE,TYPE,MOUNTPOINT -e7 | grep -v kubelet;
+ansible <w1,w2,w3,> -i <iş envanteri> -m shell -t isler/cikti/filo/models -a 'lsblk -o NAME,SIZE,TYPE,MOUNTPOINT -e7 | grep -v kubelet;
 cat /proc/mdstat; for m in /dev/md[0-9]*; do [ -b $m ] && mdadm --detail $m | grep -E "Raid Level|Array Size|Raid Devices|Spare|Layout|Chunk|State :"; done;
 grep -v "^#" /etc/mdadm.conf 2>/dev/null; findmnt -no SOURCE,FSTYPE,OPTIONS /models; grep -w /models /etc/fstab;
 xfs_info /models 2>/dev/null | head -3; for d in /dev/md[0-9]* $(findmnt -no SOURCE /models); do [ -b $d ] && echo ra $d $(blockdev --getra $d); done'
@@ -328,8 +328,8 @@ OS diski sdb'deydi ve "boş" yazıldı; o tabloyla `mkfs` atılsaydı sunucu gid
 ssh root@<sunucu> "echo '#LSBLK'; lsblk -P -b -o NAME,KNAME,PKNAME,TYPE,SIZE,FSTYPE,MOUNTPOINT,UUID 2>/dev/null || lsblk -P -b -o NAME,KNAME,TYPE,SIZE,FSTYPE,MOUNTPOINT,UUID; echo '#PVS'; pvs --noheadings --separator '|' -o pv_name,vg_name 2>/dev/null; echo '#MOUNT'; findmnt -rn -o SOURCE,TARGET; echo '#SWAP'; cat /proc/swaps; echo '#FSTAB'; grep -v '^[[:space:]]*#' /etc/fstab; echo '#IMZA'; for d in \$(lsblk -dn -o NAME -e 7,11); do echo \"== /dev/\$d\"; blkid -p -o export /dev/\$d 2>&1; done" | python3 /root/ai/opencode/knowledge/skills/approved/rhel-depolama/disk-durum.py - --ad <sunucu>
 ```
 
-Çok sunucu: aynı tırnak içi komutu `ansible <grup> -m shell -T 10 --task-timeout 30 -t cikti/disk/<etiket> -a '…'` ile çalıştır,
-`disk-durum.py cikti/disk/<etiket>`. (Betiğin başındaki yorumda komut tek parça durur; oradan kopyala.)
+Çok sunucu: aynı tırnak içi komutu `ansible <grup> -m shell -T 10 --task-timeout 30 -t isler/cikti/disk/<etiket> -a '…'` ile çalıştır,
+`disk-durum.py isler/cikti/disk/<etiket>`. (Betiğin başındaki yorumda komut tek parça durur; oradan kopyala.)
 
 Betik her disk için **OS DİSKİ / KULLANIMDA / BOŞ ADAY** ve gerekçesini basar. BOŞ ADAY = şunların **hepsi**: bölüm/alt aygıt
 yok · FSTYPE yok · LVM PV değil · bağlı/swap değil · fstab'da (ad/UUID/mapper) yok · diskte imza yok (`blkid -p`; `wipefs -n` / seçeneksiz

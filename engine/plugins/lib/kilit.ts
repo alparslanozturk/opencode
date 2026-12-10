@@ -1343,7 +1343,7 @@ export function cokluLimit(a: string[]): boolean {
 // Alp (2026-12-01): kitaplık playbook'u ana envanterle --limit'siz koşarsa hedef kurumun TÜM sunucularıdır. İşin kendi hosts.ini'si
 // (is-envanter.py) ya da -l şart. -i yoksa ansible.cfg'nin envanteri (ana envanter) kullanılır.
 export const ANA_ENVANTER_LIMITSIZ =
-  "ansible-playbook ana envanterle (inventories/hosts.ini ya da -i yok) ve --limit'siz — kurumun tüm sunucularında koşar: işin envanterini kullan (-i dn/<numara>/hosts.ini · is/<gün>-<etiket>/hosts.ini, is-envanter.py) ya da -l <sunucu> ekle; önce --list-hosts"
+  "ansible-playbook ana envanterle (inventories/hosts.ini ya da -i yok) ve --limit'siz — kurumun tüm sunucularında koşar: işin envanterini kullan (-i isler/dn/<numara>/hosts.ini · isler/is/<gün>-<etiket>/hosts.ini, is-envanter.py) ya da -l <sunucu> ekle; önce --list-hosts"
 export function anaEnvanterLimitsiz(a: string[]): boolean {
   if (secenekDegeri(a, "-l", "--limit") || a.some((x) => /^-l./.test(x) && !x.startsWith("--"))) return false
   const iler: string[] = []

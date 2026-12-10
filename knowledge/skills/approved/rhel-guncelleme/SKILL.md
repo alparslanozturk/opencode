@@ -94,14 +94,14 @@ diye güncelleme başlamaz. Kullanıcı "yalnız şunu yap" dediyse (ör. "fstab
 - Listede adı çözülmeyen / bağlanılamayan sunucu varsa o grupta 1. adımdan önce kullanıcıya adlarıyla sor (envanterde IP'si olabilir);
   kalanlarla sessizce devam etme. Hedefler `is-envanter.py` iş envanterinden gelir, elle `for h in …; do ssh` listesinden değil.
   Erişilemeyen sunucuyu kendiliğinden başka gruba taşıma ("sonraki grupla yaparız") — ne olacağına kullanıcı karar verir.
-- **Değiştiren adımlar playbook'la, iş dizininde** (Alp, 2026-11-12; `ansible` §0): `dn/<numara>/hosts.ini` + `01-reboot.yaml`,
+- **Değiştiren adımlar playbook'la, iş dizininde** (Alp, 2026-11-12; `ansible` §0): `isler/dn/<numara>/hosts.ini` + `01-reboot.yaml`,
   `02-update.yaml` … — reboot `ansible/sablon/reboot.yaml`'dan, hazırı `ansible/playbooks/`'tan kopyalanır; çalıştırma, hız ve durum
   `ansible` §1c (log + `is-durum.py`). Her playbook'un ilk koşusu **tek sunucu** (`-l <sunucu>`), sonuç
   gösterilir, sonra grup. `ansible … -m shell -a "dnf update -y | tail"` kullanma (`| tail` hatayı yutar). Okuma (0, 1, 1b, 3, 6) ad-hoc.
 
 0. **İçerik güncel mi (önce bu).** Önce kullanıcıya sor ("Önce sor" 5) — Satellite'taki sync/CV durumunu yalnız o görür. Senin
    yapabildiğin destek okuması, istemciden Satellite'ın sunduğu metadata'nın tarihi (kullanıcının cevabının yerine geçmez):
-   `ansible <grup> -i <env> -m shell -a 'dnf -q repoinfo --enabled 2>/dev/null | grep -E "^Repo-(id|updated)"' -t cikti/filo/repo` →
+   `ansible <grup> -i <env> -m shell -a 'dnf -q repoinfo --enabled 2>/dev/null | grep -E "^Repo-(id|updated)"' -t isler/cikti/filo/repo` →
    `Repo-updated` = CV'nin bu ortama son yayınlandığı/terfi ettirildiği an. Haftalarca eskiyse ya da sunucular arasında farklıysa (farklı
    lifecycle environment/CV) güncellemeye başlamadan kullanıcıya söyle. Satellite'ta (genel — alan adlarını `hammer … --help` ile doğrula):
    `hammer content-view version list --organization "<org>" --content-view "<cv>"` (son sürüm hangi ortamda) ·
@@ -110,8 +110,8 @@ diye güncelleme başlamaz. Kullanıcı "yalnız şunu yap" dediyse (ör. "fstab
 1. **fstab sağlam mı (reboot'tan önce — atlanmaz).** Alp: "reboot ettiğimizde açılmayabiliyor makineler." Bozuk fstab = sunucu emergency
    mode'da açılır. Filo için tek komut (okuma, onay sormaz):
    ```bash
-   ansible <grup> -i <envanter> -m shell -f 20 -T 10 -t cikti/filo/fstab -a 'o=$(findmnt --verify 2>&1); echo fstab_rc=$?; z=$(printf "%s\n" "$o" | grep -E "^(Success|[0-9]+ (parse error|error|warning))" | head -1); echo "fstab_ozet=${z:-OKUNAMADI: $(printf "%s" "$o" | head -1 | cut -c1-80)}"; echo fstab_hata=$(printf "%s\n" "$o" | awk "/parse error at/ {sub(/^.*: parse error/,\"parse error\"); printf \"%s; \", \$0} /^[^ ]/ && !/^(Success|[0-9]+ |findmnt:)/ {t=\$0} /\[E\]/ {sub(/^ *\[E\] */,\"\"); printf \"%s: %s; \", t, \$0}" | cut -c1-300); echo bagli_degil=$(findmnt --fstab -n -o TARGET,OPTIONS | awk "\$1 != \"none\" && \$1 != \"swap\" && \$2 !~ /noauto/ {print \$1}" | while read t; do findmnt -n "$t" >/dev/null || printf "%s " "$t"; done)'
-   python3 /root/ai/opencode/knowledge/skills/approved/filo-kontrol/filo-tablo.py cikti/filo/fstab --kv
+   ansible <grup> -i <envanter> -m shell -f 20 -T 10 -t isler/cikti/filo/fstab -a 'o=$(findmnt --verify 2>&1); echo fstab_rc=$?; z=$(printf "%s\n" "$o" | grep -E "^(Success|[0-9]+ (parse error|error|warning))" | head -1); echo "fstab_ozet=${z:-OKUNAMADI: $(printf "%s" "$o" | head -1 | cut -c1-80)}"; echo fstab_hata=$(printf "%s\n" "$o" | awk "/parse error at/ {sub(/^.*: parse error/,\"parse error\"); printf \"%s; \", \$0} /^[^ ]/ && !/^(Success|[0-9]+ |findmnt:)/ {t=\$0} /\[E\]/ {sub(/^ *\[E\] */,\"\"); printf \"%s: %s; \", t, \$0}" | cut -c1-300); echo bagli_degil=$(findmnt --fstab -n -o TARGET,OPTIONS | awk "\$1 != \"none\" && \$1 != \"swap\" && \$2 !~ /noauto/ {print \$1}" | while read t; do findmnt -n "$t" >/dev/null || printf "%s " "$t"; done)'
+   python3 /root/ai/opencode/knowledge/skills/approved/filo-kontrol/filo-tablo.py isler/cikti/filo/fstab --kv
    ```
    `fstab_rc` 0 + "Success" = temiz · `fstab_hata` = hedef: hata (`[E]` satırları; yok kaynak/UUID, yok bağlama dizini, parse hatası) →
    **o sunucuyu reboot etme**, kullanıcıya göster · `bagli_degil` = fstab'da olup şu an bağlı olmayan (noauto/swap hariç) — açılışta
@@ -123,10 +123,10 @@ diye güncelleme başlamaz. Kullanıcı "yalnız şunu yap" dediyse (ör. "fstab
    yeterli". Ajan inceleme/düzeltme yapmaz; yalnız bu tek komutla ne çalıştığını ve önce/sonra farkını raporlar (saha: astreds* redis +
    sentinel docker compose ile). Hücre: `ad:durum:restart-politikası`. Politika `no` (compose'da `restart:` yok = `no`, genel) → reboot sonrası kendiliğinden
    **açılmaz**; servis `disabled` → motor da açılmaz. Bunu reboot'tan ÖNCE kullanıcıya listele ("şu konteynerler açılmayacak, sahibine
-   haber"), sonra aynı komutu `-t cikti/filo/konteyner-sonra` ile koş ve iki tabloyu karşılaştır (`diff <(filo-tablo.py …once --kv) <(… sonra --kv)`).
+   haber"), sonra aynı komutu `-t isler/cikti/filo/konteyner-sonra` ile koş ve iki tabloyu karşılaştır (`diff <(filo-tablo.py …once --kv) <(… sonra --kv)`).
    ```bash
-   ansible <grup> -i <envanter> -m shell -f 20 -T 10 -t cikti/filo/konteyner-once -a '{% raw %}for r in docker podman; do command -v $r >/dev/null 2>&1 || continue; s=$(systemctl is-enabled $r 2>/dev/null); echo "${r}_servis=${s:-yok}"; echo "${r}_konteyner=$($r ps -a --format "{{.Names}}:{{.State}}" 2>/dev/null | while read k; do printf "%s:%s " "$k" "$($r inspect -f "{{.HostConfig.RestartPolicy.Name}}" "${k%%:*}" 2>/dev/null)"; done)"; echo "${r}_compose=$($r ps -aq 2>/dev/null | xargs -r $r inspect -f "{{index .Config.Labels \"com.docker.compose.project.working_dir\"}}|{{index .Config.Labels \"com.docker.compose.project.config_files\"}}" 2>/dev/null | grep -v "^|$" | sort | uniq -c | awk "{printf \"%s(%s) \", \$2, \$1}")"; done{% endraw %}'
-   python3 /root/ai/opencode/knowledge/skills/approved/filo-kontrol/filo-tablo.py cikti/filo/konteyner-once --kv
+   ansible <grup> -i <envanter> -m shell -f 20 -T 10 -t isler/cikti/filo/konteyner-once -a '{% raw %}for r in docker podman; do command -v $r >/dev/null 2>&1 || continue; s=$(systemctl is-enabled $r 2>/dev/null); echo "${r}_servis=${s:-yok}"; echo "${r}_konteyner=$($r ps -a --format "{{.Names}}:{{.State}}" 2>/dev/null | while read k; do printf "%s:%s " "$k" "$($r inspect -f "{{.HostConfig.RestartPolicy.Name}}" "${k%%:*}" 2>/dev/null)"; done)"; echo "${r}_compose=$($r ps -aq 2>/dev/null | xargs -r $r inspect -f "{{index .Config.Labels \"com.docker.compose.project.working_dir\"}}|{{index .Config.Labels \"com.docker.compose.project.config_files\"}}" 2>/dev/null | grep -v "^|$" | sort | uniq -c | awk "{printf \"%s(%s) \", \$2, \$1}")"; done{% endraw %}'
+   python3 /root/ai/opencode/knowledge/skills/approved/filo-kontrol/filo-tablo.py isler/cikti/filo/konteyner-once --kv
    ```
    (ölçüldü: podman 5 + podman-compose 1.5, ansible-core 2.16, yalnız okuma, kilit onay sormaz; `{% raw %}` Go şablonlarını ansible'ın
    Jinja'sından korur. docker'da ilk koşuda teyit.) `<motor>_compose=<dizin>|<dosya>(konteyner sayısı)` — compose dosyasının yeri
@@ -151,8 +151,8 @@ diye güncelleme başlamaz. Kullanıcı "yalnız şunu yap" dediyse (ör. "fstab
    repoları açık mı, release kilidi var mı. Alp (2026-11-12): release set edildiyse güncelleme doğal olarak o sürümde kalır — bu hata
    değil, bilgi; sonucu tabloda göster, kendin değiştirme (`release --set/--unset` kullanıcının kararı).
 4. **Güncelleme**: önce `dnf -q check-update | wc -l` (kaç paket), sonra kurum playbook'u `06-dnf` (`rhel-teslim`) iş dizinine kopyalanıp önce tek sunucuda — elle ssh döngüsü değil (G26).
-   Uzun sürer → arka planda ve log'a (`ansible` §5b, `ANSIBLE_LOG_PATH=cikti/<iş>.log`). **"Şu an hangi sunucuda?"** sorusu = log'u okumak
-   (`grep -E "^TASK|changed:|ok:|fatal:" cikti/<iş>.log | tail`) — okuma, onay gerekmez, playbook'u durdurmaz.
+   Uzun sürer → arka planda ve log'a (`ansible` §5b, `ANSIBLE_LOG_PATH=isler/cikti/<iş>.log`). **"Şu an hangi sunucuda?"** sorusu = log'u okumak
+   (`grep -E "^TASK|changed:|ok:|fatal:" isler/cikti/<iş>.log | tail`) — okuma, onay gerekmez, playbook'u durdurmaz.
 5. **2. reboot** (playbook, onay ekranı) — çekirdek (ya da glibc/systemd gibi reboot isteyen paket) güncellendiyse **kullanıcıya sor**
    (Alp, 2026-11-12: "kernel update vb. olduğunda son reboot sorulması lazım"). Ölçüt: `cekirdek_calisan ≠ cekirdek_son_kurulu` ya da
    `reboot_gerekli=EVET` (aşağıdaki tablo). Hiçbirinde yoksa "2. reboot gerekmiyor (ölçüldü)" yaz, atlama kararını yine kullanıcıya bırak.
@@ -160,9 +160,9 @@ diye güncelleme başlamaz. Kullanıcı "yalnız şunu yap" dediyse (ör. "fstab
    `reboot_gerekli=hayir`, `systemctl --failed` boş; (b) **işin hedeflediği RHSA/paketler** (kullanıcının yapıştırdığı not — bir ya da
    birkaç RHSA) kurulu mu → **yalnız `rhsa-kontrol.py`** (bu dizinde; okuma, onay gerekmez):
    ```bash
-   python3 /root/ai/opencode/knowledge/skills/approved/rhel-guncelleme/rhsa-kontrol.py --komut RHSA-2025:1234 RHSA-2025:5678 -i dn/<numara>/hosts.ini --hedef <grup>
-   # basılan ansible komutunu çalıştır (sunucu başına: uname -r, dnf repoquery --advisory, rpm -qa → cikti/filo/rhsa), sonra:
-   python3 /root/ai/opencode/knowledge/skills/approved/rhel-guncelleme/rhsa-kontrol.py cikti/filo/rhsa RHSA-2025:1234 RHSA-2025:5678
+   python3 /root/ai/opencode/knowledge/skills/approved/rhel-guncelleme/rhsa-kontrol.py --komut RHSA-2025:1234 RHSA-2025:5678 -i isler/dn/<numara>/hosts.ini --hedef <grup>
+   # basılan ansible komutunu çalıştır (sunucu başına: uname -r, dnf repoquery --advisory, rpm -qa → isler/cikti/filo/rhsa), sonra:
+   python3 /root/ai/opencode/knowledge/skills/approved/rhel-guncelleme/rhsa-kontrol.py isler/cikti/filo/rhsa RHSA-2025:1234 RHSA-2025:5678
    ```
    Sonuç sunucu × RHSA: ✅ kurulu · 🔄 kurulu ama çalışan çekirdek eski (reboot bekliyor) · ❌ eksik (kurulu < gereken sürüm) · ⚠️ depoda
    yok · ➖ ilgisiz (paketi kurulu değil — RHSA o sunucuya uygulanmaz, eksik değil) · ❓ okunamadı. Çıktı RHSA başına tek satırdır
@@ -186,8 +186,8 @@ check-update`, `release`) — "9.8'e çıkacak" yazmadan önce o sunucunun repol
 Tabloyu sen kurma — G36'da "Çekirdek" sütununa RHEL sürümü yazıldı, G34'te dnf'in yarım kalıp kalmadığı belirsiz kaldı:
 
 ```bash
-ansible <grup|ad1,ad2,> -i <envanter> -m shell -f 20 -T 10 --task-timeout 30 -t cikti/filo/guncel -a 'echo surum=$(cat /etc/redhat-release 2>/dev/null); echo cekirdek_calisan=$(uname -r); echo cekirdek_son_kurulu=$(rpm -q kernel --last 2>/dev/null | head -1 | cut -d" " -f1 | sed "s/^kernel-//"); needs-restarting -r >/dev/null 2>&1; r=$?; [ $r -eq 1 ] && echo reboot_gerekli=EVET; [ $r -eq 0 ] && echo reboot_gerekli=hayir; [ $r -gt 1 ] && echo reboot_gerekli=bilinmiyor-rc$r; echo dnf_suruyor=$(pgrep -x dnf >/dev/null && echo EVET || echo hayir); echo release=$(subscription-manager release --show 2>/dev/null | head -1 | sed "s/^Release: //"); echo son_paket_kurulumu=$(rpm -qa --last 2>/dev/null | head -1 | sed "s/^[^ ]* *//")'
-python3 /root/ai/opencode/knowledge/skills/approved/filo-kontrol/filo-tablo.py cikti/filo/guncel --kv
+ansible <grup|ad1,ad2,> -i <envanter> -m shell -f 20 -T 10 --task-timeout 30 -t isler/cikti/filo/guncel -a 'echo surum=$(cat /etc/redhat-release 2>/dev/null); echo cekirdek_calisan=$(uname -r); echo cekirdek_son_kurulu=$(rpm -q kernel --last 2>/dev/null | head -1 | cut -d" " -f1 | sed "s/^kernel-//"); needs-restarting -r >/dev/null 2>&1; r=$?; [ $r -eq 1 ] && echo reboot_gerekli=EVET; [ $r -eq 0 ] && echo reboot_gerekli=hayir; [ $r -gt 1 ] && echo reboot_gerekli=bilinmiyor-rc$r; echo dnf_suruyor=$(pgrep -x dnf >/dev/null && echo EVET || echo hayir); echo release=$(subscription-manager release --show 2>/dev/null | head -1 | sed "s/^Release: //"); echo son_paket_kurulumu=$(rpm -qa --last 2>/dev/null | head -1 | sed "s/^[^ ]* *//")'
+python3 /root/ai/opencode/knowledge/skills/approved/filo-kontrol/filo-tablo.py isler/cikti/filo/guncel --kv
 ```
 
 Sütunlar: `surum` (/etc/redhat-release) · `cekirdek_calisan` (uname -r) · `cekirdek_son_kurulu` (rpm -q kernel --last) ·

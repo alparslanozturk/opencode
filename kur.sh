@@ -605,6 +605,21 @@ ock_kisayol_kur() {
   yesil "  kısayol kuruldu: $baglanti → cd \${OPS_CALISMA_KOK:-~/ai/work/opencode} && $BENIM"
 }
 
+# Alp (2026-12-10): çalışma alanının kökünde kısa harita (AGENTS.md; opencode açıldığı dizindeki AGENTS.md'yi okur) ve işler/ dizini.
+# Şablonu taşıyan dosya güncellenir; kullanıcının kendi AGENTS.md'sine dokunulmaz. CLAUDE.md yoksa AGENTS.md'ye bağlantı (Claude Code da okur).
+calisma_alani_kur() {
+  local kok="${OPS_CALISMA_KOK:-$HOME/ai/work/opencode}" sablon="$KOK/knowledge/templates/calisma-alani-AGENTS.md" hedef
+  [ -d "$kok" ] && [ -f "$sablon" ] || return 0
+  hedef="$kok/AGENTS.md"
+  if [ ! -e "$hedef" ] || grep -qF "kur.sh: calisma-alani sablonu" "$hedef" 2>/dev/null; then
+    if ! cmp -s "$sablon" "$hedef" 2>/dev/null; then cp "$sablon" "$hedef" && yesil "  çalışma alanı haritası: $hedef"; fi
+  else
+    sari "  $hedef senin dosyan (şablon işareti yok) — dokunulmadı"
+  fi
+  [ -e "$kok/CLAUDE.md" ] || [ -L "$kok/CLAUDE.md" ] || ln -s AGENTS.md "$kok/CLAUDE.md"
+  [ -d "$kok/dn" ] || [ -d "$kok/is" ] || { mkdir -p "$kok/isler" && chmod 700 "$kok/isler"; }  # taşınmamış eski düzende açılmaz
+}
+
 # ---------------------------------------------------------------------------
 #  T3 — çıktı (output) sınırını uçtan öğren.
 #
@@ -1219,6 +1234,7 @@ PY
   kisayol_kur oc
   mini_kisayol_kur
   ock_kisayol_kur
+  calisma_alani_kur
 
   case ":$PATH:" in
     *":$HEDEF_DIZIN:"*) ;;

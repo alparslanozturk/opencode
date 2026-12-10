@@ -56,15 +56,15 @@ Host değişkeni satır sonuna, grup değişkeni `[web:vars]`, alt grup
 Düzenin karşılığı: doğru dizine `cd` ettiğin an doğru envanter etkin olur.
 `-i` verirsen cfg'deki envanteri **ezer**; ikisi farklıysa çalışan `-i`'dir.
 
-### §0 Değişiklik işi akışı — iş dizini `dn/<numara>/` (Alp, 2026-11-12)
+### §0 Değişiklik işi akışı — iş dizini `isler/dn/<numara>/` (Alp, 2026-11-12)
 
 Değişiklik numarası (CN/DN) verilen iş **tek dizinde** durur; tarih/saat ad'a girmez:
 
 ```
-<çalışma dizini>/
-  inventories/hosts.ini        ana envanter — KAYNAK, işe göre değiştirme
-  playbooks/                   kitaplık (altın kopya) — işi görüyorsa YERİNDE koşulur; güncel olan hep budur
-  dn/29000/                    iş dizini (numara yazıldığı gibi; dn29000 → dn/29000)
+<çalışma dizini>/                      (harita: çalışma alanının AGENTS.md'si)
+  ansible/inventories/hosts.ini  ana envanter — KAYNAK, işe göre değiştirme
+  ansible/playbooks/           kitaplık (altın kopya) — işi görüyorsa YERİNDE koşulur; güncel olan hep budur
+  isler/dn/29000/              iş dizini (numara yazıldığı gibi; dn29000 → isler/dn/29000) — işler hep isler/ altında
     hosts.ini                  iş envanteri (is-envanter.py) — işin TÜM sunucuları, gruplarla: [dtl], [stl] …
     01-fstab-kontrol.yaml      playbook'lar: sıradaki numara + ad
     02-update.yaml
@@ -73,22 +73,26 @@ Değişiklik numarası (CN/DN) verilen iş **tek dizinde** durur; tarih/saat ad'
 ```
 
 Sıra — her adımda dur, kullanıcının o adım için onayını al:
-1. **İş envanteri:** `is-envanter.py <numara> <liste>` → `dn/<numara>/hosts.ini` (kullanıcının verdiği gruplar dosyada grup olur);
+1. **İş envanteri:** `is-envanter.py <numara> <liste>` → `isler/dn/<numara>/hosts.ini` (kullanıcının verdiği gruplar dosyada grup olur);
    tabloyu (ad · IP · ssh · kaynak) kullanıcıya göster. DNS'te olmayan (⚠️) ya da ssh'ı açılmayan (❌) sunucuyu **sor**, tahmin etme.
 2. **İş kaydı:** `is-kaydi.py ac … --cn <numara>` → `README.md` + `logs/`.
-3. **Okuma:** `ansible all -i dn/<numara>/hosts.ini -m shell -a '<okuma>' -t cikti/filo/<etiket>` — okuma için ad-hoc serbest.
+3. **Okuma:** `ansible all -i isler/dn/<numara>/hosts.ini -m shell -a '<okuma>' -t isler/cikti/filo/<etiket>` — okuma için ad-hoc serbest.
    `for … ssh` döngüsü yazma.
-4. **Playbook:** değişiklik (reboot, `dnf update`, dosya) **playbook'la** — `dn/<numara>/01-<ad>.yaml`, **şablondan** (§1c):
+4. **Playbook:** değişiklik (reboot, `dnf update`, dosya) **playbook'la** — `isler/dn/<numara>/01-<ad>.yaml`, **şablondan** (§1c):
    reboot → `sablon/reboot.yaml` kopyası, diğerleri `sablon/iskelet.yaml`. **Önce kitaplık** (Alp, 2026-12-01): `playbook-katalog.py --ara
-   <sözcük> --envanter dn/<numara>/hosts.ini` — işi gören playbook **yerinde** koşar: `-i dn/<numara>/hosts.ini ansible/playbooks/<dosya>`,
+   <sözcük> --envanter isler/dn/<numara>/hosts.ini` — işi gören playbook **yerinde** koşar: `-i isler/dn/<numara>/hosts.ini ansible/playbooks/<dosya>`,
    farklı değer `-e` ile (kitaplık dosyasına yazma; Alp parola/değer düzeltmelerini orada yapar). `hosts:` iş envanterinde 0 host'a denk
    geliyorsa katalog söyler → `is-envanter.py <numara> <sunucu> --ad <o grup>`. Uymuyorsa iş dizinine kopyala ya da yaz — **tek kullanımlık**;
    sonraki işte yeniden kullanmadan önce `playbook-katalog.py --fark <kopya>`. `ansible … -m shell -a "dnf update -y | tail"` değişiklik yolu **değil**
    (`| tail` çıkış kodunu yutar — hata "ok" görünür, G26).
 5. **Denetim:** `playbook-denetim.py` + `--syntax-check` + `--list-hosts` → planı `logs/plan.md`'ye yaz, kullanıcıya göster, **onay bekle**.
-6. **Önce tek sunucu:** §1c standart komutu `-l <sunucu>` ile → `is-durum.py dn/<numara>` + hedefte doğrula, kullanıcıya göster.
+6. **Önce tek sunucu:** §1c standart komutu `-l <sunucu>` ile → `is-durum.py isler/dn/<numara>` + hedefte doğrula, kullanıcıya göster.
    Olmadıysa playbook'u düzelt, yine tek sunucu. **Yarıda bırakıp `ssh`/`sleep` ile elle devam etme** — playbook'u düzelt, yeniden koş.
 7. **Kalanlar kullanıcının dediği hızda** (§1c tablo): "devam/sırayla", "ilk 3'ü", "%10'u", "hızlı". Bir onay sonrakini kapsamaz.
+8. **Kitaplığa ekleme** (Alp, 2026-12-10: "playbook denenmiş olur"): iş dizininde yazılan playbook bütün hedeflerde bitti **ve** hedefte
+   doğrulandıysa (is-durum hepsi ✅ + doğrulama komutu çıktısı) sor: "`<ad>.yaml` kitaplığa eklensin mi?" Evet → `ansible/playbooks/<ad>.yaml`
+   (aynı ad varsa önce `playbook-katalog.py --fark`, üstüne yazma — kullanıcı seçer), dosyanın başına tek yorum satırı:
+   `# kaynak: isler/dn/<numara> · <YYYY-MM-DD> · <N> sunucuda denendi, doğrulandı`. Doğrulanmamış ya da yarıda kalmış playbook önerilmez.
 
 **Plan şablonu (5. adımda gösterilen; Alp 2026-12-08: "asıl konu işi düzgün planlamak"):**
 ```
@@ -106,8 +110,8 @@ Ertesi gün öbür sunucu için yeni plan ve yeni `Bugünkü hedef:` satırı ya
 `k8s-ozet.py`); disk → `disk-durum.py`; aynı IP'ye çözülen iki ad → dur (`rhel-teslim` "Ön kontrol"; `is-envanter.py` uyarır). Becerinin listesi yoksa "ön kontrol: yok" yaz.
 
 Ön koşulu (Satellite içeriği güncel mi, yedek alındı mı, kesinti duyuruldu mu) sen göremezsin — **kullanıcıya sor** ("yapıldı mı?").
-`ansible.cfg` iş dizinine **otomatik yazılmaz** (içeriği uydurulmuş olur); komutları çalışma dizininden yol ile ver. `cd dn/<numara>`
-yapılırsa o dizinde `ansible.cfg` varsa o etkin olur (§2). CN'siz iş (kriz/kurulum/bulgu/kontrol/is): `is/<YYYYMMDD>-<etiket>/hosts.ini` (kontrol = yalnız okuma, değişiklik yolu basılmaz) — kendi dizininde, CN'li işle aynı düzen (Alp, 2026-11-23); etiket `kriz-elektrik` gibi. **Bulgu kapatma** ("bulgu" + liste): CN ve onay
+`ansible.cfg` iş dizinine **otomatik yazılmaz** (içeriği uydurulmuş olur); komutları çalışma dizininden yol ile ver. `cd isler/dn/<numara>`
+yapılırsa o dizinde `ansible.cfg` varsa o etkin olur (§2). CN'siz iş (kriz/kurulum/bulgu/kontrol/is): `isler/is/<YYYYMMDD>-<etiket>/hosts.ini` (kontrol = yalnız okuma, değişiklik yolu basılmaz) — kendi dizininde, CN'li işle aynı düzen (Alp, 2026-11-23); etiket `kriz-elektrik` gibi. **Bulgu kapatma** ("bulgu" + liste): CN ve onay
 yok (`engine/AGENTS.md`) — `is-envanter.py bulgu -` ile envanter, okuma `ansible -m shell -a '…'` ya da playbook, düzeltme playbook ile (§1c).
 
 ### §1c Standart — playbook yazma, çalıştırma, izleme (Alp, 2026-11-12)
@@ -117,21 +121,21 @@ Saha G124: model kendi INI'sini (`stl-sxl-ini.ini`) ve grup adını (`sxl-eri`) 
 reboot'u `shell` + `wait_for` ile yazdı (sunucu açılmadan döndü), sonra `sleep 60 && ssh` ile elle devam etti. Bunların hiçbiri:
 
 **Yazma**
-- **Şablondan başla:** `cp <beceri>/ansible/sablon/reboot.yaml dn/<numara>/01-reboot.yaml` (reboot) · başka iş → `sablon/iskelet.yaml`.
+- **Şablondan başla:** `cp <beceri>/ansible/sablon/reboot.yaml isler/dn/<numara>/01-reboot.yaml` (reboot) · başka iş → `sablon/iskelet.yaml`.
   Şablonda yalnız `<numara>` ve `<…>` yerlerini doldur; `hosts`, `serial`, `max_fail_percentage` satırlarına dokunma.
 - **`hosts: all`** — iş envanteri zaten yalnız işin sunucuları. Grup/sunucu adı playbook'a yazılmaz; hedef komutta `-l`.
-- **Envanter tek:** `dn/<numara>/hosts.ini` (is-envanter.py). Başka `.ini` yazma; grup lazımsa `is-envanter.py <numara> … --ad <grup>`.
+- **Envanter tek:** `isler/dn/<numara>/hosts.ini` (is-envanter.py). Başka `.ini` yazma; grup lazımsa `is-envanter.py <numara> … --ad <grup>`.
   Grup adı kullanıcının sözcüğü: "STL/SXL" → `stl_sxl`, "DTL" → `dtl` (betik üretir; sen ad uydurma).
 - **Bir playbook = bir iş:** `01-reboot.yaml`, `02-dnf-guncelle.yaml` ayrı. Okuma (`dnf check-update`, `rpm -q`, RHSA) playbook'a
   girmez — ad-hoc ya da betik (rhsa-kontrol.py).
 - **Reboot yalnız `ansible.builtin.reboot`** — `shell: reboot`, `wait_for`, `sleep` YAZMA (denetim ENGEL verir).
 - Görev adları Türkçe, ne yaptığını söyler; son görev `Özet` (sunucu başına tek satır). Yazınca `playbook-denetim.py` ENGEL'siz olmalı.
 
-**Çalıştırma — tek biçim** (çalışma dizininden; `cd dn/<numara>` yapma):
+**Çalıştırma — tek biçim** (çalışma dizininden; `cd isler/dn/<numara>` yapma):
 
 ```bash
-ANSIBLE_LOG_PATH=dn/<numara>/logs/01-reboot.log ANSIBLE_TASK_TIMEOUT=1800 ANSIBLE_RETRY_FILES_ENABLED=1 \
-ANSIBLE_RETRY_FILES_SAVE_PATH=dn/<numara>/logs ansible-playbook -i dn/<numara>/hosts.ini dn/<numara>/01-reboot.yaml -l '<hedef>' -T 10
+ANSIBLE_LOG_PATH=isler/dn/<numara>/logs/01-reboot.log ANSIBLE_TASK_TIMEOUT=1800 ANSIBLE_RETRY_FILES_ENABLED=1 \
+ANSIBLE_RETRY_FILES_SAVE_PATH=isler/dn/<numara>/logs ansible-playbook -i isler/dn/<numara>/hosts.ini isler/dn/<numara>/01-reboot.yaml -l '<hedef>' -T 10
 ```
 
 Önce **aynı komut** `--list-hosts` ekiyle → sayı ve adları kullanıcıya göster. Gerçek koşu komut aracında `background: true`
@@ -141,7 +145,7 @@ ANSIBLE_RETRY_FILES_SAVE_PATH=dn/<numara>/logs ansible-playbook -i dn/<numara>/h
 - "önce biri / dene" → `-l <tek ad>`
 - "şu sunucular" → adları **tek tek** yaz: `-l 'sxl01,sxl02,sxl05'` · desen verdiyse joker: `-l 'sxl*'` · grup: `-l stl_sxl`
   (birden çok desen tek `-l` içinde `:` ile; `-l` iki kez yazılmaz — §4)
-- "ilk 3'ü / %10'u" → `python3 <beceri>/ansible/is-durum.py dn/<numara> --sec 3 --pb 01-reboot` (`--sec 10%`, `--grup stl`) →
+- "ilk 3'ü / %10'u" → `python3 <beceri>/ansible/is-durum.py isler/dn/<numara> --sec 3 --pb 01-reboot` (`--sec 10%`, `--grup stl`) →
   basılan `-l '…'` adlarını komuta **aynen** koy. Seçilen = o adımda henüz hiç koşmamış sunucular, envanter sırasıyla.
 - "sırayla / adım adım" → varsayılan (şablonda `serial` 1: tek tek; biri düşerse kalanına dokunulmaz)
 - "3'er 3'er / %10'ar %10'ar" → `-e dilim=3` / `-e dilim=10%`
@@ -149,10 +153,10 @@ ANSIBLE_RETRY_FILES_SAVE_PATH=dn/<numara>/logs ansible-playbook -i dn/<numara>/h
 - Hız söylenmediyse **varsayılan** (tek tek) — kendin hızlandırma.
 
 **İzleme — "çalışma ne durumda?"**
-- `python3 <beceri>/ansible/is-durum.py dn/<numara>` — her playbook için ✅ bitti · ▶ çalışıyor · ❌ düştü (görev + hata) ·
+- `python3 <beceri>/ansible/is-durum.py isler/dn/<numara>` — her playbook için ✅ bitti · ▶ çalışıyor · ❌ düştü (görev + hata) ·
   🔌 erişilemedi · ⏳ bekliyor, grup grup. Çıktıyı **aynen** aktar; kendi durum tablonu kurma. Elle yazılmış `.ini` varsa uyarır.
-- Kullanıcı canlı izlemek isterse: `tail -f dn/<numara>/logs/01-reboot.log` (kendi terminalinde; her satır saatli).
-- Düşen/erişilemeyen düzeltildikten sonra: aynı komut `-l @dn/<numara>/logs/01-reboot.retry` (bitenlere dokunmaz).
+- Kullanıcı canlı izlemek isterse: `tail -f isler/dn/<numara>/logs/01-reboot.log` (kendi terminalinde; her satır saatli).
+- Düşen/erişilemeyen düzeltildikten sonra: aynı komut `-l @isler/dn/<numara>/logs/01-reboot.retry` (bitenlere dokunmaz).
 - **Çok sunuculu ad-hoc da aynı biçim** (ping, okuma — saha 2026-12-10: 229 sunucuya ön planda ping, 2 dakikada süre sınırı, sonuç
   /tmp'de kayboldu): `ANSIBLE_LOG_PATH=<iş dizini>/logs/00-ping.log ansible -i <iş dizini>/hosts.ini all -m ping -o -f 30 -T 10`,
   `background: true`. `is-durum.py` ad-hoc satırlarını da sayar (✅/❌/🔌/⏳). Envanter /tmp'de değil, iş dizininde (`is-envanter.py`).
@@ -185,13 +189,13 @@ ANSIBLE_RETRY_FILES_SAVE_PATH=dn/<numara>/logs ansible-playbook -i dn/<numara>/h
 - **DNS ve erişim** (Alp: "DNS'ten sorgulayıp host dosyasına düzgün giremiyor … en azından bir ping de kontrol edebiliriz"): ana
   envanterde olmayan ad DNS'ten doğrulanır → `[is_ek]`'e **adıyla** yazılır, IP yorumda (`ansible_host` yazılmaz: ansible adı kendisi
   çözer; kilit `ansible_host`'u ayrı hedef sayar, kullanıcının vermediği IP her adımda onay açardı). DNS'te yoksa `⚠️ DNS'te yok — doğrula`.
-  Her host'a ssh portu TCP ile denenir (`ssh ✅/❌`) — giriş/sudo değildir; tam kontrol `ansible all -i dn/<numara>/hosts.ini -m ping -o`
+  Her host'a ssh portu TCP ile denenir (`ssh ✅/❌`) — giriş/sudo değildir; tam kontrol `ansible all -i isler/dn/<numara>/hosts.ini -m ping -o`
   (okuma). Ana envanter hiç yoksa sunucuların hepsi DNS'ten gelir. `nslookup`/`for … ping` döngüsü yazma, INI'yi elle düzeltme — betiği
   yeniden çalıştır.
-- Çalıştırırken `-i dn/<numara>/hosts.ini` — **`--limit` gerekmez** (G101: dosyada yalnız işin sunucuları var); ilk koşu yine `-l <sunucu>` (§0-6).
+- Çalıştırırken `-i isler/dn/<numara>/hosts.ini` — **`--limit` gerekmez** (G101: dosyada yalnız işin sunucuları var); ilk koşu yine `-l <sunucu>` (§0-6).
   Kilit hedefi bu dosyadan okur: her host adı ve `ansible_host` IP'si yetkide olmalı; değişiklikte onay ekranı çıkar. `[grup:vars]`
   altında `ansible_host` yazma. `-i` vermeden (ana envanter) değişiklik → `--limit` şart. Dosyaya kullanıcının vermediği host ekleme.
-- Ad ↔ IP eşlemesinde iş envanteri (`dn/` altı, `hosts-<tarih>-<x>.ini`) **kaynak sayılmaz** — yetkiyi ajanın yazdığı dosya genişletemez.
+- Ad ↔ IP eşlemesinde iş envanteri (`isler/dn/` altı, `hosts-<tarih>-<x>.ini`) **kaynak sayılmaz** — yetkiyi ajanın yazdığı dosya genişletemez.
 - `group_vars/`/`host_vars/` uyarısı → o değişkenler iş envanterine gelmez; ana envanteri `-i` ile, hedefi `--limit` ile ver.
 - Ana envanterde düzeltme gerekiyorsa (yanlış IP, eksik host) bu ayrı bir iştir: kullanıcıya söyle, onayla düzelt.
 
@@ -249,12 +253,12 @@ Yazarken (betiğin denetlediği kurallar):
 - **Boru varsa** `set -o pipefail` (`executable: /bin/bash`); `| tail` çıkış kodunu yutar (G26).
 - **Başarıyı komut basmaz:** `echo "Update complete."` yok — `register:` + `failed_when:`/`assert` (G26, G12 sınıfı).
 - **İndirme:** `get_url` + `checksum:`; shell'de zorunluysa `curl -fsS` (G43). Yıkıcı sıra: indir → doğrula → kaldır → kur (G93).
-- `hosts:` iş dizininde (`dn/<numara>/`) **`all`** (§1c); `ansible/playbooks/` gibi ana envanterle koşan playbook'ta iş grubunun adı
+- `hosts:` iş dizininde (`isler/dn/<numara>/`) **`all`** (§1c); `ansible/playbooks/` gibi ana envanterle koşan playbook'ta iş grubunun adı
   (`google-captcha-cert`), `all` değil; play düzeyinde `ignore_errors` yok; `state: latest` yerine
   sürüm ya da `present`; parola/token değişkenle (`no_log: true`), playbook'a değer yazma; `NOPASSWD: ALL` yazma (IdM — `rhel-yonetim`).
 - Her görevin `name:`'i olsun — rapordaki "web12 failed" satırı ancak adla okunur.
 - Dosya dağıtımı → aşağıdaki `gomulu-dosya.py` (içeriği sen yazma).
-- Dosya adı: dizindeki sıradaki numara (`13-…yaml`; CN işinde `dn/<numara>/01-…`, `02-…` — §0); var olan playbook'un üzerine yazma — yeni sürüm yeni numara.
+- Dosya adı: dizindeki sıradaki numara (`13-…yaml`; CN işinde `isler/dn/<numara>/01-…`, `02-…` — §0); var olan playbook'un üzerine yazma — yeni sürüm yeni numara.
 
 ## 2. Hangi ansible.cfg etkin
 
@@ -344,7 +348,7 @@ Ansible'da görev süresi varsayılan **sınırsız** (`TASK_TIMEOUT default: 0`
 `--task-timeout` bayrağı yok, ortam değişkeniyle verilir. Üçünü birlikte kullan:
 
 ```bash
-ANSIBLE_TASK_TIMEOUT=120 ANSIBLE_RETRY_FILES_ENABLED=1 ANSIBLE_RETRY_FILES_SAVE_PATH=cikti/retry \
+ANSIBLE_TASK_TIMEOUT=120 ANSIBLE_RETRY_FILES_ENABLED=1 ANSIBLE_RETRY_FILES_SAVE_PATH=isler/cikti/retry \
   ansible-playbook -i <iş envanteri> <playbook> --check --diff -f 20 -T 10
 ```
 
@@ -353,8 +357,8 @@ ANSIBLE_TASK_TIMEOUT=120 ANSIBLE_RETRY_FILES_ENABLED=1 ANSIBLE_RETRY_FILES_SAVE_
   `The command action failed to execute in the expected time frame (5) and was terminated`).
 - **Arka planda çalıştır:** komut aracına `background: true` ver — süre sınırı yok, çıktı dosyaya akar, bitince haber gelir
   (yoklama yapma). Birkaç sunucuyu aşan her playbook (`--check` dahil) böyle. Ön planda kesilirse çıktı yarım kalır.
-- **Yalnız düşenleri yeniden:** düşen/erişilemeyen sunucular `cikti/retry/<playbook-adı>.retry` dosyasına yazılır, çıktı
-  `to retry, use: --limit @…retry` satırını basar (ölçüldü). Sorun giderildikten sonra **aynı komutu** `--limit @cikti/retry/<ad>.retry`
+- **Yalnız düşenleri yeniden:** düşen/erişilemeyen sunucular `isler/cikti/retry/<playbook-adı>.retry` dosyasına yazılır, çıktı
+  `to retry, use: --limit @…retry` satırını basar (ölçüldü). Sorun giderildikten sonra **aynı komutu** `--limit @isler/cikti/retry/<ad>.retry`
   ile çalıştır — bitmiş sunuculara tekrar dokunulmaz. Retry dosyası yalnız playbook **sonuna kadar** koşarsa yazılır.
 - Sonuç raporu: `PLAY RECAP`'ten "N sunucu bitti, şu M sunucu düştü (sebep)" — düşen sunucuya `filo-kontrol` §3c `-m raw`
   ilk yardımla bak (disk dolu sunucuda normal modüller hiç çalışmaz).
@@ -409,7 +413,7 @@ Semaphore'un okuma kuralı (semaphoreui.com/docs, user-guide: repositories, inve
 
 - Playbook yolu **deponun köküne göre** (`playbooks/12-…yaml`). Envanter türü `file` ise **göreli yol şablonun kendi deposunu**
   gösterir, mutlak yol Semaphore sunucusundaki dosyayı — ayrı envanter deposu doğrudan okunamaz. Bu yüzden iş envanteri
-  (`dn/<numara>/hosts.ini`) playbook'la **aynı ansible deposuna** yazılır ve push edilir (`git` §4).
+  (`isler/dn/<numara>/hosts.ini`) playbook'la **aynı ansible deposuna** yazılır ve push edilir (`git` §4).
 - Semaphore yalnız depoda olanı görür: push edilmemiş playbook/envanter orada **yok**.
 - Kimlik (ssh kullanıcısı, sudo, depo için AD hesabı) Semaphore **Key Store**'da; playbook'a/depoya parola yazma, gerekiyorsa
   Variable Group **Secrets**'a koy ve playbook'ta değişken adıyla kullan.

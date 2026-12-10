@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test"
 import { mkdirSync, mkdtempSync, readFileSync, utimesSync, writeFileSync } from "fs"
 import { tmpdir } from "os"
 import { join } from "path"
-import { acikIsler, calismaKoku, disDizinNotu, hafizaEki, hatirlatma, isYoluBul, yapilanEkle } from "./hafiza"
+import { acikIsler, calismaKoku, disDizinNotu, hafizaEki, hatirlatma, isKoku, isYoluBul, yapilanEkle } from "./hafiza"
 
 function kok() {
   const d = mkdtempSync(join(tmpdir(), "hafiza."))
@@ -90,5 +90,23 @@ describe("dış dizin notu (Alp 2026-12-09)", () => {
   })
   test("ön eki aynı kardeş dizin kök sayılmaz", () => {
     expect(disDizinNotu("/k2", "/k")).not.toBe("")
+  })
+})
+
+describe("isler/ kökü (Alp 2026-12-10: işler tek dizinde)", () => {
+  test("isler/ varsa iş yolu, açık işler ve anılan iş oradan; eski düzen (kökte dn/) de çalışır", () => {
+    const kok = mkdtempSync(join(tmpdir(), "isler."))
+    mkdirSync(join(kok, "isler", "dn", "31234"), { recursive: true })
+    mkdirSync(join(kok, "isler", "is", "20261210-kontrol-ornek"), { recursive: true })
+    writeFileSync(join(kok, "isler", "dn", "31234", "memory.md"), "# Hafıza — dn/31234\nDurum: sürüyor\nSıradaki: chrony\n")
+    expect(isKoku(kok)).toBe(join(kok, "isler"))
+    expect(isYoluBul("ansible-playbook -i isler/dn/31234/hosts.ini x.yaml", kok)).toBe(join(kok, "isler", "dn", "31234"))
+    expect(isYoluBul("cat is/20261210-kontrol-ornek/README.md", kok)).toBe(join(kok, "isler", "is", "20261210-kontrol-ornek"))
+    expect(acikIsler(kok).map((i) => i.ad)).toEqual(["dn/31234"])
+    expect(hafizaEki(kok, "31234 işine devam")).toContain(join(kok, "isler", "dn", "31234"))
+    const eski = mkdtempSync(join(tmpdir(), "eski."))
+    mkdirSync(join(eski, "dn", "40001"), { recursive: true })
+    expect(isKoku(eski)).toBe(eski)
+    expect(isYoluBul("cat dn/40001/README.md", eski)).toBe(join(eski, "dn", "40001"))
   })
 })

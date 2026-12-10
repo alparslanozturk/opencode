@@ -165,8 +165,8 @@ uydurma bir kapasite raporu çıktı. Sabit uzak komut + betik:
 ```bash
 SO=/root/ai/opencode/knowledge/skills/approved/rhel-performans/sar-ozet.py
 python3 $SO komut [--gun N]          # uzak komutu basar — ELLE YAZMA (N: en yeni N+1 günün dosyası; kısa pencerede küçük çıktı)
-ansible <grup|ip1,ip2,> -i <envanter> -m shell -f 20 -T 10 --task-timeout 60 -t cikti/sar/<etiket> -a '<basılan komut>'
-python3 $SO cikti/sar/<etiket> [--son 5h|24h|7g | --bas "YYYY-MM-DD HH:MM" --bit "…"] [--gun] [--csv]
+ansible <grup|ip1,ip2,> -i <envanter> -m shell -f 20 -T 10 --task-timeout 60 -t isler/cikti/sar/<etiket> -a '<basılan komut>'
+python3 $SO isler/cikti/sar/<etiket> [--son 5h|24h|7g | --bas "YYYY-MM-DD HH:MM" --bit "…"] [--gun] [--csv]
 ```
 
 Tek sunucu: `ssh root@<h> '<basılan komut>' | python3 $SO - --ad <h> --son 5h` (ya da çıktı dosyası: `python3 $SO <dosya> --ad <h>`).

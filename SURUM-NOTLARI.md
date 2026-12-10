@@ -6,6 +6,18 @@
 > içinde fonksiyon oldu. Aşağıdaki eski kayıtlarda geçen `alp-*`, `oc-*`, `01/02/03-*` ve önceki
 > `kur.sh` anlamları **tarihseldir** — o günkü durumu anlatır.
 
+## 2026-12-11 — işler tek dizinde: `isler/` (dn, is, cikti); çalışma alanı haritası; kitaplığa ekleme
+
+Alp (2026-12-10): "işleri ve diğer şeyleri bir dizine koy … işler daha uygun". Sahada sırasıyla:
+1. `al.sh`
+2. `python3 /root/ai/opencode/temp/isler-tasi.py --kuru` (plan) → `python3 /root/ai/opencode/temp/isler-tasi.py` (taşır, kendini siler).
+   `dn/ is/ cikti/ ansible/cikti/` → `isler/`; numarasız `dn/<ad>` → `isler/is/`; `ansible/<sayı>/` (eski `ansible -t` çıktıları) →
+   `isler/cikti/eski-ansible-<sayı>/`; kökteki `knowledge/` → `isler/eski-knowledge/`; `kurumsal-bilgi.ini.*` → `kurumsal/yedek/`; kökte
+   dağınık dosyalar → `isler/is/<gün>-<ad>/`. Silmez, üstüne yazmaz; kökte `dn`, `is`, `cikti` bağlantıları kalır; liste `isler/tasima-<gün>.txt`.
+3. `./kur.sh` → çalışma alanına `AGENTS.md` (ne nerede haritası; `CLAUDE.md` bağlantısı) · `/new`.
+- Betikler ve hafıza eklentisi işleri `isler/` altında arar/yazar; taşınmamış eski düzende (kökte `dn/`) eskisi gibi.
+- `ansible` §0 adım 8: bitmiş ve doğrulanmış iş playbook'u onayla `ansible/playbooks/`'a (kaynak satırıyla).
+
 ## 2026-12-10 — derleme sahada yeniden çalışır (ripgrep repoda)
 
 Saha: `./kur.sh` "derleme başarısız, mevcut bin/opencode kullanıldı" — ikili 2026-11-30'dan beri eskiydi (2.4.5 ve 12-07 TUI

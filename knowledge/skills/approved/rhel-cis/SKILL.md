@@ -54,8 +54,8 @@ sayımı **betik** yapar (elle sayma — G21/G22 sınıfı uydurma):
 
 ```bash
 ssh root@<sunucu> 'grep ^VERSION_ID= /etc/os-release; oscap xccdf eval --profile xccdf_org.ssgproject.content_profile_cis_server_l1 $(ls /usr/share/xml/scap/ssg/content/ssg-rhel*-ds.xml | head -1)' | python3 /root/ai/opencode/knowledge/skills/approved/rhel-cis/cis-ozet.py - --rke2
-ansible <grup> -i <envanter> -m shell -f 10 -T 10 --task-timeout 1200 -t cikti/cis -a 'grep ^VERSION_ID= /etc/os-release; oscap xccdf eval --profile xccdf_org.ssgproject.content_profile_cis_server_l1 $(ls /usr/share/xml/scap/ssg/content/ssg-rhel*-ds.xml | head -1)'
-python3 /root/ai/opencode/knowledge/skills/approved/rhel-cis/cis-ozet.py cikti/cis
+ansible <grup> -i <envanter> -m shell -f 10 -T 10 --task-timeout 1200 -t isler/cikti/cis -a 'grep ^VERSION_ID= /etc/os-release; oscap xccdf eval --profile xccdf_org.ssgproject.content_profile_cis_server_l1 $(ls /usr/share/xml/scap/ssg/content/ssg-rhel*-ds.xml | head -1)'
+python3 /root/ai/opencode/knowledge/skills/approved/rhel-cis/cis-ozet.py isler/cikti/cis
 ```
 
 - `--rke2` yalnız RKE2 node'larında (ip_forward kurum kararı). Level 2 için profil `…content_profile_cis`.

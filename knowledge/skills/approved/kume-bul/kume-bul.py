@@ -10,7 +10,7 @@ import re
 import sys
 
 KOKLER = ("ansible", "inventories", "inventory")
-ATLA = {"node_modules", "roles", "group_vars", "host_vars", "dn", "is"}  # dn/, is/: iş dizinleri (…/hosts.ini) — iş envanteri, kaynak değil (Alp 2026-11-12, 11-23)
+ATLA = {"node_modules", "roles", "group_vars", "host_vars", "dn", "is", "isler", "cikti"}  # dn/, is/: iş dizinleri (…/hosts.ini) — iş envanteri, kaynak değil (Alp 2026-11-12, 11-23)
 # İş envanteri (CN/tarihli kopya: hosts-dn29000-20261022-1430.ini, hosts-20261022-dn29000.ini) ana envanterden türetilir — okunmaz
 IS_DESEN = re.compile(r"^hosts-(?:.+-\d{8}(?:-\d{4})?|\d{8}(?:-\d{4})?-.+)\.ini$", re.I)
 GIZLI = re.compile(r"pass|token|secret|key|vault", re.I)
@@ -810,7 +810,9 @@ def platform_main(argv):
         if not hepsi:
             return 1
         damga = datetime.datetime.now().strftime("%Y%m%d-%H%M")
-        dizin = os.path.join(envanter_koku(), "cikti", "platform", "%s-%s" % (pf, damga))
+        k = envanter_koku()
+        isk = os.path.join(k, "isler") if os.path.isdir(os.path.join(k, "isler")) or not os.path.isdir(os.path.join(k, "cikti")) else k
+        dizin = os.path.join(isk, "cikti", "platform", "%s-%s" % (pf, damga))  # Alp 2026-12-10: çıktılar isler/cikti
         print("\nSonraki adım — salt-okunur, TEK komut. Her kümenin bütün master'larında aynı anda çalışır; betik küme başına envanter")
         print("sırasıyla ilk cevap veren master'ı kullanır (master1 olmazsa master2, master3). Komutu değiştirmeden çalıştır:")
         print("  ansible '%s' %s -m command -a '%s get nodes -o json' -f 30 -T 20 --tree %s" % (",".join(hepsi), ii, KUBECTL, dizin))

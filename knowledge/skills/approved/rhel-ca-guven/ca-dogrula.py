@@ -74,8 +74,8 @@ def komut(argv):
     betik = uzak_betik(hedef, b["parca"], b["cn"], urller)
     etiket = arg(argv, "--etiket", "ca-dogrula")
     print("# beklenen: CN=%s · dosya sha256=%s · hedef %s · URL %d" % (b["cn"], b["dosya_sha"][:16], hedef, len(urller)))
-    print("ansible %s -i <envanter> -m shell -a %s -t cikti/%s -T 10 -f 20" % (grup, shlex.quote(betik), etiket))
-    print("python3 %s tablo cikti/%s --kaynak %s%s" % (os.path.abspath(__file__), etiket, kaynak,
+    print("ansible %s -i <envanter> -m shell -a %s -t isler/cikti/%s -T 10 -f 20" % (grup, shlex.quote(betik), etiket))
+    print("python3 %s tablo isler/cikti/%s --kaynak %s%s" % (os.path.abspath(__file__), etiket, kaynak,
                                                      "".join(" --url %s" % shlex.quote(u) for u in urller)))
     return 0
 

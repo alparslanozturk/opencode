@@ -414,6 +414,24 @@ derle() {
     echo "==> bun install atlandi (--kurulum-yok)"
   fi
 
+  # --- 3b) ripgrep: 2.4.5'ten beri derleme ikiliye rg gomer ve GitHub RELEASE'ten indirir (packages/cli/script/ripgrep.ts).
+  #     Saha 2026-12-10: release indirmesi ECONNRESET -> derleme 11-30'dan beri basarisiz, eski ikili kullaniliyordu.
+  #     Repodaki paket (bin/, sha256 release.ts ile ayni) build'in bakti onbellege acilir; build indirmeye kalkmaz.
+  local RG_SURUM RG_PLAT RG_SHA RG_PAKET RG_DIZIN
+  RG_SURUM="$(sed -n 's/^export const VERSION = "\(.*\)"$/\1/p' packages/core/src/ripgrep/release.ts)"
+  RG_PLAT="x86_64-unknown-linux-musl"
+  RG_SHA="$(grep -A3 '"x64-linux"' packages/core/src/ripgrep/release.ts | sed -n 's/.*sha256: "\([0-9a-f]*\)".*/\1/p')"
+  RG_PAKET="$KOK/bin/ripgrep-$RG_SURUM-$RG_PLAT.tar.gz"
+  RG_DIZIN="$KOK/packages/cli/.cache/ripgrep/$RG_SURUM-$RG_PLAT"
+  if [ "$(uname -m)" = x86_64 ] && [ ! -x "$RG_DIZIN/ripgrep-$RG_SURUM-$RG_PLAT/rg" ]; then
+    if [ -f "$RG_PAKET" ] && [ -n "$RG_SHA" ] && [ "$(sha256sum "$RG_PAKET" | cut -d' ' -f1)" = "$RG_SHA" ]; then
+      mkdir -p "$RG_DIZIN" && tar -xzf "$RG_PAKET" -C "$RG_DIZIN" || return 1
+      echo "==> ripgrep $RG_SURUM repodaki paketten acildi (indirme yok)"
+    else
+      echo "==> UYARI: bin/ripgrep-$RG_SURUM-$RG_PLAT.tar.gz yok ya da sha256 tutmuyor — derleme GitHub release'ten indirmeyi deneyecek"
+    fi
+  fi
+
   # --- 4) Derleme: tek platform, web UI gomulmeden ---------------------------
   # opencode 2.x --single AVX2'li hedefi secer; CPU'da avx2 yoksa baseline hedef derlenir.
   local -a DERLE_EK=(--single --skip-web-ui --skip-install)

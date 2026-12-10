@@ -6,6 +6,14 @@
 > içinde fonksiyon oldu. Aşağıdaki eski kayıtlarda geçen `alp-*`, `oc-*`, `01/02/03-*` ve önceki
 > `kur.sh` anlamları **tarihseldir** — o günkü durumu anlatır.
 
+## 2026-12-10 — derleme sahada yeniden çalışır (ripgrep repoda)
+
+Saha: `./kur.sh` "derleme başarısız, mevcut bin/opencode kullanıldı" — ikili 2026-11-30'dan beri eskiydi (2.4.5 ve 12-07 TUI
+düzeltmesi sahaya hiç gitmemişti; kilit/AGENTS/beceriler ikiliden bağımsız kopyalandığı için onlar güncel). Sebep: 2.4.5 derlemesi
+ikiliye ripgrep 16.0.0 gömüyor ve GitHub release'ten indiriyor → sahada `ECONNRESET`. Paket artık `bin/` altında (sha256
+`release.ts` ile aynı); `kur.sh derle` önce onu build önbelleğine açar. Ağsız (`unshare -n`) tam derleme denendi: başarılı.
+Sahada: `al.sh` → `./kur.sh` → özette "derlendi: evet" görünmeli; sonra `/new`.
+
 ## 2026-12-10 — ansible: ad-hoc da izlenir, durdurma yolu; kurumdaki 9 platform
 
 Sahada: `al.sh` → `./kur.sh`, `/new`.

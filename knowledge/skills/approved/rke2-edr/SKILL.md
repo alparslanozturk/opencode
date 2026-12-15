@@ -195,6 +195,55 @@ ADAY** (PostgreSQL veri dizini — resmi belge yok, topluluk görüşü; docker/
 14.3 RU1–RU5'te geçersiz, KB 250717); 14.3 RU1'den beri alt dizinler her zaman dahil (Broadcom TechDocs). `/tmp`, `/var/run` bilinçli
 dışarıda (güvenlik ekibi). İstisnayı SEPM'de SEP yöneticisi uygular; sonra KB 237314 profiliyle CPU'nun düştüğü ölçülür.
 
+## 2d. SEP + Cortex XDR + Twistlock aynı makinede — çakışma, istisna türleri, performans nedenleri (araştırma 2026-12-15, Alp sorusu)
+
+Alp: "Twistlock ve XDR Palo Alto'nun; Twistlock Kubernetes tarafından node'lara kuruluyor. SEP ile çakışıyorlar mı, istisnalar ne?"
+Kaynak etiketi: **(üretici)** belge okundu · **(KB özeti)** Broadcom KB tam metni otomatik okunamadı (sayfa JS ile yükleniyor), arama
+özetinden — uygulamadan önce KB'yi tarayıcıda aç · **(bulunamadı)** arandı, belge yok.
+
+**Çakışma — belgeli olan tek kesin hüküm:**
+- **(üretici)** Palo Alto *Third-party Linux security applications*: "Running Symantec Kernel Module on Linux machines side by side
+  with Cortex XDR is not supported." Karşılaştırma: McAfee için "agent running without the Kernel Module and be partially protected".
+  İstisna önerisi yok, sürüm yazmıyor. → SEP (çekirdek modülleri `sisap`/`sisevt`) + XDR aynı RHEL/node'da **desteklenmeyen düzen**;
+  2026-10-20'deki XDR kaldırma kararı bununla uyumlu (§0). Yeni sunucuda ikisi birden görülürse tabloya ⚠️ "üretici desteklemiyor" yaz.
+- **(bulunamadı)** Broadcom'un XDR ile birlikte çalışma notu; Prisma Cloud'un SEP/XDR ile birlikte çalışma ya da AV istisna belgesi.
+  "Çakışır/çakışmaz" diye hüküm verme; §3 kanıtı ve güvenlik ekibine soru.
+- **Twistlock = Prisma Cloud Defender (Palo Alto)** — DaemonSet, OS'e kurulmaz (§0). **(üretici)** Prisma *System Requirements*: Docker
+  host'ta veri `/var/lib/twistlock`; cgroup ile **512 MB RAM / 900 CPU share** sınırı, tipik yük **~%1-5 CPU, 30-70 MB RAM**. Bunun çok
+  üstündeyse Defender ya da onu tarayan başka ajan aday (ölç: `kubectl top pod -n <ns>`, node'da `ps`).
+- **Cortex XDR (üretici):** süreçler `pmd` (ana) → `dypd`/`dypdng`, `analyzerd`, `lted`; `lted` bellek ölçümünde RSS toplamı yanıltır,
+  PSS (`smem`) kullan. Kubernetes'te desteklenen kurulum konsoldan üretilen YAML ile **DaemonSet** (docker ve containerd); kurulum dizini
+  `/opt/traps` (Install the Cortex XDR agent for Linux).
+
+**SEP Linux istisna türleri — hangi bileşen neyle hariç tutulur:**
+
+| Tür | Bileşen | Yazım / kural | Kaynak |
+|---|---|---|---|
+| **Klasör** | Auto-Protect + zamanlanmış/isteğe bağlı tarama | SEPM → Exceptions → Add → Linux Exceptions → Folder. Kapsam seçilir: **tüm taramalar / yalnız Auto-Protect / yalnız zamanlanmış+isteğe bağlı**. Önek **NONE** + tam yol (önekler ROOT/HOME/BIN/ETC/USR/OPT RU1–RU5'te geçersiz istisna üretir). 14.3 RU1'den beri **alt dizinler her zaman** hariç ("Also exclude subfolders" desteklenmez). Joker `*`/`?` 14.3 RU5'ten önce desteklenmez | (üretici) Add Folder Exception for Linux clients; (KB özeti) 250717 |
+| **Uzantı** | Auto-Protect + zamanlanmış/isteğe bağlı | Linux Exceptions → Extensions; joker desteklenir | (üretici) TechDocs exceptions |
+| **Taranacak uzantılar** | Auto-Protect | Policy → Linux Settings → Auto-Protect → Scan Details: "Scan all files" ya da "Scan only selected extensions" (listeyi "reset to default" ile varsayılana döner). **Varsayılan uzantı listesi belgede bulunamadı** → SEPM'den politikanın dökümünü SEP yöneticisinden iste; liste uydurma | (üretici) Linux Auto-Protect: Scan Details |
+| **Süreç** — Auto-Protect | — | Linux Auto-Protect için **süreç istisnası belgede bulunamadı** (yalnız klasör/uzantı) | (bulunamadı) |
+| **Süreç** — EDR/IDS (`sisidsdaemon`) | Detection and Response politikası | **14.3 RU6+**: Endpoint Activity Recorder Rules → Linux → "Process Activity" kuralı, Actor = sürecin **tam yolu** (klasör yetmez); çok olay üreten, olay müdahale ekibinin ilgilenmediği süreçler için | (KB özeti) 265777 |
+| Sahte dosya sistemleri | Auto-Protect | `/proc` `/sys` `/dev` 14.3 RU1 MP1'den beri sürücü tarafından **varsayılan hariç** — istisna gerekmez | (KB özeti) 244505 |
+
+Ters yön — SEP'i başka güvenlik ürününden hariç tutma: Broadcom KB 232244 ("Excluding Endpoint Protection/Security from 3rd party
+Security Software") var, **tam metin okunamadı** → yol listesini KB'den ya da sunucudan (`rpm -ql` SEP paketleri, `/opt/Symantec`,
+`/usr/lib/symantec` — §0'da ölçülmüş yollar) al; ezberden yazma.
+
+**İnsanlar neden performans sorunu yaşamış (Broadcom KB'leri; topluluk forumunda Kubernetes'e özgü kayıt bulunamadı):**
+1. **İstisna sessizce geçersiz:** önek değişkeniyle yazılmış Linux istisnası → `sisamddaemon` yüksek CPU (KB 250717, 14.3 RU1–RU5).
+2. **Sık değişen büyük dosyalar** tekrar tekrar taranıyor (`/var/spool`, `/var/mail` örneği) → bilinen-iyi yazılım ve sık erişilen yollara
+   istisna; 10 dk Auto-Protect profili ile hangi dosyaların tarandığını gör (KB 244505, KB 237314 — §2b profil komutu).
+3. **Arşiv içi tarama + uzak (NFS) tarama açık** → "Scan files inside compressed files" ve "Scan files on remote computers" kapat (KB 162599).
+4. **Zamanlanmış/tam tarama CPU sıçraması** → 14.3 RU6+ ile azaldığı bildiriliyor (KB 271055, 371233 — Japonca). Taramayı yoğun saat
+   dışına koy (öneri — SEP yöneticisi).
+5. **EDR politikası uygulanınca `sisidsdaemon`** → süreç istisnası (KB 265777, RU6+) ya da IDS konteyner izleme kapatma (KB 240470, §2).
+6. **"%100'ün üstü" yanılgısı:** `sisamddaemon` çok iş parçacıklı, `top` tüm iş parçacıklarını toplar (Symantec TECH204707) — çekirdek
+   sayısına böl, §1a-2 `node-cpu.py` bunu yapar.
+
+**Rapor dili:** "üretici belgesi X diyor / KB özeti Y diyor / sizde ölçülen Z". Kubernetes node'unda istisna adayı yollar §2b
+`sep-istisna.py` (yalnız sunucuda var olanlar) + §5. İstisna ekleme, uzantı listesi ve politika değişikliği **SEP yöneticisinin işi** — öner.
+
 ## 2c. SEP/EDR kaynak sınırı — sunucunun rolüne göre değerlendirme (araştırma 2026-11-23, Alp sorusu)
 
 Alp (2026-11-23): "SEP sınırlamada doğrusu nedir bilemiyoruz … sunucu veritabanı mı, Kubernetes node'u mu, Mongo mu bilmediğimiz için

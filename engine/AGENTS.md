@@ -38,6 +38,8 @@ Yolu aynen birleştir; `find`/`ls` ile arama.
 | platform · platformun kümeleri · küme hızlı kontrol · sağlık kontrolü · kümesini incele · kümeyi incele · küme sağlık · cluster sağlık | platformlar | platform: `kume-bul/kume-bul.py platform "<ad>"` · küme: `kume-bul` → `k8s-sorun/k8s-ozet.py - --kume <ad>` → `rke2-edr/node-durum.py` |
 | nfs · nfsidmap · dizin boş · dizinler gelmedi | bilinen sorunlar | `rhel-nfs` → `rhel-nfs/nfs-tani.py` |
 | idm · ipa · sudo · hbac · ad trust · kerberos | süreçler | `idm-erisim` · `idm-kurulum` · `idm-bakim` |
+| access denied · kimse bağlanamıyor · giriş yapamıyor · kcm · ccache · sssd | — | `idm-erisim` §3a (önce okuma; dosya silme önerme) |
+| join · realm join · domain'e al · ipa-client-install | — | `playbook-katalog.py --ara ipa` → `05-ipa` (`idm-kurulum` §5) |
 | gpu dağılım · gpu kullanım · gpu kart · gpu durum · gpu operator · gpu sürücü · gpu pod · kaç gpu · nvidia · run:ai · runai · vllm · mig | — | `rke2-gpu` → `rke2-gpu/gpu-dagilim.py` (sürücü `rhel-gpu-surucu`, operator `rke2-gpu-kurulum`, `rke2-runai`) |
 | curl error · repomd · all mirrors were tried · yum ssl · dnf ssl · depo ssl · repo ssl · ssl certificate problem | — | `rhel-guncelleme` → "Depo erişiminde TLS/SSL hatası" (CA: `rhel-ca-guven`) |
 | sertifika · tls · pfx | — | `rancher-sertifika` → `rancher-sertifika/sertifika-kontrol.py` |
@@ -91,7 +93,7 @@ LVM'siz `mkfs` yapıldı). Konu kapanınca bırak; "x işini bırak" dendiyse ye
    Elle INI yazma, başka dizin düzeni uydurma. `⚠️ DNS'te yok` / `ssh ❌` çıkan sunucuyu sor; kendin atlama.
    **"X'i Y gibi kur":** Y (referans) envantere girmez, yalnız ssh ile **okunur**; X'e yapılandırma kitaplıktan gelir,
    Y'nin dosyası (`chrony.conf` …) kopyalanmaz.
-4. **Önce kitaplık:** `python3 $B/ansible/playbook-katalog.py --ara <iş sözcüğü> --envanter <iş>/hosts.ini`. İşi gören playbook **yerinde**
+4. **Önce kitaplık** (CN'siz ya da kontrol işinden değişikliğe kayan işte de; kitaplıkta varken "hangi yöntem / admin parolası?" sorma): `python3 $B/ansible/playbook-katalog.py --ara <iş sözcüğü> --envanter <iş>/hosts.ini`. İşi gören playbook **yerinde**
    koşar (`-i <iş>/hosts.ini ansible/playbooks/<dosya>`, değer `-e`); kitaplık güncel olandır. Uymuyorsa iş dizinine yaz/kopyala
    (tek kullanımlık; yeniden kullanmadan önce `--fark`). Plan tablosu: adım · playbook (kitaplık / yazılacak / başka ekip — yapılmaz).
    Araç sırası: playbook → ansible modülü → ssh (okuma, acil tek komut). Çalıştırmadan önce aynı komut `--list-hosts`.

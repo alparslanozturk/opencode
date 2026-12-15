@@ -26,6 +26,22 @@ between IdM and AD* (önkoşullar, DNS, portlar, trust kurulumu), *Managing cert
   sıkıştırmasız — ~40 GB). Kurulumda ön kontrol §1'de disk boyutunu da oku; mevcut sunucular için büyütme `rhel-depolama` (değişiklik — onay ekranı).
 - Kurulum dokümanı Alp'te var; kurum ayrıntısı gerekiyorsa sahada yerelde kaydettirilir (`kurum-bilgisi-yerelde`).
 
+## 0a. Üretici/topluluk önerileri ↔ kurum seçimi (araştırma 2026-12-15, Alp sorusu)
+
+Alp: "DNS AD'de, IdM alt alan, CA'yı yüklüyoruz — best practice ne?" Kurum seçimi değişmez; fark bilgi olarak söylenir, karar Alp'in.
+
+| Konu | Öneri (kaynak) | Kurum (§0) | Not |
+|---|---|---|---|
+| Alan/realm | AD'den **farklı** DNS alanı ve realm; aynı alan olursa trust ve SRV ile otomatik sunucu bulma imkânsız ([FreeIPA Deployment Recommendations](https://www.freeipa.org/page/Deployment_Recommendations)) | `idm.<ad-alan>` alt alanı | Uyumlu |
+| DNS | Alt alanı IdM'in **entegre DNS'ine yetkilendirmek** önerilen yol (aynı kaynak); RH entegre DNS'siz kurulumu da destekler (kayıtlar dış DNS'e elle) | Entegre DNS yok, kayıtlar AD DNS'te (§4 adım 5) | Sapma: IdM'e sunucu eklenince/çıkınca SRV kayıtlarını AD yöneticileri elle günceller — her değişiklikte `ipa dns-update-system-records --dry-run` listesini yeniden ver |
+| Trust | Orman kökü ↔ IdM alanı arasında kurulur, alt alanlar arasında değil (aynı kaynak) | AD orman kökü `<ad-alan>` | AD'nin bir alt alanında **yalnız Linux** host varsa: `ipa realmdomains-mod --add-domain=<alt.ad-alan>` + trust'ı yeniden kur (aynı kaynak) — `[SAHA]` böyle alan var mı |
+| CA | Üç seçenek: kendinden imzalı entegre CA · **AD CS'nin imzaladığı alt CA** (`ipa-server-install --external-ca --external-ca-type=ms-cs`, iki adımlı: CSR → MSCA imzalar → kuruluma zincirle devam; sonradan `ipa-ca-install --external-ca`) · CA'sız ([FreeIPA](https://www.freeipa.org/page/Deployment_Recommendations), [F. Tweedale — AD CS alt CA](https://frasertweedale.github.io/blog-redhat/posts/2017-08-14-ad-cs.html)) | Kendinden imzalı entegre CA + https/ldaps'e MSCA yaprağı (§3) | Alt CA seçeneğinde IdM CA zaten MSCA'ya bağlı olur → istemcilere ayrı CA güveni gerekmez; MSCA'nın alt CA vermesine izin vermesi ve varsa **name constraints**'in tüm IdM DNS adlarını (`idm.<ad-alan>`) kapsaması şart ([Name constraints](https://frasertweedale.github.io/blog-redhat/posts/2019-01-29-name-constraints.html)). CA türü **kurulumdan sonra değişimi zahmetli** — yeni kurulumda Alp'e bu seçeneği bir kez sor |
+| IPv6 | Samba (trust) için IPv6 yığını açık olmalı (FreeIPA) | §1 tablosu | Uyumlu |
+| Replika/DR | §2a (RH: ≥3 CA'lı replika, üçgen bağlantı) | 2+1 | §2a |
+
+Kaynaklar 2017-2019 tarihli bloglar + FreeIPA wiki; komut bayraklarını kurulu sürümde `ipa-server-install --help` ile doğrula.
+Sorun giderme (AD kullanıcısı giremiyor, KCM/bilet önbelleği, trust'ta `id` çözmüyor): `idm-erisim` §3a.
+
 ## Önce sor (tek mesaj, numaralı — oturumda/kurumsal bilgide cevabı varsa sorma)
 
 1. **İş:** yeni IdM sunucusu mu, replika mı, AD trust mı, sertifika işi mi (§6), yalnız ön kontrol/takip mi (§1, §7 — okuma).

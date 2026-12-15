@@ -140,6 +140,18 @@ değiştirir.
 - `--since "1 hour ago"` ile daralt
 - Servisin kendi log dosyası varsa (`/var/log/...`) onu da kontrol et
 
+## Kullanıcı "elle yapacağım" derse (saha 2026-12-11: DNS/NTP)
+
+Komutu sen çalıştırmıyorsun ama verdiğin komut yine doğru ve geri alınabilir olmalı:
+1. **Önce dosyayı göster:** değiştirilecek dosya için okuma komutu ilk satırda (`cat /etc/chrony.conf`, `nmcli -t -f NAME,DEVICE con show --active`).
+2. **Yedek:** `cp -a <dosya> <dosya>.yedek-$(date +%F)` — `sed -i`'den önce.
+3. **Kalıp eksiksiz:** chrony'de eski kaynak satırları `server` **ve** `pool` (RHEL varsayılanı `pool` satırıdır; saha 2026-12-11: yalnız `^server` silen komut verildi);
+   önce `grep -nE '^(server|pool)' /etc/chrony.conf` çıktısını göster.
+4. **Birden çok değer dönebilen alt kabuk yok:** `$(nmcli … --active)` birden çok bağlantı (ör. `lo`) dönerse komut bozulur → bağlantı adını
+   önce listele, komuta adı açıkça yaz.
+5. **"resolv.conf ver" denirse:** NetworkManager yönetiyorsa dosyayı elle yazmak yeniden başlatmada ezilir — bunu tek cümleyle söyle, nmcli komutu ver.
+6. **Doğrulama:** `chronyc sources -v` + `chronyc tracking` (Kerberos/IPA join öncesi saat farkı; ≤ 5 dk), `cat /etc/resolv.conf`, `getent hosts <alan>`.
+
 ## Zarar verebilecek komutlar
 
 Bunları **asla** onay almadan çalıştırma; izin sistemi çoğunu zaten reddediyor:

@@ -64,6 +64,13 @@ ssh root@<sunucu> 'grep -E "^(PermitRootLogin|UsePAM|GSSAPIAuthentication)" /etc
 - `id` AD kullanıcısını çözemiyorsa sorun trust/SSSD'de (HBAC'a bakmadan önce) — RH "Narrowing the scope": `id` → `sssctl user-checks` → loglar.
 - SSSD log düzeyini artırmak (`sssctl debug-level 6`) ve önbelleği silmek (`sssctl cache-expire`) **değişikliktir**; öner.
 
+## 3b. Sorun: "bazı AD kullanıcıları giriyor, bazıları hiç bulunamıyor" — ID aralığı (saha, Alp 2026-12-16)
+
+`ipa-ad-trust` aralığında UID = aralık başı + RID; otomatik aralık 200 000 kimlik → RID'i büyük kullanıcılar `id` ile **hiç çözülmez**.
+Okuma: `ipa idrange-find` (AD aralığının boyu) · istemcide `id <kullanıcı>@<ad-alan>` · SSSD logunda "RID that is larger than the
+ldap_idmap_range_size" benzeri satır ([RH 659243](https://access.redhat.com/solutions/659243)). Kurum ana ortamında aralık büyütülerek
+düzeldi (200 000 / 1 000 000 000). Düzeltme ve riskleri (base değişirse UID'ler değişir): `idm-kurulum` §4 adım 7a — değişiklik, Alp onayı.
+
 ## 3a. Sorun: "SSSD sağlıklı ama AD kullanıcısı giremiyor" (Access denied / Permission denied) — saha 2026-12-14
 
 **Saha olayı (Alp):** bir sunucuya ekipten kimse giremedi (ssh keyboard-interactive → `Access denied`); `sssd` servisi active, her şey

@@ -24,7 +24,10 @@ between IdM and AD* (önkoşullar, DNS, portlar, trust kurulumu), *Managing cert
 - Satellite'tan gelen VM'lerde kurum CA + subCA zaten güvenilir (Alp) — istemci tarafında CA dağıtma işi yok.
 - **Disk (Alp, 2026-10-27, saha G112):** IdM sunucularına **100 GB disk**; logrotate Red Hat varsayılanında kalır (krb5kdc aylık, 12 ay,
   sıkıştırmasız — ~40 GB). Kurulumda ön kontrol §1'de disk boyutunu da oku; mevcut sunucular için büyütme `rhel-depolama` (değişiklik — onay ekranı).
-- Kurulum dokümanı Alp'te var; kurum ayrıntısı gerekiyorsa sahada yerelde kaydettirilir (`kurum-bilgisi-yerelde`).
+- Kurulum dokümanı Alp'te var (**v2.0, 2026-12-16** — mevcut kurulum incelemesi + bu becerinin kaynaklı bilgisi); kurum ayrıntısı gerekiyorsa sahada yerelde kaydettirilir (`kurum-bilgisi-yerelde`).
+- **Saha incelemesi (Alp ekranları, 2026-12-16):** ana ortamda topoloji **doğrusal** (1. sunucu ↔ 2. sunucu ↔ DRC; 1.–DRC segmenti yok → §2a);
+  istemciler **AD DNS alanında** adlandırılmış (§5b); AD ID aralığı 200 000 → 1 000 000 000'a büyütülmüş (§4 adım 7a); DMZ ortamı entegre DNS ile
+  kurulmuş (`--setup-dns`) — §0 politikasıyla farkı Alp'e sor, kendin düzeltme.
 
 ## 0a. Üretici/topluluk önerileri ↔ kurum seçimi (araştırma 2026-12-15, Alp sorusu)
 
@@ -83,6 +86,8 @@ Kurum düzeni: ana merkezde (`s…`) 2, DRC'de (`d…`) 1 IdM sunucusu — ad ka
 - **Üçgen bağlantı** — RH: her replika en az 2 replikaya bağlı; veri merkezleri en az bir çift anlaşmayla (A1-B1 + A2-B2). Üç sunucuda bu
   her ikilinin bağlı olması demek, hem `domain` hem `ca` son ekinde. Okuma: `ipa topologysegment-find domain` · `ipa topologysegment-find ca`;
   eksik kenar (değişiklik): `ipa topologysegment-add domain <ad> --leftnode=<fqdn1> --rightnode=<fqdn2>` (aynısı `ca` ile).
+- **Saha 2026-12-16:** ana ortam doğrusal (1–2–DRC); eksik 1.–DRC segmenti `domain` + `ca` için eklenmeli (değişiklik — Alp onayı). Okuma
+  çıktısında her sunucunun ≥ 2 segmenti olmalı; RH: ≥ 2, 4'ten fazlası genelde gereksiz ([RH 9 — Optimizing the replica topology](https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/tuning_performance_in_identity_management/optimizing-the-replica-topology_tuning-performance-in-idm)).
 - **RH sapması (bilgi):** RH her veri merkezinde en az 2 replika önerir; DRC'de 1 var → o sunucu düşerse DRC'deki istemciler ana merkeze
   gider (tahmin: AD DNS'teki SRV kayıtları üç sunucuyu da listeler). Karar Alp'in; yalnız söyle.
 - **CA yenileme sunucusu + CRL yayıncısı tek sunucudur** (RH §12: aynı anda tam bir yenileme sunucusu; varsayılan ilk CA sunucusu).
@@ -137,6 +142,11 @@ Kurum düzeni: ana merkezde (`s…`) 2, DRC'de (`d…`) 1 IdM sunucusu — ad ka
 7. Trust: `ipa trust-add --type=ad <ad-alan> --admin <ad-yönetici> --password --range-type=ipa-ad-trust` (AD kullanıcılarına IdM ID üretir;
    AD'de POSIX öznitelikleri (uidNumber/gidNumber) tutuluyorsa `ipa-ad-trust-posix`) — AD kullanıcılarının UID/GID'leri bu seçimden gelir;
    hangisi olacağını AD'deki öznitelik durumuna göre **Alp karar verir**. Sonradan özel grup eşlemesi: `ipa idrange-mod --auto-private-groups=hybrid <range>` (RH).
+7a. **ID aralığı — trust'tan hemen sonra, kullanıcılar girmeden:** otomatik AD aralığı 200 000 kimlik; RID'i büyük AD kullanıcıları hiç çözülmez
+   ("bazıları giriyor, bazıları girmiyor"). RH çözümü: `ipa idrange-mod <AD-ALAN>_id_range --base-id=<b> --range-size=1000000000` + istemcilerde
+   SSSD önbelleği temizliği ([RH 659243](https://access.redhat.com/solutions/659243)). Önce `ipa idrange-find` ile çakışma yok mu bak; **başlangıç
+   (base-id) değişirse tüm AD UID/GID'leri değişir** (dosya sahipliği) — kullanıcılar girdikten sonra yalnız Alp kararıyla. Kurum ana ortamı:
+   base 200 000, boy 1 000 000 000 (saha 2026-12-16). Teşhis: `idm-erisim` §3b.
 8. Doğrulama: `kinit <kullanıcı>@<AD-ALAN>` · `ipa trust-show <ad-alan>` · `ipa server-role-find --role 'AD trust controller'` ·
    `smbclient -L <idm01-fqdn> -U <kullanıcı> --use-kerberos=required` (RH) · `id <kullanıcı>@<ad-alan>` · `ipa-healthcheck --failures-only`.
 9. Replikalar (ana merkez 2. sunucu + DRC): aynı ön kontroller; `ipa-replica-install --setup-ca` (§2a); üçgeni tamamla (§2a); kendi MSCA sertifikası §6.2; trust ajanı/denetleyicisi gerekiyorsa `ipa-adtrust-install --add-agents` (RH).
@@ -146,6 +156,15 @@ Kurum düzeni: ana merkezde (`s…`) 2, DRC'de (`d…`) 1 IdM sunucusu — ad ka
 `ipa-client-install --domain idm.<ad-alan> --mkhomedir --no-ntp` (NTP AD'den) — sunucu bulma DNS SRV kayıtlarıyla; kayıtlar yoksa `--server`
 verilir (genel). Sonra `authselect current` (sssd profili beklenir) · `id <ad-kullanıcı>@<ad-alan>` · erişim kuralları → `idm-erisim`.
 CIS taramasından **önce** katıl (`rhel-cis` §3 authselect notu).
+
+## 5b. İstemci AD DNS alanında (`<ad>.<ad-alan>`) — RH: önerilmez (saha 2026-12-16: mevcut istemciler böyle)
+
+RH *Installing trust between IdM and AD* bölüm 8: istemciyi AD'nin sahip olduğu DNS bölgesine koymak "önerilmeyen, sınırlamaları olan"
+yapılandırma — **yalnız parola ile giriş** desteklenir (AD'den Kerberos SSO yok); katılım `--domain idm.<ad-alan>` ile (SRV otomatik bulma
+kapanır); `/etc/krb5.conf` `[domain_realm]` eşlemesi istemci adına özel yapılmalı ki AD alanı istekleri IdM KDC'ye gitmesin; kısmi SSO için
+AD bölgesinde CNAME + `ignore_acceptor_hostname = true`. RH önerisi: istemcileri ayrı bölgede (`idm.<ad-alan>`) adlandır. Mevcut hostların
+adını değiştirmek büyük iş → yeni kurulumlarda hangi model **Alp karar verir**; yalnız söyle.
+[RHEL 10 — Configuring IdM clients in an AD DNS domain](https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/10/html/installing_trust_between_idm_and_ad/configuring-idm-clients-in-an-active-directory-dns-domain)
 
 ## 5a. Yeniden kurulan istemciye ssh — "Password authentication is disabled to avoid man-in-the-middle" (Alp, 2026-12-01)
 
@@ -181,6 +200,10 @@ yeniden başlamaz (`ipa-server-certinstall(1)`). Realm'in tireli biçimi: `dirsr
 `ipa-cacert-manage install kok.pem` · `ipa-cacert-manage install subca.pem` — dosya başına **tek** sertifika (komut yalnız ilkini okur, RH)
 → `ipa-certupdate` **tüm IdM sunucularında ve istemcilerde** (man) → `ipa-cacert-manage list` (okuma). `install` IdM CA'yı değiştirmez,
 bilinen CA ekler (man).
+
+**Saha dersi (Alp notları, 2026-12-16):** başarılı sıra `ipa-cacert-manage install kök` → `install subca` → `ipa-certupdate` →
+`ipa-server-certinstall -w -d <key> <fullchain>` → `ipactl restart` (komut çıktısı "Please restart ipa services"); eski notlardaki
+`-p <parola> -n <takma ad> -t C,,` gerekmedi — parolayı komut satırına yazma, sorulsun. `ipa-certupdate` atlanınca certinstall zinciri bulamaz.
 
 **6.2 Takma / süresi dolmadan yenileme** (RH §15; ön koşul: başka en az bir replikada sertifika geçerli):
 `ipa-server-certinstall -w --pin '' <key> <crt>` (web) · B seçeneğinde ayrıca `-d` (LDAP) → `systemctl restart httpd` (+ B'de

@@ -78,6 +78,18 @@ ssh root@<idm-aday> 'hostname; getent ahosts $(hostname) | cut -d" " -f1 | sort 
 - Alan `idm.<ad-alan>`, realm `IDM.<AD-ALAN>`, sunucu FQDN'leri (`<idm01>.idm.<ad-alan>` gibi) — kurulumdan sonra değişmez.
 - **NetBIOS adı** (trust): tek kelime, nokta yok, ≤ 15 karakter, AD'ninkinden **farklı** (genelde alanın ilk etiketi — IdM için `IDM`).
 
+## 1a. Varsayılanlar — bayrak yazılmazsa (FreeIPA man + kaynak, master, 2026-12-16; Alp sorusu)
+
+| | `ipa-server-install` | `ipa-replica-install` |
+|---|---|---|
+| CA | **varsayılan kurulur** (`--setup-ca` bayrağı yok; CA'sız ancak `--http-cert-file`/`--dirsrv-cert-file` ile) | **kurulmaz** — `--setup-ca` şart; yoksa sertifika işleri CA'lı sunucuya gider, sonradan `ipa-ca-install` |
+| DNS | kurulmaz (`--setup-dns`) | kurulmaz (`--setup-dns`) |
+| Trust | kurulmaz (`--setup-adtrust` / `ipa-adtrust-install`) | kurulmaz (`--setup-adtrust` = denetleyici; ajan için denetleyicide `--add-agents`) |
+
+CA'sız replikada da `ipa-server-certinstall` ve `ipa-cacert-manage install` çalışır (kaynak: `ca_is_enabled` ortam geneli; yerel CA şartı
+yalnız `ipa-cacert-manage renew`'da). Kurum: üç sunucu CA'lı → replikada `--setup-ca` her zaman. Okuma: `ipa server-role-find --role 'CA server'` /
+`--role 'DNS server'`; eski denemeden named kalmış mı: `systemctl is-active named`.
+
 ## 2a. Topoloji — ana merkez 2 + DRC 1 (Alp, 2026-10-25)
 
 Kurum düzeni: ana merkezde (`s…`) 2, DRC'de (`d…`) 1 IdM sunucusu — ad kalıbı `engine/AGENTS.md` "Sunucu adı → ortam".

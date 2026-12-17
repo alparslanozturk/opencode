@@ -198,6 +198,31 @@ icerir "erisim-kural: ozet satırı yer tutucusuz" ek0.txt "ozet ek-kural.txt -i
 printf '1a ornekmaster01 10.0.0.5 443\n1a ornekmaster02 10.0.0.6 443\n' > ek-cift.txt
 python3 "$B/filo-kontrol/erisim-kural.py" komut ek-cift.txt -i ek.ini > ek2.txt 2>&1
 icerir "erisim-kural: aynı kural adı reddedilir" ek2.txt "kural adı iki kez"
+
+# --------------------------------------------------------------------------- idm-port (Alp 2026-12-17)
+baslik "idm-port.py (IdM istemcisi uçları: kesif → kural → FW talebi tablosu)"
+python3 "$B/idm-erisim/idm-port.py" kesif istemci01 -i ek.ini --ad ornek.local > ip0.txt 2>&1
+icerir "idm-port: kesif sssctl sunucu listesi" ip0.txt "domain-status"
+icerir "idm-port: kesif --ad AD DC adresleri" ip0.txt "getent ahostsv4 ornek.local"
+icermez "idm-port: kesif döngü yok" ip0.txt "for "
+icerir "idm-port: kesif tree dizini" ip0.txt "-t isler/cikti/idm/kesif"
+mkdir -p isler/cikti/idm/kesif isler/cikti/idm/kural/i1 isler/cikti/idm/kural/a1
+printf '%s' '{"rc":0,"stdout":"KAYNAK istemci01.ornek.local 10.0.0.50\nIDM idm.ornek.local\nSSSD ipa_server = _srv_, idm01.idm.ornek.local\nDOMAIN idm.ornek.local\nDOMAIN ornek.local\nDURUM - idm01.idm.ornek.local\nDURUM - idm02.idm.ornek.local\nIDMIP 10.0.1.11 idm01.idm.ornek.local\nIDMIP 10.0.1.12 idm02.idm.ornek.local\nDNS 10.0.2.1\nADIP ornek.local 10.0.2.1 ornek.local\nADIP ornek.local 10.0.2.2"}' > isler/cikti/idm/kesif/istemci01
+printf '%s' '{"rc":0,"stdout":"KAYNAK k2.ornek.local 10.0.0.51\nIDM \nDOMAIN ornek.local"}' > isler/cikti/idm/kesif/k2
+python3 "$B/idm-erisim/idm-port.py" kurallar > ip1.txt 2>&1
+icerir "idm-port: IdM sunucularına TCP portları" isler/cikti/idm/kurallar.txt "i1 istemci01 10.0.1.11,10.0.1.12 80,88,389,443,464,636"
+icerir "idm-port: AD DC'lerine Kerberos" isler/cikti/idm/kurallar.txt "a1 istemci01 10.0.2.1,10.0.2.2 88"
+icerir "idm-port: IdM istemcisi olmayan uyarılır" ip1.txt "k2: /etc/ipa/default.conf'ta domain yok"
+python3 "$B/filo-kontrol/erisim-kural.py" komut isler/cikti/idm/kurallar.txt -i ek.ini > ip2.txt 2>&1
+icerir "idm-port: kural dosyası erisim-kural'a uyar" ip2.txt "/dev/tcp/10.0.1.12/389"
+printf '%s' '{"stdout":"K 10.0.1.11 389 ACIK\nK 10.0.1.12 389 ZAMAN_ASIMI\nK 10.0.1.12 88 ZAMAN_ASIMI"}' > isler/cikti/idm/kural/i1/istemci01
+printf '%s' '{"stdout":"K 10.0.2.2 88 RED"}' > isler/cikti/idm/kural/a1/istemci01
+python3 "$B/idm-erisim/idm-port.py" talep > ip3.txt 2>&1; echo "rc=$?" >> ip3.txt
+icerir "idm-port: talep satırı kaynak·hedef·port (UDP ikiziyle)" ip3.txt "10.0.0.50       10.0.1.12       idm02.idm.ornek.local        389/tcp, 88/tcp, 88/udp"
+icermez "idm-port: açık uç talebe girmez" ip3.txt "10.0.0.50       10.0.1.11       idm01.idm.ornek.local        389"
+icerir "idm-port: RED FW dışı sayılır" ip3.txt "FW dışı (RED = servis dinlemiyor, DNS YOK, kaynağa erişilemedi): 2"
+icerir "idm-port: ölçülmeyen ayrı" ip3.txt "önce ölç (deneme sonucu yok)"
+icerir "idm-port: eksik varsa rc=1" ip3.txt "rc=1"
 printf '.. ornekmaster01 10.0.0.5 443\n' > ek-nokta.txt
 python3 "$B/filo-kontrol/erisim-kural.py" komut ek-nokta.txt -i ek.ini > ek3.txt 2>&1
 icerir "erisim-kural: '..' kural adı reddedilir" ek3.txt "okunamadı"

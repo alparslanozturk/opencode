@@ -1,6 +1,6 @@
 ---
 name: idm-erisim
-description: IdM'e katılmış RHEL'de ssh/sudo denetimi, AD grubu eşleme, HBAC/sudo kuralı, giriş sorunu (SSSD/KCM) — ipa hbactest, sssctl. "hbac", "sudo kuralı", "ad grubu", "grup eşleme", "kim girebilir", "giriş yapamıyor", "access denied", "user not known", "permission denied", "servis hesabı", "sssd", "kcm", "ccache", "idm erişim" isteklerinde tetiklenir. Kurulum/trust `idm-kurulum`.
+description: IdM'e katılmış RHEL'de ssh/sudo denetimi, HBAC/sudo, AD grup eşleme, giriş sorunu (SSSD/KCM), IdM/AD port ve FW talebi. "hbac", "sudo kuralı", "ad grubu", "kim girebilir", "giriş yapamıyor", "access denied", "user not known", "permission denied", "sssd", "kcm", "idm port", "ldap/kerberos portu", "fw talebi" isteklerinde tetiklenir. Kurulum/trust `idm-kurulum`.
 ---
 
 # IdM erişim denetimi — HBAC, sudo, AD grup eşleme
@@ -142,7 +142,7 @@ Kontrol makinesinden `nc`/ssh başarılı olması kullanıcının yolunu kanıtl
 
 | Sonuç | Anlamı | Sonraki adım |
 |---|---|---|
-| Sunucuda **tüm** hesaplar "User not known" + `domain-status` offline | SSSD AD/IdM'e ulaşamıyor (ağ/FW, DNS, saat) | Ağ/FW talebi, `chronyc tracking`; SSSD'ye dokunma |
+| Sunucuda **tüm** hesaplar "User not known" + `domain-status` offline | SSSD AD/IdM'e ulaşamıyor (ağ/FW, DNS, saat) | §3d port denetimi → FW talebi, `chronyc tracking`; SSSD'ye dokunma |
 | Bir hesap **bir sunucuda** "User not known", başka sunucularda çözülüyor, domain online | O sunucunun SSSD durumu/önbelleği bayat | `systemctl restart sssd` (değişiklik — onay; sahada düzeltti) → aynı `user-checks`'i tekrar; düzelmezse `sss_cache -E` (önbellek silme — onay) |
 | Bir hesap **her sunucuda** "User not known" | Kimlik katmanı: hesap AD'de yok/kilitli, trust, ID aralığı | §3b, `id` IdM sunucusunda |
 | `pam_acct_mgmt: Permission denied` | Kimlik doğru, **HBAC izin vermiyor** | Arıza saymadan önce sor: bu hesap bu sunucuya girmeli mi? |
@@ -155,6 +155,32 @@ yönetici hesapları yalnız **ekibinin sahibi olduğu** sunuculara girer. Kişi
 - Kişinin hesabı daha önce de birkaç sunucuda giremediyse: hesabın grupları eksik ya da AD'de kilitli olabilir (genel — AD kilidi AD yöneticisinde bakılır). Erişim **grup** üzerinden verilir (§1: AD grubu → external grup → POSIX grup → HBAC kuralı → hostgroup).
 - Söyle: `ipa hbactest --user=<k>@<ad-alan> --host=<fqdn> --service=sshd` çıktısı (hangi kural eşleşti/eşleşmedi), hesabın grupları
   (`id <k>@<ad-alan>`); erişim gerekiyorsa hangi grup/hostgroup'a eklenmesi gerektiği — karar sunucunun sahibi ekibin ve Alp'in.
+
+## 3d. Ağ erişimi — istemcinin IdM/AD uçları, güvenlik onayı ve FW talebi (Alp 2026-12-17)
+
+"User not known" + domain offline (§3c) ya da yeni ağ/segment: istemcinin ulaşması gereken uçlar **sunucunun kendi ayarından** çıkar, elle
+liste yazılmaz. Kaynak = istemci sunucunun kendisi (kontrol makinesinden yapılan deneme istemcinin yolunu kanıtlamaz).
+
+| Hedef | Port | Kaynak |
+|---|---|---|
+| Her IdM sunucusu (SSSD'nin bulduğu + `ipa_server` + `/etc/ipa/default.conf`) | 80, 443, 389, 636 /tcp · 88, 464 /tcp+udp | RH *Port requirements for IdM* (istemcide giden yön) |
+| AD DC'leri (trust alanı) | 88 /tcp+udp | RH *Ports required for communication between IdM and AD* (istemci tablosu), KB 357673 |
+| DNS çözücüler (`/etc/resolv.conf`) | 53 /tcp+udp | RH tablosu (DNS) — SRV keşfi ve ad çözme |
+
+Üç adım, hepsi okuma (`idm-port.py` ansible komutunu basar; IP'leri ve adları betik yazar, sen yazma):
+```bash
+python3 /root/ai/opencode/knowledge/skills/approved/idm-erisim/idm-port.py kesif <istemci|grup> -i <iş>/hosts.ini --ad <ad-alanı>   # basılan ansible satırını çalıştır
+python3 /root/ai/opencode/knowledge/skills/approved/idm-erisim/idm-port.py kurallar          # isler/cikti/idm/kurallar.txt (TCP)
+python3 /root/ai/opencode/knowledge/skills/approved/filo-kontrol/erisim-kural.py komut isler/cikti/idm/kurallar.txt -i <iş>/hosts.ini --dizin isler/cikti/idm/kural   # basılanları çalıştır
+python3 /root/ai/opencode/knowledge/skills/approved/idm-erisim/idm-port.py talep             # tablo + "FW talebi" bölümü
+```
+- `--ad`: trust edilen AD alanı (kurumsal bilgi; bilinmiyorsa `kurallar` uyarısı `sssctl domain-list`'ten adı söyler → kesif'i onunla tekrarla).
+- UDP ölçülemez (bash `/dev/tcp`): satırda "UDP — ölçülmedi"; talepte TCP ikiziyle birlikte yazılır. NTP kapsam dışı (`rhel-yonetim`).
+- Sınıflar: **ZAMAN AŞIMI** → talep · **RED** (ağ açık, servis dinlemiyor) / **DNS YOK** / kaynağa erişilemedi → FW değil, ayrı teşhis ·
+  deneme sonucu yok → "önce ölç". "Eksik yok" yalnız betiğin son satırı öyle diyorsa.
+- **Kurum akışı (Alp):** `talep` çıktısındaki "FW talebi" bölümü (kaynak · hedef · port) → güvenlik ekibi onayı (e-posta) → FW ekibine
+  değişiklik kaydı → FW ekibi uygular → **aynı `erisim-kural komut` + `talep` yeniden** → "eksik yok" görülmeden kapatma. Ajan e-posta/kayıt
+  açmaz; tabloyu ve kısa metni verir.
 
 ## 4. Puan kartı / denetim kanıtı (CIS 5.1.20 telafisi, BDDK m.11)
 

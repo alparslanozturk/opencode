@@ -1,6 +1,6 @@
 ---
 name: rhel-depolama
-description: Disk/depolama işlerinin hepsinde kullan — teşhis (disk dolması, inode, LVM, mount, mdadm RAID, NVMe sağlığı) ve değişiklik (disk ekleme, mount, LVM büyütme, fstab). "raid", "/models", "mdadm", "degraded", "nvme", "disk dol", "no space", "inode", "lvm", "mount", "disk ekle", "lvextend", "xfs_growfs", "büyüt", "fstab" isteklerinde tetiklenir. Değişiklikten önce **B. Disk ekleme** bölümünü oku.
+description: Disk/depolama işlerinin hepsinde kullan — teşhis (disk dolması, inode, LVM, mount, mdadm RAID, NVMe sağlığı) ve değişiklik (disk ekleme, mount, LVM büyütme, fstab). "raid", "/models", "mdadm", "degraded", "nvme", "disk dol", "no space", "inode", "lvm", "disk ekle", "lvextend", "büyüt", "fstab", "partition" isteklerinde tetiklenir. Değişiklikten önce **B. Disk ekleme** bölümünü oku.
 ---
 
 Bu beceri iki bölüm: **A. Teşhis** (salt-okunur) ve **B. Disk ekleme / büyütme** (değişiklik — kurallarıyla).
@@ -302,6 +302,49 @@ sormadıkça önerme, sorarsa aşağıdakini kaynağıyla söyle ve "kurumda öl
 - Kurumdaki vLLM/Run:ai sürümünün bunu destekleyip desteklemediği **bilinmiyor** — `rke2-gpu`/`rke2-runai` ile sürüm ölçülmeden söz verilmez.
   Gerekirse `/models` dizisinde ayrı bir LV (ör. `lv_kvcache`) düşünülebilir — tahmin, tasarım kararı Alp'in.
 
+
+### 8d. Fiziksel sunucu OS diski — bölüm önerisi ve fstab (Alp, 2026-12-17)
+
+"Fiziksel sunucu kuruyoruz, hangi bölümler?" sorusunda bu tabloyu ver; kurulumdan sonra istenirse fstab'ı hazırla. Tarama kurumda
+bağımsız güvenlik ekiplerinin işi — tarama/uyum raporu önerme. Kaynak: GPU node'ları (Dell BOSS-N1 ≈ 894 GiB, RHEL 9.4, saha
+2026-12-17) · CIS RHEL 9 v2.0.0 madde no `rhel-cis/veri/cis-kural.tsv`.
+
+| Bağlama | Boyut (GPU node örneği) | LVM | CIS (ayrı bölüm · seçenek) |
+|---|---|---|---|
+| /boot/efi · /boot | 600 MiB · 1 GiB | bölüm | — |
+| / | 100 GiB | rhel-root | — |
+| /tmp | 5 GiB | rhel-tmp | 1.1.2.1 · nodev,nosuid,noexec |
+| /home | 20 GiB | rhel-home | 1.1.2.3 · nodev,nosuid |
+| /var | 500 GiB (konteyner imajları) | rhel-var | 1.1.2.4 · nodev,nosuid |
+| /var/tmp | 5 GiB | rhel-var_tmp | 1.1.2.5 · nodev,nosuid,noexec |
+| /var/log | 30 GiB | rhel-var_log | 1.1.2.6 · nodev,nosuid,noexec |
+| /var/log/audit | 5 GiB | rhel-var_log_audit | 1.1.2.7 · nodev,nosuid,noexec |
+| /dev/shm | tmpfs (RHEL bağlar) | — | 1.1.2.2 · nodev,nosuid,noexec |
+| boş | kalan (~200 GiB, ileride LV büyütmek için) | VG içinde | — |
+
+- **Boş yer VG'nin içinde kalsın:** Anaconda VG'yi LV toplamı kadar açar (saha: `rhel (4 MiB free)`, boşluk diske bölümsüz kaldı) →
+  VG *Modify… → Size policy* en büyük seçeneği; sonradan büyütme tek `lvextend -r` (§6). Kurulduysa: boş alana bölüm + `pvcreate` +
+  `vgextend` (değişiklik, boot diski).
+- Kurulumda yalnız OS diski seçili olsun; `/models` ve cache ayrı NVMe'de (§8b, §8c), OS diskindeki boşluğa değil.
+- Swap yok (Kubernetes node'u). /tmp noexec: sürücü `.run` ile kurulacaksa geçici dizin bayrağı (`rhel-gpu-surucu`).
+- RKE2 node'unda /var `nodev,nosuid`: containerd/kubelet verisi /var altında — etkisi **ölçülmedi**; uygulamadan önce mevcut bir RKE2
+  node'unda `findmnt -no TARGET,OPTIONS /var /var/lib/rancher` göster, farklıysa kullanıcıya sor.
+
+**fstab (kurulumdan sonra):** önce oku — `cat /etc/fstab; findmnt -no TARGET,OPTIONS /tmp /home /var /var/tmp /var/log /var/log/audit /dev/shm`.
+Hedef satırlar (Anaconda LV adlarıyla; mevcut satırdaki aygıt/UUID'yi koru, yalnız 4. sütunu değiştir):
+
+```
+/dev/mapper/rhel-tmp            /tmp            xfs    defaults,nodev,nosuid,noexec  0 0
+/dev/mapper/rhel-home           /home           xfs    defaults,nodev,nosuid         0 0
+/dev/mapper/rhel-var            /var            xfs    defaults,nodev,nosuid         0 0
+/dev/mapper/rhel-var_tmp        /var/tmp        xfs    defaults,nodev,nosuid,noexec  0 0
+/dev/mapper/rhel-var_log        /var/log        xfs    defaults,nodev,nosuid,noexec  0 0
+/dev/mapper/rhel-var_log_audit  /var/log/audit  xfs    defaults,nodev,nosuid,noexec  0 0
+tmpfs                           /dev/shm        tmpfs  defaults,nodev,nosuid,noexec  0 0
+```
+
+Uygulama (değişiklik — onay): yedek `cp -a /etc/fstab /etc/fstab.yedek-$(date +%Y%m%d-%H%M)` → düzenle → `findmnt --verify` ([E] varsa
+DUR) → `systemctl daemon-reload` → her biri için `mount -o remount <dizin>` → `findmnt -no TARGET,OPTIONS <dizinler>` ile göster.
 
 ### Raporlama
 

@@ -125,6 +125,13 @@ SSSD önbelleği / log katmanındaydı (`rm /var/lib/sss/db/*` / `sss_cache -E`)
 servis hesabının "User not known"u `systemctl restart sssd` ile düzeldi (ajan bu adımı bilmiyordu); kişisel hesabın "Permission denied"ı
 **arıza değildi** — o kişi o sunucunun sahibi ekipte değil. "User not known"un her iki hesapta da sürdüğü sunucularda sorun ağdı (FW kuralı).
 
+**0. Hangi hesap (saha 2026-12-17, ikinci olay):** aynı oturumda başka biri "X sunucusuna bağlanamıyorum" dedi; ajan önceki işin
+hesabını (başka bir kişinin yönetici hesabı) kullanıp "Permission denied" buldu ve o hesaba HBAC kuralı önerdi — yanlış kişi, yanlış çözüm.
+Hesap **talep edenin kendi hesabıdır**: cümlede yoksa sor ("hangi hesapla, hangi hata?"); önceki işten, addan ya da sicilden türetme.
+Hata metni (ssh çıktısı) de sorulur — "bağlanamıyorum" ağ mı, parola mı, izin mi, bilinmez.
+Kişinin gerçek denemesi sunucunun logundadır (okuma): `journalctl -u sshd --since today --no-pager | grep -i <hesap>` (RHEL 7: `/var/log/secure`)
+— hata türü ve saati buradan; "kendiliğinden düzeldi" denirse de önce bu satırlar (önbellek kaydının bugün oluşması tek başına neden değildir).
+
 **1. Önce tablo (okuma):** bildirilen her hesap × her sunucu için `sssctl user-checks -s sshd <k>@<ad-alan>` (eylem `acct`, parola sormaz)
 + `sssctl domain-status <alan>`. Birden çok sunucuda tek komut + `filo-tablo.py` (`filo-kontrol` §5); sonucu hesap/sunucu tablosu yap.
 
@@ -140,7 +147,8 @@ servis hesabının "User not known"u `systemctl restart sssd` ile düzeldi (ajan
 
 **3. "Permission denied" bir karar olabilir (kurum modeli, Alp; hesap türü ve ad kalıbı kurumsal bilgide — yukarıdaki `grep`):** servis hesapları erişim gerektirdikleri tüm sunuculara girer; kişisel
 yönetici hesapları yalnız **ekibinin sahibi olduğu** sunuculara girer. Kişisel hesabın girmemesi çoğu zaman doğrudur.
-- Önerme: kişiye özel HBAC kuralı. Erişim **grup** üzerinden verilir (§1: AD grubu → external grup → POSIX grup → HBAC kuralı → hostgroup).
+- Önerme: kişiye özel HBAC kuralı; `--hostcat=all` / `--usercat=all` (herkese/her yere açar).
+- Kişinin hesabı daha önce de birkaç sunucuda giremediyse: hesabın grupları eksik ya da AD'de kilitli olabilir (genel — AD kilidi AD yöneticisinde bakılır). Erişim **grup** üzerinden verilir (§1: AD grubu → external grup → POSIX grup → HBAC kuralı → hostgroup).
 - Söyle: `ipa hbactest --user=<k>@<ad-alan> --host=<fqdn> --service=sshd` çıktısı (hangi kural eşleşti/eşleşmedi), hesabın grupları
   (`id <k>@<ad-alan>`); erişim gerekiyorsa hangi grup/hostgroup'a eklenmesi gerektiği — karar sunucunun sahibi ekibin ve Alp'in.
 

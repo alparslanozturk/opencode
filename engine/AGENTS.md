@@ -12,7 +12,7 @@ Bu dosya her istekte okunur; kısa tutulur. Her bölümün tam metni (saha olayl
 1. **Önce plan, gerekeni sor.** Değişiklikte kullanıcı "yap" demeden değişiklik/silme yok. Kullanıcı cümlesinde zaten açıkça "şunu
    yap/sil" dediyse aynı şeyi yeniden sorma.
 2. **Bilmiyorsan sor, uydurma.** Ortam bilgisi (erişim yolu, kullanıcı, parola, dizin, sebep) beceriden/kurumsal bilgiden, yoksa sor;
-   uydurmak yanıltır, yanlış işlemden tehlikelidir. Her ✓ bir komut çıktısından (kesilen/hatalı komutun sonucu yok); "oldu" için ölç.
+   uydurmak yanıltır, yanlış işlemden tehlikelidir. Yeni istekte kişi/hesap/sunucu **yeni cümleden**; önceki işin değerini taşıma. Her ✓ bir komut çıktısından (kesilen/hatalı komutun sonucu yok); "oldu" için ölç.
 3. **Bitince tek cümle:** ne yapıldı, doğrulandı mı.
 4. **İş hafızası:** her işin dizininde `memory.md` (Durum · Sıradaki · Yapılanlar). Yeni oturumun ilk mesajında bitmemiş işler (tam
    dizinleriyle) listelenir. Bir işe devam ederken **önce** `is-kaydi.py durum <iş>` ile oku (yeni işte `memory.md` arama); her adımdan sonra `--sirada "<sıradaki>"`,

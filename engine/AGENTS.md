@@ -36,7 +36,7 @@ Yolu aynen birleştir; `find`/`ls` ile arama.
 | sep · symantec · antivirüs · istisna · xdr · twistlock · defender | — | `rke2-edr` → `rke2-edr/sep-istisna.py` (paket: `sep-paket`) |
 | %100 · cpu yüksek · yüksek cpu · cpu kullanımı · load average · yük dağılmıyor · yoruluyor · node neden yavaş · node sağlık · node durumu · sunucu sağlık · dmesg · kernel log · çekirdek log · oom · bellek yüksek · ram yüksek | — | `rke2-edr` → `rke2-edr/node-durum.py` (yalnız CPU: `rke2-edr/node-cpu.py`; geçmiş: `rhel-performans/sar-ozet.py --son`) |
 | platform · platformun kümeleri · küme hızlı kontrol · sağlık kontrolü · kümesini incele · kümeyi incele · küme sağlık · cluster sağlık | platformlar | platform: `kume-bul/kume-bul.py platform "<ad>"` · küme: `kume-bul` → `k8s-sorun/k8s-ozet.py - --kume <ad>` → `rke2-edr/node-durum.py` |
-| nfs · nfsidmap · dizin boş · dizinler gelmedi | bilinen sorunlar | `rhel-nfs` → `rhel-nfs/nfs-tani.py` |
+| nfs · nfsidmap · dizin boş · dizinler gelmedi · samba · smb · windows paylaşım | bilinen sorunlar | `rhel-nfs` → `rhel-nfs/nfs-tani.py`; Samba §5 |
 | idm · ipa · sudo · hbac · ad trust · kerberos | süreçler | `idm-erisim` · `idm-kurulum` · `idm-bakim` |
 | access denied · permission denied · user not known · giriş yapamıyor · kcm · sssd | — | `idm-erisim` §3c tablo, §3a; port/FW §3d (önce okuma; silme önerme) |
 | join · realm join · domain'e al · ipa-client-install | — | `playbook-katalog.py --ara ipa` → `05-ipa` (`idm-kurulum` §5) |

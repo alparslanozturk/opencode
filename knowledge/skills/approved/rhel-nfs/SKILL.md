@@ -1,6 +1,6 @@
 ---
 name: rhel-nfs
-description: RHEL NFS istemcisi — açılışta dizin boş, remount ile geliyor, konteyner NFS'e yazamıyor/yerel diske yazmış, NFS yavaş. Deterministik `nfs-tani.py` (salt-okunur; fstab, bağlama zamanı, konteyner/servis sırası, readahead). "nfs", "mount", "dizin gelmiyor", "reboot sonrası", "remount", "nfsidmap", "nfsiostat", "nfs yavaş", "vers=3", "nconnect", "_netdev", "/ab" isteklerinde tetiklenir.
+description: RHEL NFS istemcisi — açılışta dizin boş, remount ile geliyor, konteyner NFS'e yazamıyor/yerel diske yazmış, NFS yavaş. Deterministik `nfs-tani.py` (salt-okunur; fstab, bağlama zamanı, konteyner/servis sırası, readahead). "nfs", "mount", "dizin gelmiyor", "reboot sonrası", "remount", "nfsidmap", "nfsiostat", "nfs yavaş", "vers=3", "nconnect", "_netdev", "samba", "windows paylaşım" isteklerinde.
 ---
 
 # NFS istemcisi — açılış sırası, konteyner, performans
@@ -111,8 +111,29 @@ Her iki sürümde aynı (man nfs, "Options supported by all versions"):
 - Readahead: `/etc/nfs.conf` `[nfsrahead]` (man nfsrahead — varsayılan 128); ayar önerisi yalnız ölçülmüş farkla ve o makinenin man
   satırıyla.
 
+## 5. Windows'a paylaşım (Samba/SMB) istenirse — Linux'ta Samba kurma
+
+Kurum kararı (Alp, 2026-12-17): Windows kullanıcıları `\\sunucu\paylaşım` ile erişecekse paylaşımı **NAS verir**. Linux sunucu NAS'tan
+NFS bağlar ve veriyi oraya yazar; NAS ekibi aynı dizini SMB ile Windows'a açar. Linux sunucuya Samba kurulmaz, AD'ye katılmaz.
+
+Neden (Red Hat):
+- IdM istemcisinde Samba (`ipa-client-samba`) RHEL 9/10'da *"unsupported Technology Preview"*; RHEL 10 belgesi: *"AD users logged into a
+  Windows machine cannot access Samba shares hosted on an IdM domain member"* — AD kullanıcısı yalnız başka bir IdM istemcisinden erişir
+  ([RHEL 10](https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/10/html/using_external_red_hat_utilities_with_identity_management/setting-up-samba-on-an-idm-domain-member),
+  [RHEL 9](https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/using_external_red_hat_utilities_with_identity_management/setting-up-samba-on-an-idm-domain-member_using-external-red-hat-utilities-with-idm)).
+- İstemciler AD DNS alanında adlandırılmış: AD'den Kerberos SSO yok, yalnız parola (`idm-kurulum` §5b).
+- Destekli tek Linux yolu sunucuyu IdM yerine doğrudan AD'ye katmak (Samba + Winbind) — kurum standardından (IdM, HBAC) istisna; önerme,
+  yalnız sorulursa söyle ([RHEL 10 — Samba as AD domain member](https://docs.redhat.com/ko/documentation/red_hat_enterprise_linux/10/html/configuring_and_using_network_file_services/setting-up-samba-as-an-ad-domain-member-server)).
+
+Bu bir eksiklik değildir: trust Linux sunucuya giriş içindir, dosya paylaşımı NAS'ın işidir.
+
+NAS ekibine sorulacaklar (çift protokol — cevaplar NAS'a özgü, tahmin etme): NFS sürümü ve güvenliği (`sec=sys`/`krb5`) · Linux'un
+yazdığı UID/GID'nin Windows tarafında hangi kullanıcıya/izne eşlendiği · dosya kilitleme iki protokolde nasıl. Linux tarafı: bağlama
+§1–§4, dizinin sahibi uygulama kullanıcısı (`stat -c '%U:%G %a' <dizin>`), yazma testi uygulama kullanıcısıyla.
+
 ## Yapmayacakların
 
 - Kanıt toplamadan `umount`/`mount`/servis yeniden başlatma (değişiklik — onay ekranı; önce §0 ve §1).
 - `docker compose down -v` (adlı volume'ları siler) — hiçbir NFS sorununun çözümü değil.
 - `idmapd.conf`, `nfs.conf`, fstab değişikliği — sahibin kararı, öncesinde mevcut değeri oku.
+- Linux sunucuya Windows paylaşımı için Samba kurmak / `ipa-client-samba` (§5 — Technology Preview, Windows'tan erişilmez).

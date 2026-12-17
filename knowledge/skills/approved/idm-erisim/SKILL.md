@@ -127,7 +127,8 @@ servis hesabının "User not known"u `systemctl restart sssd` ile düzeldi (ajan
 
 **0. Hangi hesap (saha 2026-12-17, ikinci olay):** aynı oturumda başka biri "X sunucusuna bağlanamıyorum" dedi; ajan önceki işin
 hesabını (başka bir kişinin yönetici hesabı) kullanıp "Permission denied" buldu ve o hesaba HBAC kuralı önerdi — yanlış kişi, yanlış çözüm.
-Hesap **talep edenin kendi hesabıdır**: cümlede yoksa sor ("hangi hesapla, hangi hata?"); önceki işten, addan ya da sicilden türetme.
+Hesap **talep edenin kendi hesabıdır**: cümlede yoksa sor ("hangi hesapla, hangi hata?"); önceki işten, addan ya da sicilden türetme. **Kapsam talepteki sunucudur**: önceki işin sunucu tablosunu genişletme (sahada tek sunucu
+sorusu 4 sunuculuk eski tabloya döndü).
 Hata metni (ssh çıktısı) de sorulur — "bağlanamıyorum" ağ mı, parola mı, izin mi, bilinmez.
 Kişinin gerçek denemesi sunucunun logundadır (okuma): `journalctl -u sshd --since today --no-pager | grep -i <hesap>` (RHEL 7: `/var/log/secure`)
 — hata türü ve saati buradan; "kendiliğinden düzeldi" denirse de önce bu satırlar (önbellek kaydının bugün oluşması tek başına neden değildir).
@@ -143,6 +144,7 @@ Kişinin gerçek denemesi sunucunun logundadır (okuma): `journalctl -u sshd --s
 | Bir hesap **bir sunucuda** "User not known", başka sunucularda çözülüyor, domain online | O sunucunun SSSD durumu/önbelleği bayat | `systemctl restart sssd` (değişiklik — onay; sahada düzeltti) → aynı `user-checks`'i tekrar; düzelmezse `sss_cache -E` (önbellek silme — onay) |
 | Bir hesap **her sunucuda** "User not known" | Kimlik katmanı: hesap AD'de yok/kilitli, trust, ID aralığı | §3b, `id` IdM sunucusunda |
 | `pam_acct_mgmt: Permission denied` | Kimlik doğru, **HBAC izin vermiyor** | Arıza saymadan önce sor: bu hesap bu sunucuya girmeli mi? |
+| "User not known" + `/etc/sssd/sssd.conf` yok, `sssd.conf.deleted` var | İstemci IdM'den **çıkarılmış**: `ipa-client-install --uninstall` sssd.conf'u bu ada taşır ve host anahtarlarını `/etc/krb5.keytab`'tan siler (FreeIPA `ipaclient/install/client.py` `uninstall()`) | Dosyayı geri kopyalamak **düzeltmez** (keytab yok). Ne zaman/kim: `/var/log/ipaclient-uninstall.log` başı. Düzeltme yeniden katılım: `idm-kurulum` §5 (`05-ipa`) — değişiklik, onay |
 | `Success` ama ssh yine giremiyor | Kimlik doğrulama/bilet adımı | §3a (KCM) |
 
 **3. "Permission denied" bir karar olabilir (kurum modeli, Alp; hesap türü ve ad kalıbı kurumsal bilgide — yukarıdaki `grep`):** servis hesapları erişim gerektirdikleri tüm sunuculara girer; kişisel

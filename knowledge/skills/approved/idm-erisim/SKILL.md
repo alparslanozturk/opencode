@@ -132,6 +132,8 @@ sorusu 4 sunuculuk eski tabloya döndü).
 Hata metni (ssh çıktısı) de sorulur — "bağlanamıyorum" ağ mı, parola mı, izin mi, bilinmez.
 Kişinin gerçek denemesi sunucunun logundadır (okuma): `journalctl -u sshd --since today --no-pager | grep -i <hesap>` (RHEL 7: `/var/log/secure`)
 — hata türü ve saati buradan; "kendiliğinden düzeldi" denirse de önce bu satırlar (önbellek kaydının bugün oluşması tek başına neden değildir).
+Sunucuda deneme satırı **yoksa** istek sunucuya ulaşmamıştır: sorun erişim yolundadır (ayrıcalıklı erişim aracı/PSM oturumu, atlama sunucusu, ağ).
+Kontrol makinesinden `nc`/ssh başarılı olması kullanıcının yolunu kanıtlamaz — "nereden, hangi araçla bağlanıyorsun?" diye sor.
 
 **1. Önce tablo (okuma):** bildirilen her hesap × her sunucu için `sssctl user-checks -s sshd <k>@<ad-alan>` (eylem `acct`, parola sormaz)
 + `sssctl domain-status <alan>`. Birden çok sunucuda tek komut + `filo-tablo.py` (`filo-kontrol` §5); sonucu hesap/sunucu tablosu yap.

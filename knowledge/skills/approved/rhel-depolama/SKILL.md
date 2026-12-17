@@ -303,9 +303,19 @@ sormadıkça önerme, sorarsa aşağıdakini kaynağıyla söyle ve "kurumda öl
   Gerekirse `/models` dizisinde ayrı bir LV (ör. `lv_kvcache`) düşünülebilir — tahmin, tasarım kararı Alp'in.
 
 
-### 8d. Fiziksel sunucu OS diski — bölüm önerisi ve fstab (Alp, 2026-12-17)
+### 8d. OS diski — fiziksel ve sanal sunucu: bölüm önerisi ve fstab (Alp, 2026-12-17)
 
-"Fiziksel sunucu kuruyoruz, hangi bölümler?" sorusunda bu tabloyu ver; kurulumdan sonra istenirse fstab'ı hazırla. Tarama kurumda
+Önce sor: **fiziksel mi, sanal mı?** (cevap yoksa tek soru).
+
+**Sanal sunucu (ESX / Satellite şablonu):** bölüm yapısı **şablondan** gelir (RHEL 9 ESX'te CIS uygulanmış, RHEL 10 Satellite'ta CIS L1
+şablonu — Alp) → bölüm önerme, boyut uydurma; soruda şablonun düzenini oku ve göster: `lsblk -o NAME,SIZE,TYPE,MOUNTPOINT; vgs; lvs`.
+- OS diski beklenen `sda`, ama sıra değişebilir (`rhel-teslim`). Uygulama verisi **ayrı sanal diskte**: `sdb` → VG → LV → `/data`, xfs,
+  fstab'da LV yolu (kurum düzeni — B §2–§4). OS diskine veri koyma.
+- Yer gerekince boşluk bırakılmış disk aranmaz: sanallaştırma ekibi diski büyütür ya da yeni disk ekler → B (keşif → `pvresize` /
+  `vgextend` → `lvextend -r`).
+- fstab seçenek kontrolü fiziksel sunucudakiyle aynı (aşağıdaki okuma komutu); şablon zaten CIS'liyse fark beklenmez — fark varsa göster.
+
+**Fiziksel sunucu:** "fiziksel sunucu kuruyoruz, hangi bölümler?" sorusunda bu tabloyu ver; kurulumdan sonra istenirse fstab'ı hazırla. Tarama kurumda
 bağımsız güvenlik ekiplerinin işi — tarama/uyum raporu önerme. Kaynak: GPU node'ları (Dell BOSS-N1 ≈ 894 GiB, RHEL 9.4, saha
 2026-12-17) · CIS RHEL 9 v2.0.0 madde no `rhel-cis/veri/cis-kural.tsv`.
 
@@ -330,7 +340,7 @@ bağımsız güvenlik ekiplerinin işi — tarama/uyum raporu önerme. Kaynak: G
 - RKE2 node'unda /var `nodev,nosuid`: containerd/kubelet verisi /var altında — etkisi **ölçülmedi**; uygulamadan önce mevcut bir RKE2
   node'unda `findmnt -no TARGET,OPTIONS /var /var/lib/rancher` göster, farklıysa kullanıcıya sor.
 
-**fstab (kurulumdan sonra):** önce oku — `cat /etc/fstab; findmnt -no TARGET,OPTIONS /tmp /home /var /var/tmp /var/log /var/log/audit /dev/shm`.
+**fstab (fiziksel: kurulumdan sonra; sanal: yalnız kontrol):** önce oku — `cat /etc/fstab; findmnt -no TARGET,OPTIONS /tmp /home /var /var/tmp /var/log /var/log/audit /dev/shm`.
 Hedef satırlar (Anaconda LV adlarıyla; mevcut satırdaki aygıt/UUID'yi koru, yalnız 4. sütunu değiştir):
 
 ```

@@ -38,7 +38,7 @@ Yolu aynen birleştir; `find`/`ls` ile arama.
 | platform · platformun kümeleri · küme hızlı kontrol · sağlık kontrolü · kümesini incele · kümeyi incele · küme sağlık · cluster sağlık | platformlar | platform: `kume-bul/kume-bul.py platform "<ad>"` · küme: `kume-bul` → `k8s-sorun/k8s-ozet.py - --kume <ad>` → `rke2-edr/node-durum.py` |
 | nfs · nfsidmap · dizin boş · dizinler gelmedi | bilinen sorunlar | `rhel-nfs` → `rhel-nfs/nfs-tani.py` |
 | idm · ipa · sudo · hbac · ad trust · kerberos | süreçler | `idm-erisim` · `idm-kurulum` · `idm-bakim` |
-| access denied · kimse bağlanamıyor · giriş yapamıyor · kcm · ccache · sssd | — | `idm-erisim` §3a (önce okuma; dosya silme önerme) |
+| access denied · permission denied · user not known · giriş yapamıyor · kcm · sssd | — | `idm-erisim` §3c tablo, §3a (önce okuma; silme önerme) |
 | join · realm join · domain'e al · ipa-client-install | — | `playbook-katalog.py --ara ipa` → `05-ipa` (`idm-kurulum` §5) |
 | gpu dağılım · gpu kullanım · gpu kart · gpu durum · gpu operator · gpu sürücü · gpu pod · kaç gpu · nvidia · run:ai · runai · vllm · mig | — | `rke2-gpu` → `rke2-gpu/gpu-dagilim.py` (sürücü `rhel-gpu-surucu`, operator `rke2-gpu-kurulum`, `rke2-runai`) |
 | curl error · repomd · all mirrors were tried · yum ssl · dnf ssl · depo ssl · repo ssl · ssl certificate problem | — | `rhel-guncelleme` → "Depo erişiminde TLS/SSL hatası" (CA: `rhel-ca-guven`) |

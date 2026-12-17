@@ -1,6 +1,6 @@
 ---
 name: idm-erisim
-description: IdM'e katılmış RHEL'de ssh/sudo denetimi, AD grubu eşleme, HBAC/sudo kuralı, giriş sorunu (SSSD/KCM) — ipa hbactest, sssctl. "hbac", "sudo kuralı", "ad grubu", "grup eşleme", "kim girebilir", "giriş yapamıyor", "access denied", "kimse bağlanamıyor", "sssd", "kcm", "ccache", "idm erişim" isteklerinde tetiklenir. Kurulum/trust `idm-kurulum`. Yalnız okur; kural değişikliği yetki ister.
+description: IdM'e katılmış RHEL'de ssh/sudo denetimi, AD grubu eşleme, HBAC/sudo kuralı, giriş sorunu (SSSD/KCM) — ipa hbactest, sssctl. "hbac", "sudo kuralı", "ad grubu", "grup eşleme", "kim girebilir", "giriş yapamıyor", "access denied", "user not known", "permission denied", "servis hesabı", "sssd", "kcm", "ccache", "idm erişim" isteklerinde tetiklenir. Kurulum/trust `idm-kurulum`.
 ---
 
 # IdM erişim denetimi — HBAC, sudo, AD grup eşleme
@@ -17,7 +17,7 @@ kuralıyla** verilir. Bu, CIS'in "root ssh kapat" maddesinin (5.1.20) kurumdaki 
 
 ## Önce sor (tek mesaj, numaralı — oturumda/kurumsal bilgide cevabı varsa sorma)
 
-1. **Kim:** kullanıcı (AD adı) ya da AD grubu.
+1. **Kim:** kullanıcı (AD adı) ya da AD grubu; hesap türü — **kişisel yönetici** mi, **servis hesabı** mı (ad kalıbı kurumsal bilgide; §3c).
 2. **Nereye:** hangi sunucu(lar) / host grubu.
 3. **Ne:** denetim mi ("kim girebilir" — §3, okuma), sorun mu ("giremiyor / sudo çalışmıyor" — hata metni aynen, ne zamandan beri),
    yeni kural mı (§1–§2 — değişiklik, yetki).
@@ -118,6 +118,32 @@ SSSD önbelleği / log katmanındaydı (`rm /var/lib/sss/db/*` / `sss_cache -E`)
 - Filoda aynı risk (öneri, çalıştırma): dosyası olup `sssd-kcm.socket`'i etkin olmayan sunucular — `ansible … -m shell -a 'test -f
   /etc/krb5.conf.d/kcm_default_ccache && systemctl is-enabled sssd-kcm.socket'` (okuma).
 
+## 3c. Sorun: birkaç hesap × birkaç sunucu, karışık sonuç ("User not known" / "Permission denied") — saha 2026-12-17
+
+**Saha olayı (Alp):** başka bir ekibin servis hesabı (tarama aracı) bazı sunuculara giremedi. Ajan KCM düzeltmesini düşündü (o sunucuda
+`kcm_default_ccache` yoktu — doğru eledi), sonra **kişisel yönetici hesabı** için "HBAC kuralı ekleyelim mi" diye sordu. Olgular:
+servis hesabının "User not known"u `systemctl restart sssd` ile düzeldi (ajan bu adımı bilmiyordu); kişisel hesabın "Permission denied"ı
+**arıza değildi** — o kişi o sunucunun sahibi ekipte değil. "User not known"un her iki hesapta da sürdüğü sunucularda sorun ağdı (FW kuralı).
+
+**1. Önce tablo (okuma):** bildirilen her hesap × her sunucu için `sssctl user-checks -s sshd <k>@<ad-alan>` (eylem `acct`, parola sormaz)
++ `sssctl domain-status <alan>`. Birden çok sunucuda tek komut + `filo-tablo.py` (`filo-kontrol` §5); sonucu hesap/sunucu tablosu yap.
+
+**2. Satırı oku:**
+
+| Sonuç | Anlamı | Sonraki adım |
+|---|---|---|
+| Sunucuda **tüm** hesaplar "User not known" + `domain-status` offline | SSSD AD/IdM'e ulaşamıyor (ağ/FW, DNS, saat) | Ağ/FW talebi, `chronyc tracking`; SSSD'ye dokunma |
+| Bir hesap **bir sunucuda** "User not known", başka sunucularda çözülüyor, domain online | O sunucunun SSSD durumu/önbelleği bayat | `systemctl restart sssd` (değişiklik — onay; sahada düzeltti) → aynı `user-checks`'i tekrar; düzelmezse `sss_cache -E` (önbellek silme — onay) |
+| Bir hesap **her sunucuda** "User not known" | Kimlik katmanı: hesap AD'de yok/kilitli, trust, ID aralığı | §3b, `id` IdM sunucusunda |
+| `pam_acct_mgmt: Permission denied` | Kimlik doğru, **HBAC izin vermiyor** | Arıza saymadan önce sor: bu hesap bu sunucuya girmeli mi? |
+| `Success` ama ssh yine giremiyor | Kimlik doğrulama/bilet adımı | §3a (KCM) |
+
+**3. "Permission denied" bir karar olabilir (kurum modeli, Alp):** servis hesapları erişim gerektirdikleri tüm sunuculara girer; kişisel
+yönetici hesapları yalnız **ekibinin sahibi olduğu** sunuculara girer. Kişisel hesabın girmemesi çoğu zaman doğrudur.
+- Önerme: kişiye özel HBAC kuralı. Erişim **grup** üzerinden verilir (§1: AD grubu → external grup → POSIX grup → HBAC kuralı → hostgroup).
+- Söyle: `ipa hbactest --user=<k>@<ad-alan> --host=<fqdn> --service=sshd` çıktısı (hangi kural eşleşti/eşleşmedi), hesabın grupları
+  (`id <k>@<ad-alan>`); erişim gerekiyorsa hangi grup/hostgroup'a eklenmesi gerektiği — karar sunucunun sahibi ekibin ve Alp'in.
+
 ## 4. Puan kartı / denetim kanıtı (CIS 5.1.20 telafisi, BDDK m.11)
 
 ```
@@ -134,6 +160,7 @@ root ssh: PermitRootLogin <değer> — kurum kararı; telafi = yukarıdaki HBAC/
 
 ## Yapmayacakların
 
-- `ipa hbacrule-disable allow_all`, kural/grup ekleme-silme, `sssctl cache-expire`, `authselect select` — değişiklik (yetki).
+- `ipa hbacrule-disable allow_all`, kural/grup ekleme-silme, `sssctl cache-expire`, `sss_cache -E`, `systemctl restart sssd`, `authselect select` — değişiklik (onay).
+- Kişiye özel HBAC kuralı önermek — erişim gruptan verilir (§3c).
 - AD tarafında grup/üyelik değişikliği — AD yöneticileri.
 - Parola ya da bilet içeriğini ekrana basma.

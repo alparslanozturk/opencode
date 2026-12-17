@@ -17,7 +17,7 @@ kuralıyla** verilir. Bu, CIS'in "root ssh kapat" maddesinin (5.1.20) kurumdaki 
 
 ## Önce sor (tek mesaj, numaralı — oturumda/kurumsal bilgide cevabı varsa sorma)
 
-1. **Kim:** kullanıcı (AD adı) ya da AD grubu; hesap türü — **kişisel yönetici** mi, **servis hesabı** mı (ad kalıbı kurumsal bilgide; §3c).
+1. **Kim:** kullanıcı (AD adı) ya da AD grubu; hesap türü — **kişisel yönetici** mi, **servis hesabı** mı (ad kalıbı kurumsal bilgide: `grep -il hesap ~/ai/work/opencode/kurumsal/*.md`; §3c).
 2. **Nereye:** hangi sunucu(lar) / host grubu.
 3. **Ne:** denetim mi ("kim girebilir" — §3, okuma), sorun mu ("giremiyor / sudo çalışmıyor" — hata metni aynen, ne zamandan beri),
    yeni kural mı (§1–§2 — değişiklik, yetki).
@@ -138,7 +138,7 @@ servis hesabının "User not known"u `systemctl restart sssd` ile düzeldi (ajan
 | `pam_acct_mgmt: Permission denied` | Kimlik doğru, **HBAC izin vermiyor** | Arıza saymadan önce sor: bu hesap bu sunucuya girmeli mi? |
 | `Success` ama ssh yine giremiyor | Kimlik doğrulama/bilet adımı | §3a (KCM) |
 
-**3. "Permission denied" bir karar olabilir (kurum modeli, Alp):** servis hesapları erişim gerektirdikleri tüm sunuculara girer; kişisel
+**3. "Permission denied" bir karar olabilir (kurum modeli, Alp; hesap türü ve ad kalıbı kurumsal bilgide — yukarıdaki `grep`):** servis hesapları erişim gerektirdikleri tüm sunuculara girer; kişisel
 yönetici hesapları yalnız **ekibinin sahibi olduğu** sunuculara girer. Kişisel hesabın girmemesi çoğu zaman doğrudur.
 - Önerme: kişiye özel HBAC kuralı. Erişim **grup** üzerinden verilir (§1: AD grubu → external grup → POSIX grup → HBAC kuralı → hostgroup).
 - Söyle: `ipa hbactest --user=<k>@<ad-alan> --host=<fqdn> --service=sshd` çıktısı (hangi kural eşleşti/eşleşmedi), hesabın grupları

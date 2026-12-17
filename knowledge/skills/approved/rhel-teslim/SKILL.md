@@ -280,13 +280,13 @@ df -h
 free -h
 ```
 
-SELinux ve firewalld şablondan kapalı gelir — `getenforce` / `firewall-cmd` teslim kontrolü değildir.
+SELinux ve firewalld şablondan kapalı gelir — açmayı önerme; ama **durumu oku**: `getenforce` → `Disabled`, `systemctl is-active firewalld` → `inactive`/`unknown` beklenir. Aksi (`Enforcing`/`Permissive`, `active`) → raporda "kurum standardından sapma" satırı; düzeltme kararı kullanıcının (Alp, 2026-12-17).
 
 **Birden çok sunucu (ya da teslim raporu) → tek komut + `filo-tablo.py --kv`** (değerleri sunucular arasında kopyalama riskini
 kaldırır — saha G22/G36; `filo-kontrol` §5):
 
 ```bash
-ansible <ad1,ad2,|grup> -i <envanter> -m shell -f 20 -T 10 --task-timeout 30 -t isler/cikti/filo/teslim -a 'echo fqdn=$(hostname -f); echo ip=$(hostname -I | cut -d" " -f1); echo surum=$(cat /etc/redhat-release 2>/dev/null); echo cekirdek=$(uname -r); needs-restarting -r >/dev/null 2>&1; r=$?; [ $r -eq 1 ] && echo reboot_gerekli=EVET; [ $r -eq 0 ] && echo reboot_gerekli=hayir; [ $r -gt 1 ] && echo reboot_gerekli=bilinmiyor-rc$r; echo satellite_org=$(subscription-manager identity 2>/dev/null | sed -n "s/^org name: //p"); echo repo_sayisi=$(dnf repolist --enabled -q 2>/dev/null | tail -n +2 | wc -l); echo saat_senkron=$(timedatectl show -p NTPSynchronized --value 2>/dev/null); echo basarisiz_servis=$(systemctl --failed --no-legend 2>/dev/null | wc -l); echo kok_doluluk=$(df --output=pcent / | tail -1 | tr -d " "); echo data=$(findmnt -n -o SOURCE /data 2>/dev/null || echo yok); echo sep=$(systemctl is-active sisamdagent 2>/dev/null)'
+ansible <ad1,ad2,|grup> -i <envanter> -m shell -f 20 -T 10 --task-timeout 30 -t isler/cikti/filo/teslim -a 'echo fqdn=$(hostname -f); echo ip=$(hostname -I | cut -d" " -f1); echo surum=$(cat /etc/redhat-release 2>/dev/null); echo cekirdek=$(uname -r); needs-restarting -r >/dev/null 2>&1; r=$?; [ $r -eq 1 ] && echo reboot_gerekli=EVET; [ $r -eq 0 ] && echo reboot_gerekli=hayir; [ $r -gt 1 ] && echo reboot_gerekli=bilinmiyor-rc$r; echo satellite_org=$(subscription-manager identity 2>/dev/null | sed -n "s/^org name: //p"); echo repo_sayisi=$(dnf repolist --enabled -q 2>/dev/null | tail -n +2 | wc -l); echo saat_senkron=$(timedatectl show -p NTPSynchronized --value 2>/dev/null); echo basarisiz_servis=$(systemctl --failed --no-legend 2>/dev/null | wc -l); echo kok_doluluk=$(df --output=pcent / | tail -1 | tr -d " "); echo data=$(findmnt -n -o SOURCE /data 2>/dev/null || echo yok); echo sep=$(systemctl is-active sisamdagent 2>/dev/null); echo selinux=$(getenforce 2>/dev/null || echo yok); echo firewalld=$(systemctl is-active firewalld 2>/dev/null)'
 python3 /root/ai/opencode/knowledge/skills/approved/filo-kontrol/filo-tablo.py isler/cikti/filo/teslim --kv
 ```
 

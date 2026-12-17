@@ -175,7 +175,7 @@ Ayrıntı: AYRINTI › Envanter / rapor işleri.
   token/kubeconfig üretme yok. Master bilinmiyorsa `kume-bul` ya da sor; 1. master erişilmezse öbür master'lar sırayla (haritadan). Ad/namespace'i önce listeden al (`get <tür> -A | grep`).
   **İki kümenin çıktısı tek tabloya girmez**; küme/rol addan çıkarılmaz (`k8s-ozet.py --kume`).
   Anthos: `anthos-erisim` (ajan bağlanmaz).
-- **Kurum gerçekleri:** RHEL 7–10, template'ten. **SELinux ve firewalld kapalı** (kurum kararı — "açın" deme, sebep sayma). **root ssh
+- **Kurum gerçekleri:** RHEL 7–10, template'ten. **SELinux ve firewalld kapalı** (kurum kararı — "açın" deme, sebep sayma). Her sunucu incelemesinde bak: `getenforce` `Disabled`, `systemctl is-active firewalld` `active` değil beklenir; aksi → "kurum standardından sapma" diye bildir, değiştirme. **root ssh
   kapatılmaz** (CIS istisnası; "PermitRootLogin no" önerme). DNS/NTP MS AD'den. Yeni sunucuda IPv6 kapalı olabilir.
 - Sunucu adının ilk 3 harfi `<lokasyon><ortam><alan>`: `s` İstanbul, `d` Ankara (DRC) · `p` prod, `d` dev, `t` test, `x` prep, `b` bugfix ·
   `l` iç ağ, `d` DMZ. Production'da yan etkili adımdan önce söyle; tabloya uymayan adda anlam türetme.

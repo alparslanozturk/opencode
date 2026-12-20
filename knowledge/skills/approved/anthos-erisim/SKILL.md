@@ -12,6 +12,20 @@ description: Anthos (GKE on-prem) kümeleriyle ilgili soru ve incelemelerde kull
 - **Şimdilik ajan bu zinciri atlayamaz** (jumpbox üzerinden çoklu ssh yok) ve kubeconfig dosyaları verilmedi.
   Bu yüzden: Anthos kümesine kendin bağlanmaya çalışma, jumpbox'a ssh kurma, kubeconfig arama.
 
+- **Rancher'dan kubeconfig (Alp, 2026-12-18):** Anthos kümeleri Rancher'a içe aktarılmış; prod kümesi Anthos **bare metal** (imajlar
+  `anthos-baremetal-release`). Kullanıcı Rancher arayüzünden (*Copy KubeConfig to Clipboard* / *Download KubeConfig*) kubeconfig verebilir —
+  istek Rancher üzerinden gider, yetki kullanıcının kendi Rancher yetkisidir.
+
+## Rancher kubeconfig'i ile çalışma
+
+- Dosyada kullanıcının **token'ı** var (Rancher varsayılanı 30 gün geçerli — `kubeconfig-default-token-ttl-minutes`). İşin dizinine
+  `chmod 600` ile koy; README'ye, kurumsal bilgiye, repoya, ekrana içeriğini yazma. İş bitince dosyanın silinmesini kullanıcıya hatırlat.
+- **Komutları sen çalıştır** (okuyan kubectl, `--kubeconfig <yol>`); kullanıcıdan her komutu Rancher Shell'e yapıştırıp çıktı getirmesini
+  isteme — saha 2026-12-18: ajan kubeconfig'i kaydedip yine de "Shell'e yapıştır, çıktıyı getir" dedi, iş yavaşladı.
+- Sıra: `command -v kubectl` (yoksa söyle) → `kubectl --kubeconfig <yol> config current-context` + `get nodes` (doğru küme mi; Rancher'a
+  erişim yoksa hatayı göster, dolanma) → özet `kubectl --kubeconfig <yol> get nodes,pods,events,ds,leases -A -o json | python3
+  /root/ai/opencode/knowledge/skills/approved/k8s-sorun/k8s-ozet.py -` → Pending/kaynak sorunu: `k8s-sorun` "Zamanlanamayan pod".
+
 ## Ne yapabilirsin
 
 - Kullanıcı bir kubeconfig yolu verirse ya da komut çıktısını yapıştırırsa: yalnız **okuyan** kubectl komutları

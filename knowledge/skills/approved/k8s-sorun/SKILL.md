@@ -104,7 +104,7 @@ Log alırken `--tail` **her zaman** ver. Sınırsız log bağlamı doldurur.
 |---|---|---|
 | `CrashLoopBackOff` | Kap başlıyor ve çöküyor | `logs --previous` — çıkış sebebi orada |
 | `ImagePullBackOff` / `ErrImagePull` | İmaj çekilemiyor | Registry erişimi, imaj adı, `imagePullSecrets` |
-| `Pending` | Zamanlanamıyor | `describe` → Events; kaynak yetmiyor, taint, PVC bağlanmamış |
+| `Pending` | Zamanlanamıyor | `describe` → Events; kaynak yetmiyor (aşağıda "Zamanlanamayan pod"), taint, PVC bağlanmamış |
 | `OOMKilled` | Bellek limitini aştı | `describe` → Last State; limit artır ya da sızıntı ara |
 | `Evicted` | Node kaynağı bitti | Node'da disk/bellek baskısı |
 | `ContainerCreating` uzun sürüyor | Volume ya da ağ | Events; PVC, CNI |
@@ -113,6 +113,21 @@ Log alırken `--tail` **her zaman** ver. Sınırsız log bağlamı doldurur.
 
 `Running` görmek yeterli değil — `READY` sütununa bak. `1/2` demek bir kabın
 hazır olmadığı demektir; readiness probe başarısız olabilir.
+
+### Zamanlanamayan pod — "0/N nodes are available: X Insufficient memory, Y untolerated taint" (saha 2026-12-18, Anthos prod)
+
+Mesajın parçaları (Kubernetes *Resource Management for Pods and Containers*):
+- **Insufficient memory/cpu** = node'daki pod'ların **istek (requests) toplamı** + bu pod'un isteği > node'un allocatable'ı. Gerçek kullanım
+  değil — `kubectl top nodes` düşük görünse de çıkar. Bitmiş (Succeeded/Failed) pod sayılmaz. Pod isteği = max(Σ konteyner, en büyük init).
+- **untolerated taint {node-role.kubernetes.io/control-plane}** = kontrol düzlemi node'u uygulama pod'u almaz — **normal**. Bu yüzden kontrol
+  düzlemi node'larının RAM'ini artırmak uygulama pod'unun Pending'ini **çözmez** (yalnız o node'larda koşan sistem pod'larının sorunu ise
+  ilgili). Taint'i kaldırmayı önerme.
+- **No preemption victims found / Preemption is not helpful** = önceliği daha düşük, çıkarılabilecek pod yok; ek bilgi, sebep değil.
+
+Teşhis (okuma): `k8s-ozet.py` **Rezervasyon** bölümü — node başına bellek/cpu istek ↔ allocatable (%), zamanlanamayan pod'un isteği, en büyük
+istekli 10 pod. Ardından: isteği büyük pod'larda `kubectl top pod -n <ns>` ile istek ↔ kullanım; `kubectl get resourcequota,limitrange -n <ns>`
+(LimitRange varsayılan isteği şişirebilir). Çözüm seçenekleri sahibin kararı — sırala, uygulama: şişkin istekleri düşürmek (uygulama ekibi) ·
+kullanılmayan deployment'ı ölçeklemek · worker eklemek/worker RAM'ini artırmak.
 
 ## Takılı `Terminating` pod — force delete'ten önce ve sonra (saha 2026-11-05)
 

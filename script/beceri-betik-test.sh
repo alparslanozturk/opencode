@@ -652,6 +652,20 @@ icerir "NotReady + süre" ko1.txt "❌ ornekwor02 · Ready=Unknown · 42dk süre
 icerir "lease tazeliği" ko1.txt "lease son yenileme: 41dk önce"
 icerir "sürüm sapması" ko1.txt "SÜRÜM SAPMASI"
 icerir "NotReady → node-durum yönlendirmesi" ko1.txt "node-durum.py komut <node>"
+# rezervasyon (saha 2026-12-18): Insufficient memory = istek toplamı; init en büyüğü; Failed pod sayılmaz; control-plane taint işareti
+cat > k8sr.json << 'E'
+{"kind":"List","items":[
+{"kind":"Node","metadata":{"name":"ornekcp1"},"spec":{"taints":[{"key":"node-role.kubernetes.io/control-plane","effect":"NoSchedule"}]},"status":{"allocatable":{"memory":"16Gi","cpu":"4"},"conditions":[{"type":"Ready","status":"True"}]}},
+{"kind":"Node","metadata":{"name":"ornekw1"},"spec":{},"status":{"allocatable":{"memory":"32Gi","cpu":"8"},"conditions":[{"type":"Ready","status":"True"}]}},
+{"kind":"Pod","metadata":{"namespace":"app","name":"buyuk"},"spec":{"nodeName":"ornekw1","containers":[{"resources":{"requests":{"memory":"28Gi","cpu":"500m"}}}],"initContainers":[{"resources":{"requests":{"memory":"30Gi"}}}]},"status":{"phase":"Running"}},
+{"kind":"Pod","metadata":{"namespace":"app","name":"bitti"},"spec":{"nodeName":"ornekw1","containers":[{"resources":{"requests":{"memory":"8Gi"}}}]},"status":{"phase":"Failed"}},
+{"kind":"Pod","metadata":{"namespace":"app","name":"bekleyen"},"spec":{"containers":[{"resources":{"requests":{"memory":"4Gi","cpu":"1"}}}]},"status":{"phase":"Pending","conditions":[{"type":"PodScheduled","status":"False","message":"0/2 nodes are available: 1 Insufficient memory"}]}}
+]}
+E
+python3 "$B/k8s-sorun/k8s-ozet.py" k8sr.json > kor.txt 2>&1
+icerir "rezervasyon: init en büyüğü, Failed sayılmaz" kor.txt "bellek istek   30.0 /   32.0 Gi"
+icerir "rezervasyon: control-plane taint" kor.txt "taint: control-plane (bu taint'i tolere etmeyen pod buraya gelmez)"
+icerir "rezervasyon: bekleyen pod isteği" kor.txt "app/bekleyen istiyor: bellek 4.00 Gi · cpu 1.00"
 # etcd çoğunluğu (Alp 2026-11-23, gpu-prod master1 Unavailable): 3 master'dan 1'i düşük → uyarı; 2'si düşük → çoğunluk yok
 python3 - "$PWD/k8s.json" > k8sq.json << 'E'
 import json, sys

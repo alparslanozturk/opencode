@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # k8s-ozet.py — tek `kubectl get nodes,pods,events,ds,leases -A -o json` çıktısından küme durum özeti: node'lar (Ready/koşul
 # mesajı/süre, lease tazeliği, sürüm sapması), çalışmayan pod'lar (altyapı / uygulama ayrı), yeniden başlayan konteynerler ve
-# SON ÇIKIŞ SEBEBİ (OOMKilled / exit kodu sınıfı), DaemonSet istenen ↔ hazır ↔ node sayısı, uyarı olayları (gruplu, zamanlı).
+# SON ÇIKIŞ SEBEBİ (OOMKilled / exit kodu sınıfı), node başına istek (requests) rezervasyonu ve zamanlanamayan pod'lar, DaemonSet istenen ↔ hazır ↔ node sayısı, uyarı olayları (gruplu, zamanlı).
 # Yalnız okur (stdin / dosya). Süreler betikte hesaplanır.
 # Neden (saha G7, G8, G12, G50, G59, G62, G65): model "container runtime down"u kaynaksız yazdı, NotReady node'a yüzde verdi,
 # Exit Code 2 + panic'i "OOM" sandı, "Antrea 18/18 ↔ 17 node" çelişkisini açıklamadı, tam node yaml'ı döküp bağlamı doldurdu,
@@ -9,6 +9,7 @@
 #
 # kullanım (SKILL.md — k8s-sorun "Durum özeti", rke2-denetim §2-§4):
 #   ssh root@<master> "/var/lib/rancher/rke2/bin/kubectl --kubeconfig /etc/rancher/rke2/rke2.yaml get nodes,pods,events,ds,leases -A -o json" | k8s-ozet.py -
+#   Rancher arayüzünden alınan kubeconfig ile (Anthos vb.): kubectl --kubeconfig <yol> get nodes,pods,events,ds,leases -A -o json | k8s-ozet.py -
 #   k8s-ozet.py <dosya.json>      [--altyapi ns1,ns2,…]  [--olay N] [--restart N]  [--kume <küme|platform(küme)>]
 #   Kimlik (Alp, 2026-12-08 — saha: GPU kümesinin master'ı development tablosuna yazıldı; G127'de de başka kümenin master'ına
 #   bakılmıştı): uzak komutun başına `hostname | sed s/^/KAYNAK_HOST=/;` ekle ve `--kume <ad>` ver. Komutun çalıştığı makine
@@ -136,6 +137,73 @@ def oku(metin):
     return out
 
 
+BIRIM = {"Ki": 2**10, "Mi": 2**20, "Gi": 2**30, "Ti": 2**40, "Pi": 2**50, "k": 1e3, "K": 1e3, "M": 1e6, "G": 1e9, "T": 1e12, "P": 1e15,
+         "m": 1e-3, "": 1}
+
+
+def miktar(q):
+    """Kubernetes quantity → sayı (bellek bayt, cpu çekirdek). Okunamazsa 0."""
+    m = re.match(r"^([0-9.eE+-]+?)(Ki|Mi|Gi|Ti|Pi|k|K|M|G|T|P|m)?$", str(q or "").strip())
+    if not m:
+        return 0.0
+    try:
+        return float(m.group(1)) * BIRIM[m.group(2) or ""]
+    except ValueError:
+        return 0.0
+
+
+def pod_istek(p):
+    """Zamanlayıcının saydığı istek: max(Σ konteyner, en büyük init) + overhead (Kubernetes 'Resource Management for Pods')."""
+    sp = p.get("spec") or {}
+    out = {}
+    for k in ("memory", "cpu"):
+        top = sum(miktar(((c.get("resources") or {}).get("requests") or {}).get(k)) for c in sp.get("containers") or [])
+        ini = max([miktar(((c.get("resources") or {}).get("requests") or {}).get(k)) for c in sp.get("initContainers") or []] or [0])
+        out[k] = max(top, ini) + miktar((sp.get("overhead") or {}).get(k))
+    return out
+
+
+def kapasite(nodes, pods):
+    gi = lambda b: b / 2**30
+    bekleyen = [p for p in pods if (p.get("status") or {}).get("phase") == "Pending" and not (p.get("spec") or {}).get("nodeName")]
+    istek = {}
+    for p in pods:
+        nd = (p.get("spec") or {}).get("nodeName")
+        if nd and (p.get("status") or {}).get("phase") not in ("Succeeded", "Failed"):
+            r = pod_istek(p)
+            a = istek.setdefault(nd, {"memory": 0.0, "cpu": 0.0, "say": 0})
+            a["memory"] += r["memory"]; a["cpu"] += r["cpu"]; a["say"] += 1
+    print("\n== Rezervasyon (requests) — zamanlayıcı GERÇEK KULLANIMA değil istek toplamına bakar; `kubectl top` düşük olsa da "
+          "'Insufficient memory' çıkar (Kubernetes belgesi). Zamanlanamayan pod: %d" % len(bekleyen))
+    satir = []
+    for n in nodes:
+        ad = n["metadata"]["name"]
+        al = (n.get("status") or {}).get("allocatable") or {}
+        mem, cpu = miktar(al.get("memory")), miktar(al.get("cpu"))
+        a = istek.get(ad, {"memory": 0.0, "cpu": 0.0, "say": 0})
+        engel = [t.get("key", "").split("/")[-1] for t in (n.get("spec") or {}).get("taints") or []
+                 if t.get("effect") in ("NoSchedule", "NoExecute")]
+        satir.append((a["memory"] / mem * 100 if mem else 0, ad, mem, a, cpu, engel))
+    for yuzde, ad, mem, a, cpu, engel in sorted(satir, reverse=True):
+        print("  %-28s bellek istek %6.1f / %6.1f Gi (%%%3.0f, boş %5.1f Gi) · cpu istek %5.1f / %5.1f · pod %3d%s" % (
+            ad, gi(a["memory"]), gi(mem), yuzde, gi(mem - a["memory"]), a["cpu"], cpu, a["say"],
+            " · taint: " + ",".join(engel) + " (bu taint'i tolere etmeyen pod buraya gelmez)" if engel else ""))
+    for p in bekleyen[:10]:
+        r = pod_istek(p)
+        msg = ""
+        for c in (p.get("status") or {}).get("conditions") or []:
+            if c.get("type") == "PodScheduled":
+                msg = (c.get("message") or "")[:160]
+        print("  ⏳ %s/%s istiyor: bellek %.2f Gi · cpu %.2f · %s" % (p["metadata"].get("namespace"), p["metadata"]["name"],
+                                                                   gi(r["memory"]), r["cpu"], msg))
+    if bekleyen:
+        ust = sorted(((pod_istek(p)["memory"], p) for p in pods if (p.get("spec") or {}).get("nodeName")
+                      and (p.get("status") or {}).get("phase") not in ("Succeeded", "Failed")), key=lambda x: -x[0])[:10]
+        print("  En büyük bellek isteği olan 10 çalışan pod (isteği kullanımdan çok büyükse sahibine sor — `kubectl top pod`):")
+        for b, p in ust:
+            print("    %6.2f Gi  %s/%s@%s" % (gi(b), p["metadata"].get("namespace"), p["metadata"]["name"], p["spec"]["nodeName"]))
+
+
 def main(argv):
     if argv and argv[0] in ("-h", "--help"):
         print(open(__file__, encoding="utf-8").read().split("import datetime")[0])
@@ -253,6 +321,8 @@ def main(argv):
                                                           for ns, ad, node in liste[:6]) + (" …" if len(liste) > 6 else "")))
     if nr:
         print("  (NR) = Ready olmayan node'daki pod — API'deki durumu eski olabilir")
+
+    kapasite(nodes, pods)
 
     # --- Yeniden başlamalar ve son çıkış sebebi
     rs = []

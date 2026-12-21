@@ -141,6 +141,8 @@ dizinden oku). **Numara sıra değil, katalogdur** — talepte olmayan adımı �
 
 ## 1. Devralma kontrolü
 
+Anahtarla giriş henüz yoksa (yeni kurulum) önce ilk anahtar: `filo-kontrol` §2b `anahtar-gonder.py`.
+
 Kendi işine başlamadan önce, önceki ekiplerin işini doğrula. Bir eksik varsa
 **o ekibe geri gider**, sen düzeltmezsin.
 

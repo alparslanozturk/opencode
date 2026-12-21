@@ -1447,6 +1447,7 @@ describe("Parolayla giriş yok (saha 2026-12-08: ajan sshpass + tahmin ettiği p
       expect([c, k?.kilit, k?.sor]).toEqual([c, "K5", undefined])
       expect(k?.mesaj).toContain("public key")
       expect(k?.mesaj).toContain("-m ping")
+      expect(k?.mesaj).toContain("anahtar-gonder.py") // saha 2026-12-21: ilk anahtar yolu mesajda (yoksa ajan "dosya yazma bile kapalı" dedi)
       expect(kesinOkuma(c, workdir)).toBe(false)
       expect(bulguOnaysizKomut(c, workdir)).toBe(false)
     }

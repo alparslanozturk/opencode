@@ -227,6 +227,45 @@ printf '.. ornekmaster01 10.0.0.5 443\n' > ek-nokta.txt
 python3 "$B/filo-kontrol/erisim-kural.py" komut ek-nokta.txt -i ek.ini > ek3.txt 2>&1
 icerir "erisim-kural: '..' kural adı reddedilir" ek3.txt "okunamadı"
 
+# --------------------------------------------------------------------------- anahtar-gonder
+baslik "anahtar-gonder.py (yeni sunucuya ilk anahtar; saha 2026-12-21)"
+AGD="$PWD/agd"; mkdir -p "$AGD/bin" "$AGD/home/.ssh"; echo "ssh-ed25519 AAAA ornek" > "$AGD/home/.ssh/id_ed25519.pub"; touch "$AGD/home/.ssh/id_ed25519"
+cat > "$AGD/bin/ssh" <<'EOS'
+#!/bin/sh
+for a; do case $a in *@*) t=${a#*@};; esac; done
+[ -f "$AGS/ok_$t" ] && exit 0
+case $t in *kapali*) echo "ssh: connect to host $t port 22: Connection refused"; exit 255;; esac
+echo "root@$t: Permission denied (publickey)."; exit 255
+EOS
+cat > "$AGD/bin/ssh-copy-id" <<'EOS'
+#!/bin/sh
+echo "$*" >> "$AGS/args"
+for a; do case $a in *@*) t=${a#*@};; esac; done
+case $t in *eski*) echo "@ WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED! @"; exit 1;; *kapali*) echo "ssh: connect to host $t port 22: Connection refused"; exit 1;; esac
+p=$("$SSH_ASKPASS"); if [ "$p" = "dogru" ]; then touch "$AGS/ok_$t"; echo "Number of key(s) added: 1"; exit 0; fi
+echo "root@$t: Permission denied (publickey,password)."; exit 1
+EOS
+chmod +x "$AGD/bin/"*; touch "$AGD/ok_var1"
+printf '[gpu]\nyeni1 ansible_host=192.0.2.11\nvar1\neski1\nkapali1\n[gpu:vars]\nx=1\n' > agd.ini
+agq() { AGS="$AGD" HOME="$AGD/home" PATH="$AGD/bin:$PATH" python3 -I "$B/filo-kontrol/anahtar-gonder.py" "$@" 2>&1; echo "rc=$?"; }
+echo dogru | agq agd.ini > ag1.txt
+icerir "anahtar-gonder: yeni sunucu EKLENDİ (ansible_host ile)" ag1.txt "yeni1 (192.0.2.11)    EKLENDİ"
+icerir "anahtar-gonder: anahtarı olan sunucuya dokunmaz" ag1.txt "var1     ZATEN VAR"
+icerir "anahtar-gonder: değişmiş host anahtarı → ssh-keygen -R önerisi" ag1.txt "ssh-keygen -R eski1"
+icerir "anahtar-gonder: ulaşılamayan ayrı" ag1.txt "ULAŞILAMADI            Connection refused"
+icerir "anahtar-gonder: eksik varsa rc=1" ag1.txt "rc=1"
+icermez "anahtar-gonder: parola hiçbir çıktıda yok" ag1.txt "dogru"
+icermez "anahtar-gonder: parola ssh-copy-id argümanında yok" "$AGD/args" "dogru"
+icerir "anahtar-gonder: tek parola denemesi" "$AGD/args" "NumberOfPasswordPrompts=1"
+icermez "anahtar-gonder: zaten olana ssh-copy-id çalışmaz" "$AGD/args" "root@var1"
+echo kotu | agq yanlis1 > ag2.txt
+icerir "anahtar-gonder: parola reddi iki olasılığı söyler (PermitRootLogin)" ag2.txt "PermitRootLogin"
+: | agq yeni2 > ag3.txt
+icerir "anahtar-gonder: parola boşsa dokunmaz" ag3.txt "hiçbir sunucuya dokunulmadı"
+echo dogru | agq yeni3 > ag4.txt
+icerir "anahtar-gonder: tümü tamam → rc=0 + ansible ping önerisi" ag4.txt "-m ping -o"
+icerir "anahtar-gonder: tümü tamam rc=0" ag4.txt "rc=0"
+
 # --------------------------------------------------------------------------- erisim-blok
 baslik "erisim-blok.py (IP bloğu başına erişim / FW talebi; Alp 2026-11-04)"
 printf '[a]\nweb1 ansible_host=192.0.2.11\nweb2 ansible_host=192.0.2.12\ndb1 ansible_host=198.51.100.5\ndb2 ansible_host=198.51.100.6\napp1 ansible_host=203.0.113.7\napp2 ansible_host=203.0.113.8\napp3 ansible_host=203.0.113.9\nyeni1\n' > eb.ini

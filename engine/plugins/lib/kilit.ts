@@ -2207,7 +2207,10 @@ export function parolaGirisi(metin: string): string | null {
 const PAROLA_MESAJ = (ad: string) =>
   `[güvenlik kilidi — parola] ${ad}: kurumda sunucu erişimi root + public key (anahtar) iledir. Parola yazılmaz, tahmin edilmez, ssh ` +
   `parolaya zorlanmaz — yetkiyle de açılmaz. Erişimi sınamak: \`ansible <adlar> -i <hosts.ini> -m ping\` (filo-kontrol §2a). Anahtarla ` +
-  `girilemiyorsa hata metnini AYNEN göster ve kullanıcıya sor; başka yöntem ya da sebep uydurma.`
+  `girilemiyorsa hata metnini AYNEN göster ve kullanıcıya sor; başka yöntem ya da sebep uydurma. Yalnız parola içeren bu komut/içerik ` +
+  `reddedildi — dosya yazma kapalı değil. Yeni kurulan sunucuya İLK anahtarı göndermek (ssh-copy-id) için: filo-kontrol §2b ` +
+  `\`anahtar-gonder.py <hosts.ini>\` — komutu KULLANICIYA ver, kendi terminalinde çalıştırsın (parolayı betik bir kez sorar); ` +
+  `parolayı komuta/dosyaya/ekrana yazma, authorized_keys'in üzerine yazan playbook (copy) önerme.`
 
 export function kilitDenetle(
   tool: string,

@@ -88,6 +88,32 @@ python3 <filo-kontrol>/filo-tablo.py isler/cikti/filo/kontrol
   kesinleşmez — gerekirse tek sunucuda `subscription-manager status` (root ister).
 - Eksikleri düzeltmek **değişikliktir** — bu işte yapma; tabloyu ver, kullanıcıya sor (`rhel-teslim`, `idm-kurulum`).
 
+## 2b. Yeni kurulan sunucuya ilk anahtar — `anahtar-gonder.py` (saha 2026-12-21, Alp)
+
+Yeni kurulmuş (fiziksel/sanal) sunucuda yönetim makinesinin anahtarı henüz yoktur; ilk girişte **bir kez** root parolası gerekir.
+Bu kurumun işidir, engel değildir. Kilit yalnız ajanın parolayı komuta/dosyaya yazmasını reddeder — ilk anahtar şöyle gider:
+
+```bash
+python3 <filo-kontrol>/anahtar-gonder.py isler/is/<gün>-<ad>/hosts.ini     # ya da: … anahtar-gonder.py <ad/IP> <ad/IP> …
+ansible all -i isler/is/<gün>-<ad>/hosts.ini -m ping -o                        # sonra doğrula (ajan çalıştırır)
+```
+
+- **Komutu kullanıcıya ver, kendi terminalinde çalıştırsın** (tam yol, `cd` ile; iş dizini göreli yazılırsa "could not be found" olur).
+  Parolayı betik bir kez sorar (görünmez), tüm sunuculara SSH_ASKPASS ile tek denemede verir; ekrana, dosyaya, komut satırına,
+  bash geçmişine yazılmaz. Kullanıcı parolayı sohbete yazsa da **sen kullanma** (oturum kaydına ve audit'e girer) — bu satırı ver.
+- Betik: anahtarla giriş zaten varsa dokunmaz → yoksa `ssh-copy-id` (anahtarı `authorized_keys`'e **ekler**, mevcutları silmez) →
+  BatchMode ile yeniden sınar → tablo (EKLENDİ / ZATEN VAR / PAROLA REDDİ / HOST ANAHTARI DEĞİŞMİŞ / ULAŞILAMADI). Anahtar
+  varsayılanı `~/.ssh/id_ed25519.pub → id_ecdsa.pub → id_rsa.pub`; envanterdeki `ansible_host`/`ansible_user`/`ansible_port` kullanılır.
+- **PAROLA REDDİ** iki şeydir, ayırmadan birini söyleme: parola yanlış **ya da** root'un parolayla ssh girişi kapalı — RHEL 9
+  varsayılanı `PermitRootLogin prohibit-password`; kurulumda "Allow root SSH login with password" işaretlenince kurulum
+  `/etc/ssh/sshd_config.d/01-permitrootlogin.conf` yazar (kickstart: `rootpw --allow-ssh`). Ayırmak: konsoldan (iDRAC)
+  `sshd -T | grep -i permitrootlogin`. Aynı parolayla art arda deneme (hesap kilitlenebilir).
+- **HOST ANAHTARI DEĞİŞMİŞ**: aynı ad/IP yeniden kurulduysa beklenir; `ssh-keygen -R <adres>` yerel değişikliktir — kullanıcıya sor.
+- **Yapma:** `ansible.builtin.copy` ile `authorized_keys` yazmak (üzerine yazar, diğer anahtarlar silinir — saha 2026-12-21 ajan bunu
+  önerdi); parolayı `--extra-vars`/`ansible_password`/`sshpass` ile vermek (Ansible'ın parolalı bağlantısı ayrıca `sshpass` paketi
+  ister); "dosya yazma bile kapalı" demek (kilit yalnız parolalı içeriği reddeder). Kurulum aşamasında daha iyisi: kickstart'a
+  `sshkey --username=root "<açık anahtar>"` — ilk anahtar kurulumla gelir, parola hiç gerekmez.
+
 ## 3. Paralellik — varsayılan 5, filo için az
 
 ```bash

@@ -81,8 +81,15 @@ Sıra (2026-10-13 itibarıyla):
 Ayrıca `12-google-captcha-cert` (belirli bir kök CA — yalnız ilgili sunucularda) ve XDR kurulumu var (saha 2026-11-03 ekranı; adı
 dizinden oku). **Numara sıra değil, katalogdur** — talepte olmayan adımı çalıştırma. Bağımlılık sırası yine geçerli: DNS → NTP → subs → IPA.
 
+- **Kitaplık önce — playbook YAZMA (Alp, 2026-12-21; saha B300):** ajan kurumun `03-ntp`/`04-subs`'ını okumadan kitaplığa kendi
+  `05-subs`/`07-ntp`'sini yazdı, mevcutların üzerine yazdı, `chrony.conf`'u sıfırdan uydurdu (`allow 10.0.0.0/8`, `local stratum 10` —
+  istemciyi saat sunucusu yapar). Her adımdan önce: `python3 $B/ansible/playbook-katalog.py --ara <dns|ntp|subs|ipa> --envanter <iş>/hosts.ini`
+  → bulunan playbook'u **oku** (`cat`), değişkenlerini ve değerlerini kurumsal bilgiyle karşılaştır, **yerinde** koş. Uymuyorsa `cp` ile iş
+  dizinine al, kopyayı değiştir, `playbook-katalog.py --fark <kopya>` ile farkı göster. Kitaplığa (`ansible/playbooks|roles|group_vars`)
+  yazma kilitte onaylıdır — onay isteme, kopyayla çalış. DNS/NTP/Satellite değeri yalnız kurumsal bilgiden ya da kitaplık playbook'undan;
+  kullanıcı değer söylerse onu kullan, adından türetme (`ntp.<alan>` gibi ad uydurma). İstemci `chrony.conf`'unda `allow`/`local stratum` olmaz.
 - **Yeni sunucu kurulum sırası ve kapılar (Alp, 2026-12-21)** — her adım: plan satırı → **onay** → koş → kontrol → sonucu göster → sonrakini sor.
-  Kapı geçmezse dur; sonraki adıma atlama, sırayı kendin değiştirme.
+  Kapı geçmezse dur; sonraki adıma atlama, sırayı kendin değiştirme. "Playbook" = katalogdaki kurum playbook'u.
 
   | # | Adım | Kontrol (kapı) |
   |---|---|---|
@@ -90,12 +97,12 @@ dizinden oku). **Numara sıra değil, katalogdur** — talepte olmayan adımı �
   | 2 | ssh anahtarı | ping "Permission denied" ise: Satellite'ın **varsayılan** anahtarı parolayla bir kez → `filo-kontrol` §2b. Yeni anahtar üretme, `--private-key` verme (kilit reddeder). Sonra 1'i tekrarla. |
   | 3 | DNS (kitaplık DNS playbook'u, fizikselde yalnız bond0) | `nm-uygula.yaml -e baglanti=bond0 -e test_adi=<satellite FQDN>` — çalışan DNS = profil, resolv.conf, `getent`. |
   | 4 | NTP ön kontrol | `ntp-dogrula.yaml` — chrony kurulu mu. Kurulu değilse 5'e, kuruluysa 6'ya. |
-  | 5 | Satellite kaydı (`sablon/satellite-kayit.yaml`) → chrony paketi | şablonun doğrulaması geçti (adres Satellite, `cdn.redhat.com` yok, etkin depo > 0); sonra chrony kurulumu (kitaplık dnf playbook'u ya da `dnf install chrony` playbook'la). |
-  | 6 | NTP playbook'u | `ntp-dogrula.yaml` — `^*` seçili kaynak, `Leap status: Normal`. |
+  | 5 | Satellite kaydı (kitaplık subs playbook'u) → chrony paketi | `subscription-manager identity` var, `redhat.repo`'da `cdn.redhat.com` yok, etkin depo > 0 (§2). Geçmezse §2 teşhis → kullanıcı onayıyla `sablon/satellite-kayit.yaml`. Sonra chrony (kitaplık dnf playbook'u). |
+  | 6 | NTP (kitaplık NTP playbook'u, değer kurumsal bilgiden) | `ntp-dogrula.yaml` — `^*` seçili kaynak, `Leap status: Normal`, istemcide `allow`/`local stratum` yok. |
   | 7 | sonraki adımlar (IPA, dnf, SEP …) | kullanıcının talebine göre, her biri ayrı onay. |
 
-  Şablonlar: `ansible/sablon/{ssh-anahtar,nm-uygula,ntp-dogrula}.yaml`. Kitaplıkta aynı işi gören playbook varsa o koşar, şablon
-  yalnız **kontrol** için (nm-uygula, ntp-dogrula salt-okunur/güvenli). Bir adım zaman aşımına uğrarsa (ör. subs'ta
+  Şablonlar: `ansible/sablon/{ssh-anahtar,nm-uygula,ntp-dogrula,satellite-kayit}.yaml`. Kitaplıkta aynı işi gören playbook varsa o koşar,
+  şablon yalnız **kontrol** için (nm-uygula, ntp-dogrula) ya da kitaplık playbook'u kapıdan geçemezse, kullanıcı onayıyla. Bir adım zaman aşımına uğrarsa (ör. subs'ta
   `subscription-manager` 120 sn) süreyi kendiliğinden büyütüp yeniden koşma: hangi görev, ne kadar sürdü, aynen göster ve sor.
 - **Her playbook ayrı onay (Alp, 2026-12-21):** plan tablosu onaylandı diye sıradakine geçme — bir playbook bitince sonucu (recap +
   `failed` satırları aynen) göster, doğrula, **sonrakini sor** (saha: DNS'te `failed` varken sormadan 04-ntp'ye geçti, kullanıcı durdurdu).
@@ -222,13 +229,15 @@ subscription-manager identity                # zaten kayıtlı mı
 
 Zaten kayıtlıysa tekrar kaydetme; şablondan gelen kayıt olabilir.
 
-Kayıt (yan etkili, **onay al**, önce `-l <tek sunucu>`) — **`ansible/sablon/satellite-kayit.yaml`** (saha 2026-12-21):
-iş dizinine kopyala, değerleri kitaplığın subs playbook'undan oku (`grep -nEi 'org|activation|satellite' ansible/playbooks/*subs*`)
-ya da kurumsal bilgiden al, kullanıcıya göster, `-e satellite=<FQDN> -e org=<org> -e 'aktivasyon_anahtari=<ad>'` ile koş.
+Kayıt (yan etkili, **onay al**, önce `-l <tek sunucu>`) — **kitaplığın subs playbook'u** (`playbook-katalog.py --ara subs`), yerinde.
+Sonra aşağıdaki doğrulama. Doğrulama geçmezse (yarım kayıt, `cdn.redhat.com`) teşhis tablosu → kullanıcı onayıyla
+**`ansible/sablon/satellite-kayit.yaml`** (saha 2026-12-21): iş dizinine kopyala, değerleri kitaplığın subs playbook'undan oku
+(`grep -nEi 'org|activation|satellite' ansible/playbooks/*subs*`) ya da kurumsal bilgiden al, kullanıcıya göster,
+`-e satellite=<FQDN> -e org=<org> -e 'aktivasyon_anahtari=<ad>'` ile koş.
 Şablon: Satellite'a erişimi sınar → durumu okur → doğru kayıtlıysa dokunmaz → başka Satellite'a kayıtlıysa durur →
 Satellite CA paketini (katello-ca-consumer) kurar → kaydeder (yarım kayıtta `--force`) → **doğrular** (adres = Satellite,
-`redhat.repo`'da `cdn.redhat.com` yok, etkin depo > 0). Token/parola gerekmez. Kitaplığın subs playbook'u bu sunucuda
-**kanıtla** çalışmışsa (sonrası doğrulaması geçti) onu da kullanabilirsin; "ok" dedi diye çalıştı sayma — doğrulamayı yap.
+`redhat.repo`'da `cdn.redhat.com` yok, etkin depo > 0). Token/parola gerekmez. Kitaplık playbook'u "ok" dedi diye kayıt oldu
+sayma — doğrulamayı yap.
 Organizasyon/anahtar adını tahmin etme (yanlış anahtar yanlış yama setine bağlar); `register` komutunu elle yazma.
 `katello-ca-consumer` **depoda yoktur** (kayıtsız sunucuda zaten depo yok): Satellite'ın web sunucusunda dosyadır —
 `https://<satellite>/pub/katello-ca-consumer-latest.noarch.rpm` (Satellite üzerinde `/var/www/html/pub/`, Satellite 6 standardı; `ls` ile

@@ -764,6 +764,10 @@ export function serbestYazmaAlani(abs: string, b: Baglam): boolean {
   // Kurumsal bilgi (her oturumda yüklenir) ve ayrıntı dosyaları (kurumsal/*.md): Alp 2026-12-10 — ajan küme envanterini ini'ye
   // yazması istenirken node listelerini ve kendi "kurallarını" kurumsal bilgiye yazdı. Yazma yalnız onayla (AGENTS "Kaydet").
   if (/(^|\/)kurumsal-bilgi\.ini$/i.test(abs) || /\/kurumsal\/[^/]+$/i.test(abs)) return false
+  // Playbook kitaplığı (ansible/playbooks · roles · group_vars · host_vars): Alp 2026-12-21 (saha B300) — ajan kurumun 03-ntp/04-subs
+  // playbook'larını okumadan kitaplığa kendi 05-subs/07-ntp'sini yazdı, mevcutların üzerine yazdı. Kitaplık kurumundur: değişiklik iş
+  // dizinindeki kopyada yapılır (playbook-katalog.py --fark); kitaplığa yazma yalnız kullanıcı onayıyla.
+  if (/\/ansible\/(playbooks|roles|group_vars|host_vars)(\/|$)/i.test(abs) && isInside(b.workdir, abs)) return false
   return (
     isInside(b.workdir, abs) ||
     isInside("/tmp", abs) ||

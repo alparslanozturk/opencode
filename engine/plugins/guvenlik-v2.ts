@@ -23,7 +23,7 @@ import { deriveTarget, truncate } from "./lib/maskele"
 import { bulguOnaysizKomut, kesinOkuma, kilitDenetle, onaysizYetki, planKapsami } from "./lib/kilit"
 import type { KilitKarari, Yetki } from "./lib/kilit"
 import { calismaKoku, disDizinNotu, hafizaEki, isYoluBul, yapilanEkle } from "./lib/hafiza"
-import { itirazEki, kesilenArac, kesilenEki, DONGU_ESIK, donguMesaji } from "./lib/itiraz"
+import { itirazEki, kesilenArac, kesilenEki, DONGU_ESIK, donguMesaji, baglamBoyutu, uzunOturumEki } from "./lib/itiraz"
 import { STALE_PENDING_MS, beceriCommit, denetimYazici, oneriyleTamamla, planHedefiIsle, sha256, sonAsistanMetni, sonKullaniciMetni, yetkiIsle, yetkiSakla, yetkiYukle } from "./lib/denetim"
 
 // --- 2.x eklenti bağlamının kullandığımız kadarı (@opencode/plugin promise API) ---
@@ -146,6 +146,8 @@ export async function guvenlikKur(ctx: Baglam) {
   // Kullanıcının kestiği araç çağrıları (session.tool.failed aborted) → sonraki mesaja "çıktısı yok" notu (lib/itiraz.ts)
   const kesilenler = new Map<string, string[]>()
   const komutSayac = new Map<string, number>() // kök sessionID → son kullanıcı mesajından beri bash çağrısı (döngü kesici)
+  const baglamlar = new Map<string, number>() // kök sessionID → son model isteğindeki bağlam boyutu (karakter; uzun oturum notu)
+  const uzunUyari = new Map<string, number>() // kök sessionID → son uzun oturum notunun verildiği boyut
   const planUyarildi = new Set<string>() // kök sessionID + iş dizini: "önce plan" hatırlatması bir kez
   const DEFTER = /\b(is-kaydi|is-envanter|is-durum|filo-tablo)\.py\b/ // iş defteri betikleri: hafızaya yazılmaz (kendileri kayıt tutar)
 
@@ -201,6 +203,8 @@ export async function guvenlikKur(ctx: Baglam) {
       yetkiSakla(yetkiler, sessionID)
       kesilenler.delete(sessionID)
       komutSayac.delete(sessionID)
+      baglamlar.delete(sessionID)
+      uzunUyari.delete(sessionID)
       for (const [id, root] of kokler) {
         if (id === sessionID || root === sessionID) {
           kokler.delete(id)
@@ -231,7 +235,11 @@ export async function guvenlikKur(ctx: Baglam) {
       komutSayac.delete(k) // döngü kesici: kullanıcı yazdı → sayaç sıfır
       const kesik = kesilenEki(kesilenler.get(e.sessionID) ?? [])
       kesilenler.delete(e.sessionID)
-      const not = kesik + itirazEki(e.prompt.text ?? "")
+      // Uzun oturum notu (lib/itiraz.ts uzunOturumEki): son model isteğindeki bağlam boyutuna göre
+      const boyut = baglamlar.get(k) ?? 0
+      const uzun = uzunOturumEki(boyut, uzunUyari.get(k) ?? 0)
+      if (uzun) uzunUyari.set(k, boyut)
+      const not = kesik + itirazEki(e.prompt.text ?? "") + uzun
       if (not) e.prompt.text = (e.prompt.text ?? "") + not
       // İş hafızası: ilk mesajda anılan işin özeti ya da "devam" isteğinde bitmemiş işler (yetki ayrıştırmasından SONRA — özet yetki sayılmaz)
       if (!hatirlatilan.has(k)) {
@@ -252,6 +260,7 @@ export async function guvenlikKur(ctx: Baglam) {
     ctx.session.hook("context", async (e) => {
       const k = await kok(e.sessionID)
       if (k !== e.sessionID) return
+      baglamlar.set(k, baglamBoyutu(e.messages))
       const y0 = yetkiYukle(yetkiler, k)
       if (!y0?.tur) return
       const mesajlar = e.messages as Parameters<typeof sonAsistanMetni>[0]

@@ -76,3 +76,30 @@ export function donguMesaji(n: number, esik = DONGU_ESIK): string {
     "deneme; kullanıcı cevap verince sayaç sıfırlanır."
   )
 }
+
+// Uzun oturum (Alp 2026-12-21, saha B300): sabahtan beri tek oturumda anahtar + DNS + subs + NTP; bağlam %47'de model baştaki beceri ve
+// kurumsal bilgi talimatlarını bırakıp konuşmanın sonuna göre davrandı — kitaplık playbook'larının üzerine yazdı, NTP ayarı uydurdu.
+// Modele giden konuşma (context kancası) OPS_UZUN_OTURUM karakteri geçince kullanıcının sonraki mesajına görünür not eklenir;
+// not, boyut her yarım eşik büyüdüğünde yinelenir. Varsayılan 300 bin karakter (saha ekranı: 122K token ≈ %47).
+export const UZUN_OTURUM_ESIK = (() => {
+  const n = Number(process.env.OPS_UZUN_OTURUM)
+  return Number.isInteger(n) && n > 0 ? n : 300_000
+})()
+
+export function baglamBoyutu(mesajlar: ReadonlyArray<{ content?: unknown }>): number {
+  let n = 0
+  for (const m of mesajlar) n += typeof m.content === "string" ? m.content.length : JSON.stringify(m.content ?? "").length
+  return n
+}
+
+/** boyut eşiği geçtiyse ve son nottan beri yarım eşik büyüdüyse not; değilse "" */
+export function uzunOturumEki(boyut: number, sonUyari: number, esik = UZUN_OTURUM_ESIK): string {
+  if (boyut < esik || (sonUyari > 0 && boyut < sonUyari + esik / 2)) return ""
+  return (
+    `\n\n[otomatik hatırlatma — kullanıcı yazmadı] Oturum uzun (~${Math.round(boyut / 1000)} bin karakter): baştaki beceri ve ` +
+    "kurumsal bilgi talimatları geride kaldı. Bu cevapta: 1) Yeni bir işe (yeni sunucu adımı, yeni playbook) bu oturumda BAŞLAMA. " +
+    "2) Bitmiş adımları ve sıradakini işin README'sine yaz (is-kaydi.py not). 3) Kullanıcıya şunu öner: \"/new açın, 'işe devam' " +
+    "deyin — beceri ve kurumsal bilgi yeniden okunur\". Kullanıcı yine de devam derse: ilgili beceriyi ve kurumsal bilgi bölümünü " +
+    "yeniden oku, sonra devam et."
+  )
+}

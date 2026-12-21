@@ -1525,6 +1525,10 @@ c=ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER); c.load_cert_chain(sys.argv[3],sys.arg
   ansible-playbook -i skt/h.ini "$SKP" -e satellite="$SAT" -e org=O -e aktivasyon_anahtari=A > skF.txt 2>&1
   icerir "satellite-kayit: Satellite'a erişim yoksa kayıt denenmez (DNS/443/FW)" skF.txt "kayıt denenmedi"
 fi
+# ntp-dogrula: istemci chrony.conf'unda allow / local stratum (saha 2026-12-21 B300: uydurma NTP playbook'u sunucuyu saat sunucusu yaptı)
+printf 'pool kurum.local iburst\nallow 10.0.0.0/8\nlocal stratum 10\n' > ntpk.conf
+ansible-playbook -i localhost, -c local "$SB/ntp-dogrula.yaml" -e chrony_yollari="$PWD/ntpk.conf" > ntpk.txt 2>&1
+if grep -q "#\* \|\^\* " ntpk.txt || grep -q "Leap status" ntpk.txt; then icerir "ntp-dogrula: istemcide allow/local stratum → düşer" ntpk.txt "saat sunucusu ayarı"; else gecti "ntp-dogrula: bu makinede chrony senkron değil, allow denetimi atlandı"; fi
 # saha G124 playbook'u: uydurma grup, shell reboot + wait_for
 printf -- '- name: x\n  hosts: sxl-eri\n  tasks:\n    - name: r\n      shell: reboot\n    - name: b\n      wait_for_connection:\n        timeout: 300\n' > std/dn/29000/07-x.yaml
 python3 "$B/ansible/playbook-denetim.py" std/dn/29000/07-x.yaml > std5.txt 2>&1

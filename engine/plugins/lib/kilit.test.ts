@@ -1547,6 +1547,23 @@ describe("İş envanteri (hosts.ini) elle düzenleme onaylı (saha 2026-12-08: a
     expect(kilitDenetle("bash", { command: "grep -n -i dmz kurumsal-bilgi.ini kurumsal/*.md" }, workdir, undefined)).toBeNull()
     expect(kilitDenetle("bash", { command: "cp -p kurumsal-bilgi.ini kurumsal-bilgi.ini.20261210-1200" }, workdir, undefined)).toBeNull()
   })
+  test("playbook kitaplığına yazma → K1 onay; iş dizinine kopya serbest (Alp 2026-12-21: ajan 03-ntp yerine kitaplığa 07-ntp yazdı)", () => {
+    for (const [tool, args] of [
+      ["write", { filePath: "ansible/playbooks/07-ntp.yaml", content: "- hosts: all\n" }],
+      ["edit", { filePath: "ansible/playbooks/05-subs.yaml", oldString: "a", newString: "b" }],
+      ["write", { filePath: "ansible/roles/chrony/templates/chrony.conf.j2", content: "pool x" }],
+      ["edit", { filePath: "ansible/group_vars/all.yml", oldString: "a", newString: "b" }],
+      ["bash", { command: "sed -i 's/ntp.x/x/' ansible/playbooks/03-ntp.yaml" }],
+      ["bash", { command: "cat > ansible/playbooks/07-ntp.yaml <<'EOF'\n- hosts: all\nEOF" }],
+      ["bash", { command: "cp isler/is/20261221-x/07-ntp.yaml ansible/playbooks/" }],
+    ] as [string, Record<string, unknown>][]) {
+      const k = kilitDenetle(tool, args, workdir, undefined)
+      expect([tool, JSON.stringify(args), k?.kilit, k?.sor]).toEqual([tool, JSON.stringify(args), "K1", true])
+    }
+    expect(kilitDenetle("bash", { command: "cat ansible/playbooks/03-ntp.yaml" }, workdir, undefined)).toBeNull()
+    expect(kilitDenetle("bash", { command: "cp ansible/playbooks/03-ntp.yaml isler/is/20261221-x/03-ntp.yaml" }, workdir, undefined)).toBeNull()
+    expect(kilitDenetle("write", { filePath: "isler/is/20261221-x/03-ntp.yaml", content: "- hosts: all\n" }, workdir, undefined)).toBeNull()
+  })
   test("okuma serbest; başka iş dosyası serbest kalır", () => {
     expect(kilitDenetle("bash", { command: "cat is/20261208-x/hosts.ini" }, workdir, undefined)).toBeNull()
     expect(kilitDenetle("write", { filePath: "is/20261208-x/README.md", content: "not" }, workdir, undefined)).toBeNull()

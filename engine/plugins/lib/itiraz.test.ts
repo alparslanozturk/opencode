@@ -1,6 +1,6 @@
 // itiraz.test.ts — uydurma önlemi notları (Alp 2026-12-08, saha sshpass olayı)
 import { describe, expect, test } from "bun:test"
-import { itirazEki, itirazVar, kesilenArac, kesilenEki } from "./itiraz"
+import { itirazEki, itirazVar, kesilenArac, kesilenEki, baglamBoyutu, uzunOturumEki } from "./itiraz"
 
 describe("itiraz notu", () => {
   test("saha cümleleri yakalanır", () => {
@@ -32,4 +32,18 @@ describe("kesilen araç notu", () => {
     expect(kesilenEki([])).toBe("")
     expect(kesilenEki(["Tool execution interrupted: shell"])).toContain("çıktısı YOK")
   })
+})
+
+describe("uzun oturum notu (saha 2026-12-21 B300: %47 bağlamda kitaplığın üzerine yazdı)", () => {
+  test("eşik altı → not yok", () => expect(uzunOturumEki(100, 0, 1000)).toBe(""))
+  test("eşik üstü ilk kez → /new + README önerisi", () => {
+    const n = uzunOturumEki(1200, 0, 1000)
+    expect(n).toContain("/new")
+    expect(n).toContain("is-kaydi.py not")
+    expect(n).toContain("kullanıcı yazmadı")
+  })
+  test("not verildikten sonra yarım eşik büyümeden tekrar yok", () => expect(uzunOturumEki(1400, 1200, 1000)).toBe(""))
+  test("yarım eşik büyüyünce yinelenir", () => expect(uzunOturumEki(1700, 1200, 1000)).toContain("/new"))
+  test("bağlam boyutu: metin ve parça dizisi", () =>
+    expect(baglamBoyutu([{ content: "abcd" }, { content: [{ type: "text", text: "xy" }] }, {}])).toBe(4 + JSON.stringify([{ type: "text", text: "xy" }]).length + 2))
 })

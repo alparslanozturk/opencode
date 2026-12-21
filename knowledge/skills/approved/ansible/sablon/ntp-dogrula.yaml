@@ -54,6 +54,18 @@
           - durum.stdout is search('Leap status\s*:\s*Normal')
         fail_msg: "Senkron değil — çıktıyı aynen göster: {{ durum.stdout_lines }}"
 
+    - name: İstemci ayarı — chrony.conf'ta allow / local stratum (sunucuyu saat sunucusu yapar)
+      ansible.builtin.shell: |
+        grep -hnE '^[[:space:]]*(allow|local[[:space:]]+stratum|server|pool)\b' {{ chrony_yollari | default('/etc/chrony.conf /etc/chrony.d/*.conf') }} 2>/dev/null || true
+      register: ayar
+      changed_when: false
+      check_mode: false
+
+    - name: Doğrula — istemcide allow / local stratum yok (saha 2026-12-21 B300; NTP sunucusu olacaksa -e ntp_sunucusu=true)
+      ansible.builtin.assert:
+        that: (ntp_sunucusu | default(false) | bool) or not (ayar.stdout is search('(?m)^\\d+:\\s*(allow|local\\s+stratum)\\b'))
+        fail_msg: "chrony.conf istemci değil, saat sunucusu ayarı içeriyor — aynen göster: {{ ayar.stdout_lines }}. Kurumun NTP playbook'u + kurumsal bilgideki değerle yeniden yaz; sıfırdan chrony.conf yazma."
+
     - name: Özet
       ansible.builtin.debug:
         msg: "{{ inventory_hostname }}: {{ durum.stdout | regex_search('(?m)^[\\^#=]\\*.*$') }} · {{ durum.stdout | regex_search('System time.*') }}"

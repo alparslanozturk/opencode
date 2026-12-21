@@ -230,6 +230,10 @@ Satellite CA paketini (katello-ca-consumer) kurar → kaydeder (yarım kayıtta 
 `redhat.repo`'da `cdn.redhat.com` yok, etkin depo > 0). Token/parola gerekmez. Kitaplığın subs playbook'u bu sunucuda
 **kanıtla** çalışmışsa (sonrası doğrulaması geçti) onu da kullanabilirsin; "ok" dedi diye çalıştı sayma — doğrulamayı yap.
 Organizasyon/anahtar adını tahmin etme (yanlış anahtar yanlış yama setine bağlar); `register` komutunu elle yazma.
+`katello-ca-consumer` **depoda yoktur** (kayıtsız sunucuda zaten depo yok): Satellite'ın web sunucusunda dosyadır —
+`https://<satellite>/pub/katello-ca-consumer-latest.noarch.rpm` (Satellite üzerinde `/var/www/html/pub/`, Satellite 6 standardı; `ls` ile
+doğrula). `dnf install katello-ca-consumer…` ile adla arama, kitaplık playbook'una bu adımı ekleme, ad-hoc `curl` ile parça parça kurma —
+şablon bu URL'den indirip kurar (saha 2026-12-21).
 
 Doğrulama:
 

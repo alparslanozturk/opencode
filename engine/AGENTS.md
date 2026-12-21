@@ -32,6 +32,7 @@ Yolu aynen birleştir; `find`/`ls` ile arama.
 | ssh hatası · not allowed at this time · ssh kapanıyor · ssh bağlanmıyor | — | `filo-kontrol` §2a (nedeni oradaki tablodan; FW/IDS diye tahmin etme) |
 | network restart · ağı yeniden başlat · nmcli · dns uygula · connection up · bond0 | — | `rhel-teslim` §0 "DNS sonrası" → `ansible/sablon/nm-uygula.yaml` (reapply; restart/con up yok); fizikselde yalnız bond0 |
 | key gönder · anahtar gönder · ssh-copy-id · authorized_keys · yeni sunucuya erişim · parolayla gir | — | `filo-kontrol` §2b: parola → `.parola` (write) · kitaplık anahtar playbook'u / `ansible/sablon/ssh-anahtar.yaml` + `--connection-password-file`; sshpass yoksa `filo-kontrol/anahtar-gonder.py` |
+| satellite kaydı · subs · subscription · register · aktivasyon anahtarı · redhat.repo · cdn.redhat.com · depo gelmiyor | — | `rhel-teslim` §2 → `ansible/sablon/satellite-kayit.yaml` (değerler kitaplık subs playbook'undan; CA + kayıt + doğrulama; önce tek sunucu) |
 | 2. onay · açık sistem · yeni sunucu · kurulum · yeniden kur · x gibi kur · sunucu yapılandır · teslim · ipa client | DMZ · süreçler | `rhel-teslim` → `rhel-depolama/disk-durum.py`, `filo-kontrol/filo-tablo.py` |
 | veeam · restore | — | `veeam-linux` → `veeam-linux/veeam-tani.py` |
 | aide · dosya bütünlüğü · file integrity · fim · bütünlük kontrol | — | `rhel-aide` → `rhel-aide/aide-ozet.py` (CIS 6.1.x: `rhel-cis`) |

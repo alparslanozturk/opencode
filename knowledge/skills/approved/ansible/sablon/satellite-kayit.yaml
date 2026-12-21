@@ -1,0 +1,169 @@
+---
+# ŞABLON — sunucuyu kurum Satellite'ına KAYDEDER ve kaydı DOĞRULAR (rhel-teslim §2; saha 2026-12-21 B300).
+#   ansible-playbook -i <iş>/hosts.ini <iş>/NN-satellite-kayit.yaml -l <tek sunucu> \
+#     -e satellite=<Satellite FQDN> -e org=<organizasyon etiketi> -e 'aktivasyon_anahtari=<anahtar adı>' [-e '{"depolar":["<repo id>"]}']
+# Değerler kitaplığın subs playbook'undan / kurumsal bilgiden OKUNUR, tahmin edilmez. Token, kullanıcı/parola gerekmez
+# (aktivasyon anahtarı yeter; anahtar adında boşluk olabilir — argv ile geçer, URL'ye girmez).
+#
+# Neden: `subscription-manager register` yalnız sunucu adresini değiştirir; Satellite'ın CA'sı ve içerik adresi (rhsm.baseurl)
+# kurulmazsa depolar Red Hat CDN'ini gösterir — redhat.repo'da `https://cdn.redhat.com/<ORG>/<ortam>/…` + `redhat-uep.pem`
+# ("yarım kayıt"; şablondan gelen sanal sunucularda CA zaten kurulu olduğu için görünmez, ISO'dan kurulan fizikselde görünür).
+# Bu şablon önce Satellite CA paketini (katello-ca-consumer — rhsm.conf'u Satellite'a çevirir) kurar, sonra kaydeder.
+#
+# Akış: 1) Satellite'a erişim (CA indirilebiliyor mu) 2) şu anki durum 3) doğru kayıtlıysa DOKUNMAZ 4) başka bir Satellite'a
+# kayıtlıysa DURUR (sen seçme — sor; bilerek taşımak için -e yeniden_kaydet=true) 5) rhsm.conf yedeği + CA paketi
+# 6) register (yarım kayıtta --force) 7) istenen depoları aç 8) DOĞRULA: adres = Satellite, redhat.repo'da cdn.redhat.com yok,
+# identity çalışıyor, etkin depo > 0. Hata gizlenmez (failed_when: false / ignore_errors yok).
+# --check: yalnız okur ve ne yapacağını söyler.
+
+- name: "Satellite kaydı — {{ satellite | default('?') }}"
+  hosts: all
+  become: true
+  gather_facts: false
+  serial: "{{ dilim | default(1) }}"
+  max_fail_percentage: 0
+  vars:
+    yeniden_kaydet: false
+    depolar: []
+    durum_oku: |
+      set -o pipefail
+      echo "subman=$(command -v subscription-manager >/dev/null && test -f /etc/rhsm/rhsm.conf && echo var || echo yok)"
+      echo "kayitli=$(subscription-manager identity >/dev/null 2>&1 && echo evet || echo hayir)"
+      awk -F' *= *' '/^\[/{s=$0} s=="[server]" && $1=="hostname"{print "rhsm_host="$2} s=="[rhsm]" && $1=="baseurl"{print "rhsm_baseurl="$2}' /etc/rhsm/rhsm.conf
+      echo "ca_paket=$(rpm -qa 'katello-ca-consumer*' | head -1)"
+      echo "etkin_depo=$(subscription-manager repos --list-enabled 2>/dev/null | grep -c '^Repo ID' || true)"
+      echo "cdn_depo=$(grep -c '^baseurl *= *https://cdn.redhat.com' /etc/yum.repos.d/redhat.repo 2>/dev/null || true)"
+
+  tasks:
+    - name: Gerekli değerler verilmiş mi
+      ansible.builtin.assert:
+        that:
+          - satellite | default('') | length > 0
+          - org | default('') | length > 0
+          - aktivasyon_anahtari | default('') | length > 0
+          - "'/' not in satellite | default('')"
+        fail_msg: >-
+          -e satellite=<FQDN, https:// olmadan> -e org=<org> -e 'aktivasyon_anahtari=<ad>' gerekli — kitaplığın subs playbook'undan
+          (grep -nEi 'org|activation|satellite') ya da kurumsal bilgiden oku, kullanıcıya göster; tahmin etme.
+
+    - name: Satellite'a erişim — CA indirilebiliyor mu (DNS/443)
+      ansible.builtin.uri:
+        url: "https://{{ satellite }}/pub/katello-server-ca.crt"
+        validate_certs: false
+        timeout: 20
+      check_mode: false
+      register: ca_erisim
+      failed_when: false
+
+    - name: Erişim yoksa dur (kayıt sorunu değil — DNS / 443 / FW)
+      ansible.builtin.assert:
+        that: ca_erisim.status | default(-1) == 200
+        fail_msg: "https://{{ satellite }}/pub/katello-server-ca.crt → {{ ca_erisim.status | default('?') }} {{ ca_erisim.msg | default('') }} — DNS çözümü / 443 / FW'yi kontrol et; kayıt denenmedi."
+
+    - name: Önce — kayıt durumu (salt-okunur)
+      ansible.builtin.shell: "{{ durum_oku }}"
+      args:
+        executable: /bin/bash
+      check_mode: false
+      changed_when: false
+      register: once
+
+    - name: subscription-manager kurulu mu
+      ansible.builtin.assert:
+        that: "'subman=var' in once.stdout"
+        fail_msg: "subscription-manager ya da /etc/rhsm/rhsm.conf yok — RHEL değil mi (Alma/Rocky'de Satellite kaydı bu yolla yapılmaz)? Kullanıcıya göster."
+
+    - name: Durumu yorumla
+      ansible.builtin.set_fact:
+        o_kayitli: "{{ once.stdout | regex_search('(?m)^kayitli=(.*)$', '\\1') | first == 'evet' }}"
+        o_host: "{{ (once.stdout | regex_search('(?m)^rhsm_host=(.*)$', '\\1') or ['']) | first | trim }}"
+        o_baseurl: "{{ (once.stdout | regex_search('(?m)^rhsm_baseurl=(.*)$', '\\1') or ['']) | first | trim }}"
+        o_cdn: "{{ (once.stdout | regex_search('(?m)^cdn_depo=(.*)$', '\\1') or ['0']) | first | int(0) }}"
+        o_etkin: "{{ (once.stdout | regex_search('(?m)^etkin_depo=(.*)$', '\\1') or ['0']) | first | int(0) }}"
+
+    - name: Karar
+      ansible.builtin.set_fact:
+        dogru_adres: "{{ o_host == satellite and satellite in o_baseurl }}"
+        baska_satellite: "{{ o_kayitli and o_host not in [satellite, 'subscription.rhsm.redhat.com', ''] }}"
+        yarim: "{{ o_kayitli and (o_host != satellite or satellite not in o_baseurl or o_cdn | int > 0) }}"
+
+    - name: Başka bir Satellite'a kayıtlıysa dur (hangisi doğru — sen seçme, sor)
+      ansible.builtin.assert:
+        that: not baska_satellite or yeniden_kaydet | bool
+        fail_msg: "Sunucu {{ o_host }} adresine kayıtlı; istenen {{ satellite }}. Hangisi doğru kullanıcıya sor — bilerek taşımak için -e yeniden_kaydet=true."
+
+    - name: Ne yapılacak
+      ansible.builtin.set_fact:
+        ca_gerekli: "{{ not dogru_adres }}"
+        kayit_gerekli: "{{ (not o_kayitli) or yarim or (yeniden_kaydet | bool) }}"
+
+    - name: Plan
+      ansible.builtin.debug:
+        msg: >-
+          önce: kayıtlı={{ o_kayitli }} · rhsm adresi={{ o_host or '-' }} · baseurl={{ o_baseurl or '-' }} ·
+          cdn.redhat.com depo={{ o_cdn }} · etkin depo={{ o_etkin }} →
+          {{ 'DOĞRU KAYITLI, dokunulmayacak' if not (ca_gerekli or kayit_gerekli) else
+             ('CA paketi kurulacak · ' if ca_gerekli else '') ~ ('kayıt' ~ (' (--force, yarım kayıt)' if (yarim or yeniden_kaydet | bool) else '') if kayit_gerekli else '') }}
+
+    - name: rhsm.conf yedeği (ilk koşuda bir kez)
+      ansible.builtin.command: cp -a /etc/rhsm/rhsm.conf /etc/rhsm/rhsm.conf.yedek-satellite-kayit
+      args:
+        creates: /etc/rhsm/rhsm.conf.yedek-satellite-kayit
+      when: ca_gerekli or kayit_gerekli
+
+    - name: Satellite CA paketini indir (katello-ca-consumer)
+      ansible.builtin.get_url:
+        url: "https://{{ satellite }}/pub/katello-ca-consumer-latest.noarch.rpm"
+        dest: /root/katello-ca-consumer-latest.noarch.rpm
+        validate_certs: false
+        force: true
+        mode: "0644"
+      when: ca_gerekli
+
+    - name: Satellite CA paketini kur (rhsm.conf hostname + baseurl + CA → Satellite)
+      ansible.builtin.command: rpm -Uvh --replacepkgs /root/katello-ca-consumer-latest.noarch.rpm
+      when: ca_gerekli
+      changed_when: true
+
+    - name: Satellite'a kaydet
+      ansible.builtin.command:
+        argv: "{{ ['subscription-manager', 'register', '--org=' ~ org, '--activationkey=' ~ aktivasyon_anahtari]
+                  + (['--force'] if (o_kayitli or yeniden_kaydet | bool) else []) }}"
+      when: kayit_gerekli
+      register: kayit
+      changed_when: true
+
+    - name: İstenen depoları aç
+      ansible.builtin.command:
+        argv: "{{ ['subscription-manager', 'repos'] + (depolar | map('regex_replace', '^', '--enable=') | list) }}"
+      when: depolar | length > 0
+      register: depo_ac
+      changed_when: "'enabled' in depo_ac.stdout"
+
+    - name: Sonra — kayıt durumu
+      ansible.builtin.shell: "{{ durum_oku }}"
+      args:
+        executable: /bin/bash
+      check_mode: false
+      changed_when: false
+      register: sonra
+      when: not ansible_check_mode
+
+    - name: Doğrula — Satellite'a kayıtlı, depolar Satellite'tan
+      ansible.builtin.assert:
+        that:
+          - "'kayitli=evet' in sonra.stdout"
+          - "('rhsm_host=' ~ satellite) in sonra.stdout"
+          - (sonra.stdout | regex_search('(?m)^rhsm_baseurl=.*' ~ (satellite | regex_escape))) is not none
+          - (sonra.stdout | regex_search('(?m)^cdn_depo=(\\d*)$', '\\1') or ['0']) | first | int(0) == 0
+          - (sonra.stdout | regex_search('(?m)^etkin_depo=(\\d+)$', '\\1') or ['0']) | first | int > 0
+        fail_msg: |
+          Kayıt doğrulanmadı — aynen kullanıcıya göster:
+          {{ sonra.stdout }}
+          etkin_depo=0 ise: kayıt doğru, aktivasyon anahtarında depolar kapalı → `subscription-manager repos --list` ile repo id'lerini
+          göster, kullanıcının seçtiklerini -e '{"depolar":[...]}' ile aç. cdn_depo>0 ise: CA paketi/baseurl kurulmamış.
+      when: not ansible_check_mode
+
+    - name: Sonuç
+      ansible.builtin.debug:
+        msg: "{{ inventory_hostname }}: {{ 'kontrol kipi — değişiklik yapılmadı' if ansible_check_mode else (sonra.stdout_lines | join(' · ')) }}"

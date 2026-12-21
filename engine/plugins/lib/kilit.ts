@@ -1071,6 +1071,8 @@ export function saltOkunur(argv: string[]): boolean {
     }
     case "subscription-manager":
       if (ilk === "repos") return a.every((x) => x === "repos" || /^--list(-enabled|-disabled)?$/.test(x)) && a.length > 1
+      // config: argümansız ya da --list = rhsm.conf'u yalnız basar; --server.hostname=… gibi değer yazar (saha 2026-12-21)
+      if (ilk === "config") return a.every((x) => x === "config" || x === "--list")
       return ["status", "list", "identity", "facts", "version", "orgs", "release", "syspurpose"].includes(ilk) && !has("--set", "--unset")
     case "realm":
       return ilk === "list" || ilk === "discover"

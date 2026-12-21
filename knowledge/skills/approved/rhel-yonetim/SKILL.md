@@ -107,9 +107,8 @@ df -h ; free -m ; uptime
 ## Satellite kaydı (kurumda tek Satellite işi)
 
 Tüm sunucular Red Hat Satellite'a kayıtlıdır; paketler (`dnf`) oradan gelir. Kurumda Satellite ile yapılan **tek
-işlem sunucunun kaydıdır** — kurumun abonelik playbook'u çalıştırılır (çalışma dizininde
-`ansible/playbooks/*-subs.yaml`, 2026-10-13'te `04-subs.yaml`; akış `rhel-teslim` bölüm 0; kendi
-`subscription-manager register` komutunu uydurma). Satellite sunucusunun içi (content view,
+işlem sunucunun kaydıdır** — `ansible/sablon/satellite-kayit.yaml` (değerler kitaplığın `ansible/playbooks/*-subs.yaml`'ından;
+CA paketi + kayıt + doğrulama; akış `rhel-teslim` §2; kendi `subscription-manager register` komutunu uydurma). Satellite sunucusunun içi (content view,
 depo senkronu, `hammer`) bizim kapsamımız dışında. Kontrol (salt-okunur):
 
 ```bash

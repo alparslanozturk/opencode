@@ -1489,6 +1489,42 @@ icerir "iskelet: hosts all" "$SB/iskelet.yaml" "hosts: all"
 (cd std && ANSIBLE_LOG_PATH=dn/29000/logs/01-reboot.log ANSIBLE_RETRY_FILES_ENABLED=1 ANSIBLE_RETRY_FILES_SAVE_PATH=dn/29000/logs \
   ansible-playbook -i dn/29000/hosts.ini dn/29000/01-reboot.yaml -l dt01 -c local -T 3 > ../std4.txt 2>&1)
 icerir "yerel bağlantıda reboot modülü kontrol düğümünü reboot etmez (düşer)" std4.txt "would reboot the control node"
+# satellite-kayit şablonu (saha 2026-12-21 B300: yarım kayıt — redhat.repo cdn.redhat.com/<ORG>/…): durum dosyadan (durum_oku), Satellite = yerel https taklidi
+SKP="$SB/satellite-kayit.yaml"; mkdir -p skt/www/pub && echo ca > skt/www/pub/katello-server-ca.crt && echo rpm > skt/www/pub/katello-ca-consumer-latest.noarch.rpm
+printf 'h1 ansible_connection=local ansible_python_interpreter=%s\n' "$(command -v python3)" > skt/h.ini
+ansible-playbook -i skt/h.ini "$SKP" --syntax-check > sk0.txt 2>&1; echo "rc=$?" >> sk0.txt
+icerir "satellite-kayit: --syntax-check" sk0.txt "rc=0"
+python3 "$B/ansible/playbook-denetim.py" "$SKP" > sk00.txt 2>&1
+icermez "satellite-kayit: denetimde 'tekrar' yok" sk00.txt "tekrar"
+icermez "satellite-kayit: hata gizleme yok (ignore_errors:)" "$SKP" "ignore_errors:"
+ansible-playbook -i skt/h.ini "$SKP" > sk1.txt 2>&1
+icerir "satellite-kayit: değer yoksa kitaplıktan oku der" sk1.txt "tahmin etme"
+if command -v openssl >/dev/null; then
+  openssl req -x509 -newkey rsa:2048 -nodes -keyout skt/k.pem -out skt/c.pem -days 1 -subj /CN=t >/dev/null 2>&1
+  SKPORT=$((20000 + RANDOM % 20000))
+  python3 -c 'import http.server,ssl,functools,sys
+h=functools.partial(http.server.SimpleHTTPRequestHandler,directory=sys.argv[1]); s=http.server.HTTPServer(("127.0.0.1",int(sys.argv[2])),h)
+c=ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER); c.load_cert_chain(sys.argv[3],sys.argv[4]); s.socket=c.wrap_socket(s.socket,server_side=True); s.serve_forever()' \
+    skt/www "$SKPORT" skt/c.pem skt/k.pem >/dev/null 2>&1 & SKPID=$!; sleep 1
+  SAT="127.0.0.1:$SKPORT"
+  printf 'subman=var\nkayitli=evet\nrhsm_host=%s\nrhsm_baseurl=https://%s/pulp/content\netkin_depo=5\ncdn_depo=0\n' "$SAT" "$SAT" > skt/A
+  printf 'subman=var\nkayitli=evet\nrhsm_host=subscription.rhsm.redhat.com\nrhsm_baseurl=https://cdn.redhat.com\netkin_depo=0\ncdn_depo=12\n' > skt/B
+  printf 'subman=var\nkayitli=evet\nrhsm_host=diger.sat\nrhsm_baseurl=https://diger.sat/pulp/content\netkin_depo=3\ncdn_depo=0\n' > skt/C
+  printf 'subman=var\nkayitli=hayir\nrhsm_host=subscription.rhsm.redhat.com\nrhsm_baseurl=https://cdn.redhat.com\netkin_depo=0\ncdn_depo=\n' > skt/D
+  printf 'subman=var\nkayitli=evet\nrhsm_host=%s\nrhsm_baseurl=https://%s/pulp/content\netkin_depo=0\ncdn_depo=0\n' "$SAT" "$SAT" > skt/E
+  printf 'subman=yok\nkayitli=hayir\n' > skt/N
+  skq() { f=$1; shift; ansible-playbook -i skt/h.ini "$SKP" -e satellite="$SAT" -e org=ORG -e '{"aktivasyon_anahtari":"Ak Anahtar 9"}' \
+    -e "{\"durum_oku\":\"cat $PWD/skt/$f\"}" "$@" 2>&1; }
+  skq A > skA.txt; icerir "satellite-kayit: doğru kayıtlıya dokunmaz" skA.txt "DOĞRU KAYITLI, dokunulmayacak"; icerir "satellite-kayit: doğru kayıt doğrulanır" skA.txt "failed=0"
+  skq B --check > skB.txt; icerir "satellite-kayit: yarım kayıt (cdn.redhat.com) → CA + --force" skB.txt "CA paketi kurulacak · kayıt (--force, yarım kayıt)"; icerir "satellite-kayit: --check değiştirmez, biter" skB.txt "failed=0"
+  skq C > skC.txt; icerir "satellite-kayit: başka Satellite'a kayıtlıysa durur, sorar" skC.txt "Hangisi doğru kullanıcıya sor"
+  skq D --check > skD.txt; icerir "satellite-kayit: kayıtsız → CA + kayıt" skD.txt "CA paketi kurulacak · kayıt\""
+  skq E > skE.txt; icerir "satellite-kayit: etkin depo 0 → doğrulama düşer, nedeni söyler" skE.txt "aktivasyon anahtarında depolar kapalı"
+  skq N > skN.txt; icerir "satellite-kayit: subscription-manager yoksa açık mesaj" skN.txt "subscription-manager ya da /etc/rhsm/rhsm.conf yok"
+  kill $SKPID 2>/dev/null
+  ansible-playbook -i skt/h.ini "$SKP" -e satellite="$SAT" -e org=O -e aktivasyon_anahtari=A > skF.txt 2>&1
+  icerir "satellite-kayit: Satellite'a erişim yoksa kayıt denenmez (DNS/443/FW)" skF.txt "kayıt denenmedi"
+fi
 # saha G124 playbook'u: uydurma grup, shell reboot + wait_for
 printf -- '- name: x\n  hosts: sxl-eri\n  tasks:\n    - name: r\n      shell: reboot\n    - name: b\n      wait_for_connection:\n        timeout: 300\n' > std/dn/29000/07-x.yaml
 python3 "$B/ansible/playbook-denetim.py" std/dn/29000/07-x.yaml > std5.txt 2>&1

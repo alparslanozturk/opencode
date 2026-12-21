@@ -90,7 +90,7 @@ dizinden oku). **Numara sıra değil, katalogdur** — talepte olmayan adımı �
   | 2 | ssh anahtarı | ping "Permission denied" ise: Satellite'ın **varsayılan** anahtarı parolayla bir kez → `filo-kontrol` §2b. Yeni anahtar üretme, `--private-key` verme (kilit reddeder). Sonra 1'i tekrarla. |
   | 3 | DNS (kitaplık DNS playbook'u, fizikselde yalnız bond0) | `nm-uygula.yaml -e baglanti=bond0 -e test_adi=<satellite FQDN>` — çalışan DNS = profil, resolv.conf, `getent`. |
   | 4 | NTP ön kontrol | `ntp-dogrula.yaml` — chrony kurulu mu. Kurulu değilse 5'e, kuruluysa 6'ya. |
-  | 5 | Satellite kaydı (subs) → chrony paketi | subs sonrası `subscription-manager repos --list-enabled` boş değil; sonra chrony kurulumu (kitaplık dnf playbook'u ya da `dnf install chrony` playbook'la). |
+  | 5 | Satellite kaydı (`sablon/satellite-kayit.yaml`) → chrony paketi | şablonun doğrulaması geçti (adres Satellite, `cdn.redhat.com` yok, etkin depo > 0); sonra chrony kurulumu (kitaplık dnf playbook'u ya da `dnf install chrony` playbook'la). |
   | 6 | NTP playbook'u | `ntp-dogrula.yaml` — `^*` seçili kaynak, `Leap status: Normal`. |
   | 7 | sonraki adımlar (IPA, dnf, SEP …) | kullanıcının talebine göre, her biri ayrı onay. |
 
@@ -222,9 +222,14 @@ subscription-manager identity                # zaten kayıtlı mı
 
 Zaten kayıtlıysa tekrar kaydetme; şablondan gelen kayıt olabilir.
 
-Kayıt (yan etkili, **onay al**): kurumun `04-subs` playbook'u ile, `-l <sunucu>` vererek. Kendi
-`subscription-manager register` komutunu kurma; organizasyon ve aktivasyon anahtarı playbook'ta/kurulum
-talebinde — tahmin etme (yanlış anahtar yanlış yama setine bağlar).
+Kayıt (yan etkili, **onay al**, önce `-l <tek sunucu>`) — **`ansible/sablon/satellite-kayit.yaml`** (saha 2026-12-21):
+iş dizinine kopyala, değerleri kitaplığın subs playbook'undan oku (`grep -nEi 'org|activation|satellite' ansible/playbooks/*subs*`)
+ya da kurumsal bilgiden al, kullanıcıya göster, `-e satellite=<FQDN> -e org=<org> -e 'aktivasyon_anahtari=<ad>'` ile koş.
+Şablon: Satellite'a erişimi sınar → durumu okur → doğru kayıtlıysa dokunmaz → başka Satellite'a kayıtlıysa durur →
+Satellite CA paketini (katello-ca-consumer) kurar → kaydeder (yarım kayıtta `--force`) → **doğrular** (adres = Satellite,
+`redhat.repo`'da `cdn.redhat.com` yok, etkin depo > 0). Token/parola gerekmez. Kitaplığın subs playbook'u bu sunucuda
+**kanıtla** çalışmışsa (sonrası doğrulaması geçti) onu da kullanabilirsin; "ok" dedi diye çalıştı sayma — doğrulamayı yap.
+Organizasyon/anahtar adını tahmin etme (yanlış anahtar yanlış yama setine bağlar); `register` komutunu elle yazma.
 
 Doğrulama:
 
@@ -250,7 +255,7 @@ curl -sS -o /dev/null -w '%{http_code}\n' -k https://<satellite>/pub/katello-ser
 
 | Görülen | Anlamı |
 |---|---|
-| `baseurl` = `cdn.redhat.com/<ORG>/<ortam>/…`, `sslcacert` = `redhat-uep.pem` | İçerik yolu Satellite'tan (org/ortam/content view) ama `rhsm.conf` hâlâ Red Hat CDN'i gösteriyor: Satellite CA'sı/adresi kurulmamış, kayıt yarım. Elle `rhsm.conf` düzeltme önerme — kurum kayıt playbook'u düzeltilip `-l <sunucu>` ile yeniden koşulur |
+| `baseurl` = `cdn.redhat.com/<ORG>/<ortam>/…`, `sslcacert` = `redhat-uep.pem` | İçerik yolu Satellite'tan (org/ortam/content view) ama `rhsm.conf` hâlâ Red Hat CDN'i gösteriyor: Satellite CA'sı/adresi kurulmamış, kayıt yarım. Elle `rhsm.conf` düzeltme — `sablon/satellite-kayit.yaml` `-l <sunucu>` ile koşulur (CA paketini kurar, `--force` ile yeniden kaydeder, doğrular) |
 | `enabled = 0` | Depolar kapalı; kayıt düzelince `subscription-manager repos --enable=<id>` (onaylı) |
 | `curl` 200 değil | Kayıt sorunu değil, erişim sorunu (DNS/443) — FW/ağ ekibi |
 

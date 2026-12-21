@@ -1,0 +1,93 @@
+---
+# ŞABLON — NetworkManager bağlantısında yapılan ayarı (DNS vb.) UYGULAR ve DOĞRULAR (rhel-teslim §0 "DNS sonrası"; saha 2026-12-21).
+# DNS playbook'u yalnız bağlantı profilini değiştirir (nmcli con mod); çalışan cihaza geçmesi için uygulama gerekir.
+#   ansible-playbook -i <iş>/hosts.ini <iş>/nm-uygula.yaml -e baglanti=bond0 [-e test_adi=<çözülmesi gereken FQDN>] -l <tek sunucu>
+# - Yalnız verilen TEK bağlantıya dokunur (fiziksel sunucuda bond0; slave/port ve diğer bağlantılar elle sorulmadan değişmez).
+# - Uygulama `nmcli device reapply` — bağlantıyı düşürmeden profili cihaza uygular (ssh kopmaz). Profil ile çalışan değer zaten
+#   aynıysa dokunmaz. reapply hata verirse DURUR: `nmcli connection up` ssh'yi koparabilir — kullanıcıya sorulmadan yapılmaz.
+# - --check ile çalıştırılırsa yalnız okur (önce/sonra karşılaştırması), uygulamaz.
+
+- name: "NetworkManager — {{ baglanti | default('?') }} ayarını uygula ve doğrula"
+  hosts: all
+  become: true
+  gather_facts: false
+  serial: "{{ dilim | default(1) }}"
+  max_fail_percentage: 0
+
+  tasks:
+    - name: Bağlantı adı verildi mi
+      ansible.builtin.assert:
+        that: baglanti is defined and baglanti | length > 0
+        fail_msg: "-e baglanti=<ad> gerekli (fiziksel sunucuda bond0) — tüm bağlantılara uygulanmaz"
+
+    - name: Önce — profil (ipv4.dns) ve çalışan değer (IP4.DNS), cihaz
+      # -g ile birden çok alan istenince sıra istenen sıra DEĞİL (ölçüldü) — alanlar ayrı ayrı, etiketli okunur
+      ansible.builtin.shell: |
+        set -o pipefail
+        b={{ baglanti | quote }}
+        echo "cihaz=$(nmcli -g GENERAL.DEVICES connection show "$b")"
+        echo "yontem=$(nmcli -g ipv4.method connection show "$b")"
+        echo "profil=$(nmcli -g ipv4.dns connection show "$b" | tr '\n' ' ')"
+        echo "calisan=$(nmcli -g IP4.DNS connection show "$b" | tr '\n|' '  ')"
+      register: once
+      changed_when: false
+      check_mode: false
+
+    - name: Önce değerleri ayır
+      ansible.builtin.set_fact:
+        yontem: "{{ once.stdout | regex_search('(?m)^yontem=(.*)$', '\\1') | first | default('') | trim }}"
+        cihaz: "{{ once.stdout | regex_search('(?m)^cihaz=(.*)$', '\\1') | first | default('') | trim }}"
+        profil_dns: "{{ once.stdout | regex_search('(?m)^profil=(.*)$', '\\1') | first | default('') | regex_findall('[0-9a-fA-F:.]+[0-9a-fA-F]') }}"
+        calisan_dns: "{{ once.stdout | regex_search('(?m)^calisan=(.*)$', '\\1') | first | default('') | regex_findall('[0-9a-fA-F:.]+[0-9a-fA-F]') }}"
+
+    - name: "Karşılaştırma kuralı — manual ise çalışan = profil, auto (DHCP) ise profil ⊆ çalışan"
+      ansible.builtin.set_fact:
+        farkli: "{{ (profil_dns != calisan_dns) if yontem == 'manual' else (profil_dns | difference(calisan_dns) | length > 0) }}"
+
+    - name: Profilde DNS var mı
+      ansible.builtin.assert:
+        that: profil_dns | length > 0
+        fail_msg: "{{ baglanti }} profilinde ipv4.dns boş (yöntem {{ yontem }}) — DNS playbook'u bu bağlantıya yazmamış; kullanıcıya sor"
+
+    - name: Bağlantı etkin mi (cihaz var mı)
+      ansible.builtin.assert:
+        that: cihaz | length > 0
+        fail_msg: "{{ baglanti }} etkin değil (cihaz yok) — reapply yapılamaz; kullanıcıya sor"
+
+    - name: Uygula — nmcli device reapply (yalnız profil ≠ çalışan değer ise)
+      ansible.builtin.command: nmcli device reapply "{{ cihaz }}"
+      when: farkli | bool
+      changed_when: true
+      register: uygula
+
+    - name: Bağlantı hâlâ var mı
+      ansible.builtin.wait_for_connection:
+        timeout: 60
+      when: uygula is changed
+
+    - name: Sonra — çalışan DNS ve resolv.conf
+      ansible.builtin.shell: |
+        set -o pipefail
+        nmcli -g IP4.DNS connection show "{{ baglanti }}" | tr '|' ' '
+        echo "--"
+        awk '/^nameserver/{print $2}' /etc/resolv.conf
+      register: sonra
+      changed_when: false
+      check_mode: false
+
+    - name: Doğrula — çalışan DNS profille aynı, resolv.conf'ta var
+      ansible.builtin.assert:
+        that:
+          - ansible_check_mode or (((sonra.stdout.split('--')[0] | regex_findall('[0-9a-fA-F:.]+[0-9a-fA-F]')) == profil_dns) if yontem == 'manual' else (profil_dns | difference(sonra.stdout.split('--')[0] | regex_findall('[0-9a-fA-F:.]+[0-9a-fA-F]')) | length == 0))
+          - ansible_check_mode or (profil_dns | difference(sonra.stdout.split('--')[1] | regex_findall('[0-9a-fA-F:.]+[0-9a-fA-F]'))) | length == 0
+        fail_msg: "Uygulanmadı — profil {{ profil_dns }}, çalışan/resolv.conf: {{ sonra.stdout_lines }}"
+
+    - name: Doğrula — ad çözümleme
+      ansible.builtin.command: getent hosts "{{ test_adi }}"
+      when: test_adi is defined
+      changed_when: false
+      check_mode: false
+
+    - name: Özet
+      ansible.builtin.debug:
+        msg: "{{ inventory_hostname }} {{ baglanti }}({{ cihaz }}): profil {{ profil_dns | join(',') }} · önce {{ calisan_dns | join(',') }} · {{ 'reapply yapıldı' if uygula is changed else ('check — uygulanacaktı' if ansible_check_mode and farkli | bool else 'zaten uygulanmış') }}"

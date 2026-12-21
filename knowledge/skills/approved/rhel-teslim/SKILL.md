@@ -81,6 +81,23 @@ Sıra (2026-10-13 itibarıyla):
 Ayrıca `12-google-captcha-cert` (belirli bir kök CA — yalnız ilgili sunucularda) ve XDR kurulumu var (saha 2026-11-03 ekranı; adı
 dizinden oku). **Numara sıra değil, katalogdur** — talepte olmayan adımı çalıştırma. Bağımlılık sırası yine geçerli: DNS → NTP → subs → IPA.
 
+- **Her playbook ayrı onay (Alp, 2026-12-21):** plan tablosu onaylandı diye sıradakine geçme — bir playbook bitince sonucu (recap +
+  `failed` satırları aynen) göster, doğrula, **sonrakini sor** (saha: DNS'te `failed` varken sormadan 04-ntp'ye geçti, kullanıcı durdurdu).
+  `failed` varsa "kritik değil" diye geçme: hangi host/görev, hata metni aynen, ne anlama geldiği (ölçülmüşse), sor.
+- **Fiziksel sunucuda ağ ayarı yalnız `bond0` (Alp, 2026-12-21):** port/slave (`port1`, `port2` …) ve diğer bağlantılara dokunma; gerekiyorsa
+  önce sor. Kitaplık DNS playbook'u tüm bağlantılara döngüyle yazıyorsa slave'lerde "ipv4 ayarı yapılamaz" `failed`'ı beklenir —
+  kitaplık dosyasını değiştirme (kitaplık Alp'te); `-e` ile daraltılabiliyorsa daralt, değilse durumu söyle ve sor.
+- **DNS (nmcli) sonrası uygula + doğrula (Alp, 2026-12-21):** DNS playbook'u profili değiştirir (`nmcli con mod`); çalışan cihaza geçmesi
+  için uygulanmalı, yoksa resolv.conf eski kalır ve sonraki adımlar (NTP, Satellite, IPA) eski DNS'le çalışır. Kitaplıkta uygulayan adım
+  yoksa `ansible/sablon/nm-uygula.yaml` (iş dizinine kopya):
+  ```bash
+  ansible-playbook -i <iş>/hosts.ini <iş>/nm-uygula.yaml -e baglanti=bond0 -e test_adi=<satellite FQDN> --check -l <sunucu>   # önce oku
+  ansible-playbook -i <iş>/hosts.ini <iş>/nm-uygula.yaml -e baglanti=bond0 -e test_adi=<satellite FQDN> -l <sunucu>           # onayla, tek sunucu
+  ```
+  Yaptığı: profil (`ipv4.dns`) ↔ çalışan (`IP4.DNS`) karşılaştırır → farklıysa `nmcli device reapply bond0` (bağlantıyı **düşürmeden**
+  uygular, ssh kopmaz) → çalışan DNS + `/etc/resolv.conf` + `getent hosts <test_adi>` doğrular; zaten uygulanmışsa dokunmaz.
+  `systemctl restart NetworkManager` ya da `nmcli connection up bond0` **yapma** — uzaktan bağlantıyı koparabilir, yanlış ayarda sunucu
+  konsolsuz kalır. reapply hata verirse dur, hata metnini aynen göster, sor (`con up` gerekiyorsa kullanıcı onayı + konsol/iDRAC hazır).
 - **İç ağ / DMZ — iki ayrı değer seti (Alp, 2026-11-03):** IPA istemci kurulumu için **iki ayrı betik/playbook** gerekir: ana alan
   (`<kurum>.local`) ve DMZ alanı (`<kurum-dmz>.local`; gerçek adlar kurumsal bilgi §1–§2). DNS sunucuları, NTP havuzu, search domain ve IPA alanı DMZ'de farklıdır. DMZ
   değerlerini ve DMZ playbook'unun adını **dizinden/dosyadan oku ve dosya:satır göster** `[SAHA]` — ezbere ya da "iç ağ adının yerine

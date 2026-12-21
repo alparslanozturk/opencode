@@ -30,6 +30,7 @@ Yolu aynen birleştir; `find`/`ls` ile arama.
 | elektrik · güç kesintisi · enerji kesintisi · veri merkezi · kesintiden · kesintisine · sunucular kapandı · ups | erişim akışı | `kesinti-sonrasi` → `kesinti-sonrasi/kesinti-ozet.py` |
 | beceri yaz · yetenek yaz · skill oluştur · beceriye çevir · notlardan beceri | — | `beceri-yaz` (yer: `~/ai/work/opencode/.opencode/skills/<ad>/`) |
 | ssh hatası · not allowed at this time · ssh kapanıyor · ssh bağlanmıyor | — | `filo-kontrol` §2a (nedeni oradaki tablodan; FW/IDS diye tahmin etme) |
+| network restart · ağı yeniden başlat · nmcli · dns uygula · connection up · bond0 | — | `rhel-teslim` §0 "DNS sonrası" → `ansible/sablon/nm-uygula.yaml` (reapply; restart/con up yok); fizikselde yalnız bond0 |
 | key gönder · anahtar gönder · ssh-copy-id · authorized_keys · yeni sunucuya erişim · parolayla gir | — | `filo-kontrol` §2b: parola → `.parola` (write) · kitaplık anahtar playbook'u / `ansible/sablon/ssh-anahtar.yaml` + `--connection-password-file`; sshpass yoksa `filo-kontrol/anahtar-gonder.py` |
 | 2. onay · açık sistem · yeni sunucu · kurulum · yeniden kur · x gibi kur · sunucu yapılandır · teslim · ipa client | DMZ · süreçler | `rhel-teslim` → `rhel-depolama/disk-durum.py`, `filo-kontrol/filo-tablo.py` |
 | veeam · restore | — | `veeam-linux` → `veeam-linux/veeam-tani.py` |

@@ -265,6 +265,11 @@ icerir "anahtar-gonder: parola boşsa dokunmaz" ag3.txt "hiçbir sunucuya dokunu
 echo dogru | agq yeni3 > ag4.txt
 icerir "anahtar-gonder: tümü tamam → rc=0 + ansible ping önerisi" ag4.txt "-m ping -o"
 icerir "anahtar-gonder: tümü tamam rc=0" ag4.txt "rc=0"
+mkdir -p agi && printf 'dogru\n' > agi/.parola
+agq yeni4 --parola-dosyasi agi/.parola < /dev/null > ag5.txt
+icerir "anahtar-gonder: parola dosyasıyla (ajan yolu) EKLENDİ" ag5.txt "yeni4  EKLENDİ"
+if [ -e agi/.parola ]; then kaldi "anahtar-gonder: parola dosyası silinmeli"; else gecti "anahtar-gonder: parola dosyası okununca silinir"; fi
+icermez "anahtar-gonder: parola dosyası yolunda parola çıktıda yok" ag5.txt "dogru"
 
 # --------------------------------------------------------------------------- erisim-blok
 baslik "erisim-blok.py (IP bloğu başına erişim / FW talebi; Alp 2026-11-04)"

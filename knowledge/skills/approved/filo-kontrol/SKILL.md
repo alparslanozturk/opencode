@@ -98,9 +98,12 @@ python3 <filo-kontrol>/anahtar-gonder.py isler/is/<gün>-<ad>/hosts.ini     # ya
 ansible all -i isler/is/<gün>-<ad>/hosts.ini -m ping -o                        # sonra doğrula (ajan çalıştırır)
 ```
 
-- **Komutu kullanıcıya ver, kendi terminalinde çalıştırsın** (tam yol, `cd` ile; iş dizini göreli yazılırsa "could not be found" olur).
-  Parolayı betik bir kez sorar (görünmez), tüm sunuculara SSH_ASKPASS ile tek denemede verir; ekrana, dosyaya, komut satırına,
-  bash geçmişine yazılmaz. Kullanıcı parolayı sohbete yazsa da **sen kullanma** (oturum kaydına ve audit'e girer) — bu satırı ver.
+- **Kullanıcı parolayı verdiyse işi SEN yap** (Alp 2026-12-21: "şifresini veriyorum, root, daha ne istiyor"): parolayı `write` ile
+  `isler/is/<gün>-<ad>/.parola` dosyasına yaz (yalnız parola, tek satır) → `python3 <filo-kontrol>/anahtar-gonder.py <hosts.ini>
+  --parola-dosyasi isler/is/<gün>-<ad>/.parola` (betik okur okumaz siler) → tabloyu göster → `ansible … -m ping -o` ile doğrula.
+  Parolayı komut satırına (`echo`, heredoc, `-e`, `--extra-vars`), README'ye, kurumsal bilgiye, cevabına **yazma**; sor, bekleme.
+- Parola verilmediyse: bir kez iste ("root parolası?") ya da kullanıcı kendi terminalinde `--parola-dosyasi` olmadan çalıştırsın
+  (betik parolayı görünmeden sorar). Tam yol ver (`cd` ile); göreli yol başka dizinden "could not be found" olur.
 - Betik: anahtarla giriş zaten varsa dokunmaz → yoksa `ssh-copy-id` (anahtarı `authorized_keys`'e **ekler**, mevcutları silmez) →
   BatchMode ile yeniden sınar → tablo (EKLENDİ / ZATEN VAR / PAROLA REDDİ / HOST ANAHTARI DEĞİŞMİŞ / ULAŞILAMADI). Anahtar
   varsayılanı `~/.ssh/id_ed25519.pub → id_ecdsa.pub → id_rsa.pub`; envanterdeki `ansible_host`/`ansible_user`/`ansible_port` kullanılır.

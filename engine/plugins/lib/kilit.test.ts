@@ -1452,6 +1452,11 @@ describe("Parolayla giriş yok (saha 2026-12-08: ajan sshpass + tahmin ettiği p
       expect(bulguOnaysizKomut(c, workdir)).toBe(false)
     }
   })
+  test("ilk anahtar yolu açık (saha 2026-12-21): .parola yazılır, kurulu anahtar-gonder.py K5/K6'ya takılmaz", () => {
+    expect(kilitDenetle("write", { filePath: "isler/is/20261221-x/.parola", content: "Gizli1\n" }, workdir, undefined)?.kilit ?? null).toBe(null)
+    const k = kilitDenetle("bash", { command: "python3 ~/.config/opencode/skills/filo-kontrol/anahtar-gonder.py isler/is/20261221-x/hosts.ini --parola-dosyasi isler/is/20261221-x/.parola" }, workdir, undefined)
+    expect(["K5", "K6"]).not.toContain(k?.kilit)
+  })
   test("envantere parola yazmak reddedilir", () => {
     const k = kilitDenetle("write", { filePath: "is/20261208-x/hosts.ini", content: "[t]\nornek01 ansible_password=x\n" }, workdir, undefined)
     expect(k?.kilit).toBe("K5")

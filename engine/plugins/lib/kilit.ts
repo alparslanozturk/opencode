@@ -1293,7 +1293,7 @@ export const YEREL_KAYIT_BETIGI = new Set(
 // Kurulu beceri kopyasındaki (~/.config/opencode/skills/<x>) dosya YAZAN betikler: `python3 <yol>` ile çalıştırmak K6 değildir — betik kopyası
 // değişmez, yazdığı yer argümandır (o yol ayrıca K6'dan geçer); onay ekranı normal sorar. Saha 2026-11-05: pdf-rapor.py kurulu
 // yoldan K6'ya takıldı, ajan betiği /tmp'ye kopyalayıp çalıştırdı.
-export const YAZAN_BECERI_BETIKLERI = ["rapor/pdf-rapor.py", "rapor/is-kaydi.py"]
+export const YAZAN_BECERI_BETIKLERI = ["rapor/pdf-rapor.py", "rapor/is-kaydi.py", "filo-kontrol/anahtar-gonder.py"] // anahtar-gonder: saha 2026-12-21
 export function beceriBetikYolunuSil(metin: string): string {
   const home = userInfo().homedir
   const cfg = process.env.XDG_CONFIG_HOME ? join(process.env.XDG_CONFIG_HOME, "opencode") : join(home, ".config", "opencode")
@@ -2209,8 +2209,9 @@ const PAROLA_MESAJ = (ad: string) =>
   `parolaya zorlanmaz — yetkiyle de açılmaz. Erişimi sınamak: \`ansible <adlar> -i <hosts.ini> -m ping\` (filo-kontrol §2a). Anahtarla ` +
   `girilemiyorsa hata metnini AYNEN göster ve kullanıcıya sor; başka yöntem ya da sebep uydurma. Yalnız parola içeren bu komut/içerik ` +
   `reddedildi — dosya yazma kapalı değil. Yeni kurulan sunucuya İLK anahtarı göndermek (ssh-copy-id) için: filo-kontrol §2b ` +
-  `\`anahtar-gonder.py <hosts.ini>\` — komutu KULLANICIYA ver, kendi terminalinde çalıştırsın (parolayı betik bir kez sorar); ` +
-  `parolayı komuta/dosyaya/ekrana yazma, authorized_keys'in üzerine yazan playbook (copy) önerme.`
+  `\`anahtar-gonder.py <hosts.ini> --parola-dosyasi <iş dizini>/.parola\` — kullanıcı parolayı verdiyse write ile yalnız parolayı ` +
+  `.parola'ya yaz, betiği SEN çalıştır (okur okumaz siler), sonra -m ping ile doğrula. Parolayı komut satırına/README'ye/cevaba yazma; ` +
+  `authorized_keys'in üzerine yazan playbook (copy) önerme.`
 
 export function kilitDenetle(
   tool: string,

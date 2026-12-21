@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 # anahtar-gonder.py — yeni kurulan sunucuya ilk ssh anahtarını gönderir (filo-kontrol §2b; Alp 2026-12-21).
 #
-# Kullanım (KULLANICI kendi terminalinde çalıştırır; parolayı bir kez sorar, ekrana/dosyaya/komut satırına yazmaz):
-#   python3 anahtar-gonder.py <hosts.ini | ad/IP ...> [-u root] [-i ~/.ssh/id_rsa.pub]
+# Kullanım:
+#   python3 anahtar-gonder.py <hosts.ini | ad/IP ...> [-u root] [-i ~/.ssh/id_rsa.pub]          # kullanıcı terminalde: parolayı sorar
+#   python3 anahtar-gonder.py <hosts.ini> --parola-dosyasi isler/is/<gün>-<ad>/.parola        # ajan: kullanıcının verdiği parola
+#     (.parola'yı ajan write ile yazar — yalnız parola; betik okur okumaz SİLER, parola komut satırına/ekrana/çıktıya girmez)
 #
 # Sunucu başına: 1) anahtarla giriş zaten var mı (BatchMode) → varsa dokunmaz; 2) yoksa ssh-copy-id (anahtarı authorized_keys'e
 # EKLER, mevcut anahtarları silmez; parola SSH_ASKPASS ile, tek deneme); 3) anahtarla girişi yeniden sınar. Sonuç tablosu basar.
@@ -83,7 +85,22 @@ def main():
     ap.add_argument("hedef", nargs="+", help="hosts.ini ya da ad/IP listesi")
     ap.add_argument("-u", default="root", help="uzak kullanıcı (varsayılan root; envanterde ansible_user varsa o)")
     ap.add_argument("-i", dest="anahtar", help="açık anahtar (varsayılan ~/.ssh/id_ed25519.pub → id_ecdsa.pub → id_rsa.pub)")
+    ap.add_argument("--parola-dosyasi", help="parolanın yazılı olduğu dosya (ilk satır); okunur okunmaz silinir")
     args = ap.parse_args()
+    dosya_parola = None
+    if args.parola_dosyasi:
+        try:
+            with open(args.parola_dosyasi, encoding="utf-8", errors="replace") as f:
+                dosya_parola = f.readline().rstrip("\r\n")
+        except OSError as e:
+            print("Parola dosyası okunamadı: %s" % e)
+            return 2
+        finally:
+            try:
+                os.unlink(args.parola_dosyasi)
+            except OSError:
+                pass
+        print("Parola dosyası okundu ve silindi: %s" % args.parola_dosyasi)
 
     pub = acik_anahtar(args.anahtar)
     if not pub or not os.path.isfile(pub):
@@ -107,7 +124,9 @@ def main():
 
     sonuc = [(h, "ZATEN VAR", "anahtarla giriliyor, dokunulmadı") for h in onceden]
     if gonderilecek:
-        if sys.stdin.isatty():
+        if dosya_parola is not None:
+            parola = dosya_parola
+        elif sys.stdin.isatty():
             parola = getpass.getpass("%s parolası (%d sunucu için bir kez; ekranda görünmez): " % (gonderilecek[0][2], len(gonderilecek)))
         else:
             parola = sys.stdin.readline().rstrip("\n")

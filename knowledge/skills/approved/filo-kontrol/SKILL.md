@@ -97,6 +97,9 @@ satırına/envantere yazılmasını (`ansible_password=`, `--extra-vars`, `sshpa
 0. **Hangi anahtar:** yönetim makinesinin (Satellite) **varsayılan** anahtarı (`~/.ssh/id_rsa` vb.) — ssh/ansible kendisi seçer.
    Yeni anahtar **üretme** (`ssh-keygen`), `--private-key`/`-i`/`IdentityFile`/`ansible_ssh_private_key_file` **verme** — kilit reddeder
    (saha 2026-12-21: ajan `id_b300` üretip sunuculara onu yükledi, sonra hep `--private-key` ile bağlanmaya çalıştı).
+   **Anahtar değiştirirken eskisini en son sil:** yeni (varsayılan) anahtarı ekle → `-m ping` ile varsayılan anahtarla giriş SUCCESS →
+   ancak sonra eski satırı/dosyayı sil. Önce silmek erişimi keser (saha 2026-12-21: ajan `id_b300`'ü id_rsa eklenmeden sildi, parolaya
+   dönüldü). `permission.rejected: shell` = o komut (ör. `sshpass`) ayarda yasak — shell aracı kapalı değil; §2b yoluna geç.
 1. Kullanıcı parolayı verdiyse **sen** `write` ile `isler/is/<gün>-<ad>/.parola` dosyasına yaz (yalnız parola, tek satır). Vermediyse
    bir kez iste ("root parolası?"). Parolayı cevabına, README'ye, kurumsal bilgiye yazma.
 2. **Kitaplıktaki anahtar playbook'u** (`playbook-katalog.py --ara key --envanter <iş>/hosts.ini`; yoksa `--ara anahtar`, `--ara ssh`)

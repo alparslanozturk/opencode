@@ -27,7 +27,15 @@ def hedefler(args):
         ini = args.hedef[0]
         try:
             p = subprocess.run(["ansible-inventory", "-i", ini, "--list"], stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=120)
-            hv = json.loads(p.stdout.decode(errors="replace") or "{}").get("_meta", {}).get("hostvars", {})
+            js = json.loads(p.stdout.decode(errors="replace") or "{}")
+            hv = dict(js.get("_meta", {}).get("hostvars", {}))
+            # _meta.hostvars yalnız değişkeni OLAN sunucuları içerir; değişkensiz satır (ör. "srv1") grupların hosts listesinde
+            for ad, grup in js.items():
+                if ad != "_meta" and isinstance(grup, dict):
+                    for h in grup.get("hosts", []):
+                        hv.setdefault(h, {})
+            if p.returncode != 0 or not hv:
+                hv = None
         except (OSError, subprocess.SubprocessError, ValueError):
             hv = None
         if hv is None:  # ansible yoksa basit okuma: [bölüm]/yorum dışı satırın ilk sözcüğü + ansible_host=
@@ -59,8 +67,11 @@ def acik_anahtar(yol):
 
 
 def anahtarla_giris(ozel, kul, adres, port):
-    p = subprocess.run(["ssh", "-o", "BatchMode=yes", *SSH_ORTAK, "-i", ozel, "-p", port, "%s@%s" % (kul, adres), "true"],
-                       stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=60)
+    try:
+        p = subprocess.run(["ssh", "-o", "BatchMode=yes", *SSH_ORTAK, "-i", ozel, "-p", port, "%s@%s" % (kul, adres), "true"],
+                           stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=60)
+    except subprocess.TimeoutExpired:
+        return False, "ssh 60 sn içinde bitmedi: timed out"
     return p.returncode == 0, p.stdout.decode(errors="replace")
 
 
@@ -143,10 +154,13 @@ def main():
             for h in gonderilecek:
                 ad, adres, kul, port = h
                 # start_new_session: denetim terminali yok → eski OpenSSH (< 8.4, SSH_ASKPASS_REQUIRE'ı bilmez) de askpass kullanır
-                p = subprocess.run(["ssh-copy-id", "-i", pub, *SSH_ORTAK, "-o", "NumberOfPasswordPrompts=1", "-p", port,
-                                    "%s@%s" % (kul, adres)], env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-                                   stderr=subprocess.STDOUT, timeout=120, start_new_session=True)
-                cikti = p.stdout.decode(errors="replace").replace(parola, "***")
+                try:
+                    p = subprocess.run(["ssh-copy-id", "-i", pub, *SSH_ORTAK, "-o", "NumberOfPasswordPrompts=1", "-p", port,
+                                        "%s@%s" % (kul, adres)], env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                       stderr=subprocess.STDOUT, timeout=120, start_new_session=True)
+                    cikti = p.stdout.decode(errors="replace").replace(parola, "***")
+                except subprocess.TimeoutExpired:
+                    cikti = "ssh-copy-id 120 sn içinde bitmedi: timed out"
                 ok, dogrula = anahtarla_giris(ozel, kul, adres, port)
                 if ok:
                     sonuc.append((h, "EKLENDİ", "anahtarla giriş doğrulandı (BatchMode)"))

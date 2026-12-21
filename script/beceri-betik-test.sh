@@ -265,6 +265,11 @@ icerir "anahtar-gonder: parola boşsa dokunmaz" ag3.txt "hiçbir sunucuya dokunu
 echo dogru | agq yeni3 > ag4.txt
 icerir "anahtar-gonder: tümü tamam → rc=0 + ansible ping önerisi" ag4.txt "-m ping -o"
 icerir "anahtar-gonder: tümü tamam rc=0" ag4.txt "rc=0"
+printf '[gpu]\ndegiskensiz1\ndegiskensiz2\nyeni5 ansible_host=192.0.2.15\n' > agd2.ini
+echo dogru | agq agd2.ini > ag6.txt
+icerir "anahtar-gonder: değişkensiz envanter satırı atlanmaz (1)" ag6.txt "degiskensiz1  EKLENDİ"
+icerir "anahtar-gonder: değişkensiz envanter satırı atlanmaz (2)" ag6.txt "degiskensiz2  EKLENDİ"
+icerir "anahtar-gonder: değişkensiz envanter → 3/3" ag6.txt "Özet: 3/3"
 mkdir -p agi && printf 'dogru\n' > agi/.parola
 agq yeni4 --parola-dosyasi agi/.parola < /dev/null > ag5.txt
 icerir "anahtar-gonder: parola dosyasıyla (ajan yolu) EKLENDİ" ag5.txt "yeni4  EKLENDİ"

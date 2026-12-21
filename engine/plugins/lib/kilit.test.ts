@@ -1456,6 +1456,9 @@ describe("Parolayla giriş yok (saha 2026-12-08: ajan sshpass + tahmin ettiği p
     expect(kilitDenetle("write", { filePath: "isler/is/20261221-x/.parola", content: "Gizli1\n" }, workdir, undefined)?.kilit ?? null).toBe(null)
     const k = kilitDenetle("bash", { command: "python3 ~/.config/opencode/skills/filo-kontrol/anahtar-gonder.py isler/is/20261221-x/hosts.ini --parola-dosyasi isler/is/20261221-x/.parola" }, workdir, undefined)
     expect(["K5", "K6"]).not.toContain(k?.kilit)
+    for (const c of ["ansible-playbook -i isler/is/20261221-x/hosts.ini ansible/playbooks/01-key.yaml --connection-password-file isler/is/20261221-x/.parola",
+      "ansible-playbook -i h.ini p.yaml --conn-pass-file isler/is/20261221-x/.parola"])
+      expect([c, kilitDenetle("bash", { command: c }, workdir, undefined)?.kilit]).not.toEqual([c, "K5"])
   })
   test("envantere parola yazmak reddedilir", () => {
     const k = kilitDenetle("write", { filePath: "is/20261208-x/hosts.ini", content: "[t]\nornek01 ansible_password=x\n" }, workdir, undefined)

@@ -88,17 +88,32 @@ python3 <filo-kontrol>/filo-tablo.py isler/cikti/filo/kontrol
   kesinleşmez — gerekirse tek sunucuda `subscription-manager status` (root ister).
 - Eksikleri düzeltmek **değişikliktir** — bu işte yapma; tabloyu ver, kullanıcıya sor (`rhel-teslim`, `idm-kurulum`).
 
-## 2b. Yeni kurulan sunucuya ilk anahtar — `anahtar-gonder.py` (saha 2026-12-21, Alp)
+## 2b. Yeni kurulan sunucuya ilk anahtar — playbook (saha 2026-12-21, Alp)
 
 Yeni kurulmuş (fiziksel/sanal) sunucuda yönetim makinesinin anahtarı henüz yoktur; ilk girişte **bir kez** root parolası gerekir.
-Bu kurumun işidir, engel değildir. Kilit yalnız ajanın parolayı komuta/dosyaya yazmasını reddeder — ilk anahtar şöyle gider:
+Bu kurumun standart işidir (Alp: "ping'den sonra SSH key gönder playbook'umuz var"), engel değildir. Kilit yalnız parolanın komut
+satırına/envantere yazılmasını (`ansible_password=`, `--extra-vars`, `sshpass`) reddeder. Sıra:
+
+1. Kullanıcı parolayı verdiyse **sen** `write` ile `isler/is/<gün>-<ad>/.parola` dosyasına yaz (yalnız parola, tek satır). Vermediyse
+   bir kez iste ("root parolası?"). Parolayı cevabına, README'ye, kurumsal bilgiye yazma.
+2. **Kitaplıktaki anahtar playbook'u** (`playbook-katalog.py --ara key --envanter <iş>/hosts.ini`; yoksa `--ara anahtar`, `--ara ssh`)
+   yerinde koşar; kitaplıkta yoksa `ansible/sablon/ssh-anahtar.yaml` iş dizinine kopyalanır:
+   ```bash
+   ansible-playbook -i isler/is/<gün>-<ad>/hosts.ini <playbook> --connection-password-file isler/is/<gün>-<ad>/.parola \
+     -e "ansible_ssh_common_args='-o StrictHostKeyChecking=accept-new'"
+   rm -f isler/is/<gün>-<ad>/.parola
+   ansible all -i isler/is/<gün>-<ad>/hosts.ini -m ping -o          # anahtarla giriş doğrulaması
+   ```
+   Kitaplık playbook'u `-k` istiyorsa aynısı `--connection-password-file` ile verilir (ansible-core ≥ 2.12; `-k` etkileşimlidir, ajan
+   yanıtlayamaz).
+3. Ansible "to use the 'ssh' connection type with passwords … you must install the sshpass program" derse (parolalı ssh bağlantısı
+   kontrol makinesinde `sshpass` paketi ister) ya da kitaplık playbook'u uymazsa: `anahtar-gonder.py` (yalnız openssh, aşağıda).
 
 ```bash
-python3 <filo-kontrol>/anahtar-gonder.py isler/is/<gün>-<ad>/hosts.ini     # ya da: … anahtar-gonder.py <ad/IP> <ad/IP> …
-ansible all -i isler/is/<gün>-<ad>/hosts.ini -m ping -o                        # sonra doğrula (ajan çalıştırır)
+python3 <filo-kontrol>/anahtar-gonder.py isler/is/<gün>-<ad>/hosts.ini --parola-dosyasi isler/is/<gün>-<ad>/.parola
 ```
 
-- **Kullanıcı parolayı verdiyse işi SEN yap** (Alp 2026-12-21: "şifresini veriyorum, root, daha ne istiyor"): parolayı `write` ile
+- **anahtar-gonder.py — ajan yolu** (Alp 2026-12-21: "şifresini veriyorum, root, daha ne istiyor"): parolayı `write` ile
   `isler/is/<gün>-<ad>/.parola` dosyasına yaz (yalnız parola, tek satır) → `python3 <filo-kontrol>/anahtar-gonder.py <hosts.ini>
   --parola-dosyasi isler/is/<gün>-<ad>/.parola` (betik okur okumaz siler) → tabloyu göster → `ansible … -m ping -o` ile doğrula.
   Parolayı komut satırına (`echo`, heredoc, `-e`, `--extra-vars`), README'ye, kurumsal bilgiye, cevabına **yazma**; sor, bekleme.

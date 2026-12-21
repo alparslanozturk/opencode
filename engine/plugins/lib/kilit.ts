@@ -2208,7 +2208,9 @@ const PAROLA_MESAJ = (ad: string) =>
   `[güvenlik kilidi — parola] ${ad}: kurumda sunucu erişimi root + public key (anahtar) iledir. Parola yazılmaz, tahmin edilmez, ssh ` +
   `parolaya zorlanmaz — yetkiyle de açılmaz. Erişimi sınamak: \`ansible <adlar> -i <hosts.ini> -m ping\` (filo-kontrol §2a). Anahtarla ` +
   `girilemiyorsa hata metnini AYNEN göster ve kullanıcıya sor; başka yöntem ya da sebep uydurma. Yalnız parola içeren bu komut/içerik ` +
-  `reddedildi — dosya yazma kapalı değil. Yeni kurulan sunucuya İLK anahtarı göndermek (ssh-copy-id) için: filo-kontrol §2b ` +
+  `reddedildi — dosya yazma kapalı değil. Yeni kurulan sunucuya İLK anahtarı göndermek için: filo-kontrol §2b — parolayı write ile ` +
+  `<iş dizini>/.parola'ya yaz, kitaplığın anahtar playbook'unu (yoksa ansible/sablon/ssh-anahtar.yaml) ` +
+  `\`--connection-password-file <iş dizini>/.parola\` ile koş, sonra rm -f .parola + -m ping; sshpass yoksa ` +
   `\`anahtar-gonder.py <hosts.ini> --parola-dosyasi <iş dizini>/.parola\` — kullanıcı parolayı verdiyse write ile yalnız parolayı ` +
   `.parola'ya yaz, betiği SEN çalıştır (okur okumaz siler), sonra -m ping ile doğrula. Parolayı komut satırına/README'ye/cevaba yazma; ` +
   `authorized_keys'in üzerine yazan playbook (copy) önerme.`

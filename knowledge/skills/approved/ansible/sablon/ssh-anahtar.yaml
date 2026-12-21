@@ -1,0 +1,32 @@
+---
+# ŞABLON — yeni kurulan sunucuya yönetim makinesinin açık anahtarını EKLER (filo-kontrol §2b; saha 2026-12-21).
+# Önce kitaplık: kurumun anahtar playbook'u varsa (playbook-katalog.py --ara key) o koşar; yoksa bu şablon iş dizinine kopyalanır.
+# İlk bağlantı parolayla — parola dosyadan, komut satırına/envantere YAZILMAZ:
+#   ansible-playbook -i <iş>/hosts.ini <iş>/ssh-anahtar.yaml [-e anahtar_dosyasi=~/.ssh/id_ed25519.pub] --connection-password-file <iş>/.parola -e ansible_ssh_common_args='-o StrictHostKeyChecking=accept-new'
+#   rm -f <iş>/.parola ; ansible all -i <iş>/hosts.ini -m ping -o
+# authorized_key/lineinfile EKLER; copy ile authorized_keys yazılmaz (üzerine yazar, mevcut anahtarlar silinir).
+# Parolalı ssh bağlantısı kontrol makinesinde sshpass ister (Ansible); yoksa: filo-kontrol/anahtar-gonder.py (yalnız openssh).
+
+- name: "SSH açık anahtarı ekle"
+  hosts: all
+  gather_facts: false
+  vars:
+    acik_anahtar: "{{ lookup('ansible.builtin.file', anahtar_dosyasi | default(lookup('ansible.builtin.env', 'HOME') + '/.ssh/id_rsa.pub')) }}"
+
+  tasks:
+    - name: ~/.ssh dizini (0700)
+      ansible.builtin.file:
+        path: "~{{ ansible_user | default('root') }}/.ssh"
+        state: directory
+        mode: "0700"
+
+    - name: Anahtarı authorized_keys'e ekle (varsa dokunmaz)
+      ansible.builtin.lineinfile:
+        path: "~{{ ansible_user | default('root') }}/.ssh/authorized_keys"
+        line: "{{ acik_anahtar }}"
+        create: true
+        mode: "0600"
+
+    - name: Özet
+      ansible.builtin.debug:
+        msg: "{{ inventory_hostname }}: anahtar authorized_keys'te"

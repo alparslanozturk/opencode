@@ -94,6 +94,9 @@ Yeni kurulmuş (fiziksel/sanal) sunucuda yönetim makinesinin anahtarı henüz y
 Bu kurumun standart işidir (Alp: "ping'den sonra SSH key gönder playbook'umuz var"), engel değildir. Kilit yalnız parolanın komut
 satırına/envantere yazılmasını (`ansible_password=`, `--extra-vars`, `sshpass`) reddeder. Sıra:
 
+0. **Hangi anahtar:** yönetim makinesinin (Satellite) **varsayılan** anahtarı (`~/.ssh/id_rsa` vb.) — ssh/ansible kendisi seçer.
+   Yeni anahtar **üretme** (`ssh-keygen`), `--private-key`/`-i`/`IdentityFile`/`ansible_ssh_private_key_file` **verme** — kilit reddeder
+   (saha 2026-12-21: ajan `id_b300` üretip sunuculara onu yükledi, sonra hep `--private-key` ile bağlanmaya çalıştı).
 1. Kullanıcı parolayı verdiyse **sen** `write` ile `isler/is/<gün>-<ad>/.parola` dosyasına yaz (yalnız parola, tek satır). Vermediyse
    bir kez iste ("root parolası?"). Parolayı cevabına, README'ye, kurumsal bilgiye yazma.
 2. **Kitaplıktaki anahtar playbook'u** (`playbook-katalog.py --ara key --envanter <iş>/hosts.ini`; yoksa `--ara anahtar`, `--ara ssh`)

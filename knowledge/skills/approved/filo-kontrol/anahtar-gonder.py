@@ -2,7 +2,7 @@
 # anahtar-gonder.py — yeni kurulan sunucuya ilk ssh anahtarını gönderir (filo-kontrol §2b; Alp 2026-12-21).
 #
 # Kullanım:
-#   python3 anahtar-gonder.py <hosts.ini | ad/IP ...> [-u root] [-i ~/.ssh/id_rsa.pub]          # kullanıcı terminalde: parolayı sorar
+#   python3 anahtar-gonder.py <hosts.ini | ad/IP ...> [-u root]          # kullanıcı terminalde: parolayı sorar
 #   python3 anahtar-gonder.py <hosts.ini> --parola-dosyasi isler/is/<gün>-<ad>/.parola        # ajan: kullanıcının verdiği parola
 #     (.parola'yı ajan write ile yazar — yalnız parola; betik okur okumaz SİLER, parola komut satırına/ekrana/çıktıya girmez)
 #
@@ -84,7 +84,6 @@ def main():
     ap = argparse.ArgumentParser(description="Yeni sunucuya ilk ssh anahtarı (ssh-copy-id, parola bir kez sorulur).")
     ap.add_argument("hedef", nargs="+", help="hosts.ini ya da ad/IP listesi")
     ap.add_argument("-u", default="root", help="uzak kullanıcı (varsayılan root; envanterde ansible_user varsa o)")
-    ap.add_argument("-i", dest="anahtar", help="açık anahtar (varsayılan ~/.ssh/id_ed25519.pub → id_ecdsa.pub → id_rsa.pub)")
     ap.add_argument("--parola-dosyasi", help="parolanın yazılı olduğu dosya (ilk satır); okunur okunmaz silinir")
     args = ap.parse_args()
     dosya_parola = None
@@ -102,9 +101,10 @@ def main():
                 pass
         print("Parola dosyası okundu ve silindi: %s" % args.parola_dosyasi)
 
-    pub = acik_anahtar(args.anahtar)
+    pub = acik_anahtar(None)  # yalnız varsayılan anahtar — başka anahtar seçeneği yok (Alp 2026-12-21)
     if not pub or not os.path.isfile(pub):
-        print("Açık anahtar yok (%s). Anahtar üretmek yerel değişikliktir — kullanıcıya sor: ssh-keygen -t ed25519" % (pub or "~/.ssh/*.pub"))
+        print("Yönetim makinesinde varsayılan açık anahtar yok (~/.ssh/id_ed25519.pub / id_ecdsa.pub / id_rsa.pub). Ajan anahtar "
+              "üretmez — kullanıcıya bildir.")
         return 2
     ozel = pub[:-4] if pub.endswith(".pub") else pub
     for arac in ("ssh", "ssh-copy-id"):

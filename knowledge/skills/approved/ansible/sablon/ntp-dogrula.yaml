@@ -1,0 +1,59 @@
+---
+# ŞABLON — NTP (chrony) DOĞRULAMA, yalnız okur (rhel-teslim §0 "Yeni sunucu kurulum sırası"; saha 2026-12-21).
+# NTP playbook'undan ÖNCE (paket var mı) ve SONRA (senkron mu) çalışır:
+#   ansible-playbook -i <iş>/hosts.ini <iş>/ntp-dogrula.yaml -l <sunucular>
+# chrony yoksa söyler ve durur: paket deposu gerekir → Satellite kaydı (subs) → chrony kurulumu → NTP playbook'u → bu doğrulama.
+
+- name: "NTP doğrulama (chrony)"
+  hosts: all
+  become: true
+  gather_facts: false
+
+  tasks:
+    - name: chrony paketi
+      ansible.builtin.command: rpm -q chrony
+      register: paket
+      changed_when: false
+      failed_when: false
+      check_mode: false
+
+    - name: chrony kurulu mu
+      ansible.builtin.assert:
+        that: paket.rc == 0
+        fail_msg: "chrony kurulu değil ({{ paket.stdout }}) — sıra: Satellite kaydı (subs; repo) → dnf install chrony → NTP playbook'u. Atlama, kullanıcıya sor."
+
+    - name: chronyd çalışıyor mu
+      ansible.builtin.command: systemctl is-active chronyd
+      register: servis
+      changed_when: false
+      failed_when: servis.stdout != 'active'
+      check_mode: false
+
+    - name: Senkron bekle (en çok 60 sn) — chronyc waitsync
+      ansible.builtin.command: chronyc waitsync 12 0 0 5
+      register: bekle
+      changed_when: false
+      failed_when: false
+      check_mode: false
+
+    - name: Kaynaklar ve tracking
+      ansible.builtin.shell: |
+        set -o pipefail
+        chronyc -n sources
+        echo "--"
+        chronyc tracking | grep -E '^(Reference ID|System time|Leap status)'
+      register: durum
+      changed_when: false
+      check_mode: false
+
+    - name: Doğrula — seçili kaynak (^* sunucu, #* yerel saat kaynağı) var, Leap status Normal
+      ansible.builtin.assert:
+        that:
+          - bekle.rc == 0
+          - durum.stdout is search('(?m)^[\^#=]\*')
+          - durum.stdout is search('Leap status\s*:\s*Normal')
+        fail_msg: "Senkron değil — çıktıyı aynen göster: {{ durum.stdout_lines }}"
+
+    - name: Özet
+      ansible.builtin.debug:
+        msg: "{{ inventory_hostname }}: {{ durum.stdout | regex_search('(?m)^[\\^#=]\\*.*$') }} · {{ durum.stdout | regex_search('System time.*') }}"

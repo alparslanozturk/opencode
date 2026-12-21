@@ -1471,6 +1471,39 @@ describe("Parolayla giriş yok (saha 2026-12-08: ajan sshpass + tahmin ettiği p
   })
 })
 
+describe("Varsayılan anahtar (saha 2026-12-21: ajan id_b300 üretip --private-key ile bağlanmaya çalıştı)", () => {
+  const ret = [
+    "ssh-keygen -t ed25519 -f /root/.ssh/id_b300 -N ''",
+    "ssh-keygen -f /tmp/b300_key -q -N ''",
+    "cp /tmp/b300_key /root/.ssh/id_b300 && chmod 600 /root/.ssh/id_b300 && ansible a,b -i hosts.ini -a 'rpm -q chrony' --private-key=/root/.ssh/id_b300",
+    "ansible-playbook -i hosts.ini p.yaml --key-file /root/.ssh/id_b300",
+    "ansible all -i hosts.ini -m ping -e ansible_ssh_private_key_file=/root/.ssh/id_b300",
+    "ssh -i /root/.ssh/id_b300 root@ornek01 hostname",
+    "ssh -o BatchMode=yes -i /root/.ssh/id_b300 root@ornek01 true",
+    "scp -i k a ornek01:/tmp",
+    "ssh -o IdentityFile=/root/.ssh/id_b300 ornek01 true",
+  ]
+  test("reddedilir (yetkiyle de), mesaj varsayılan anahtar + §2b der", () => {
+    const y: Yetki = { tur: "CN", sunucular: ["ornek01"], zaman: Date.now() } as Yetki
+    for (const c of ret) {
+      const k = kilitDenetle("bash", { command: c }, workdir, y)
+      expect([c, k?.kilit]).toEqual([c, "K5"])
+      expect(k?.mesaj).toContain("VARSAYILAN")
+    }
+  })
+  test("envantere/ansible.cfg'ye anahtar yolu yazmak reddedilir; düz metin dosyası serbest", () => {
+    expect(kilitDenetle("write", { filePath: "isler/is/x/hosts.ini", content: "[t]\nornek01 ansible_ssh_private_key_file=/root/.ssh/id_b300\n" }, workdir, undefined)?.kilit).toBe("K5")
+    expect(kilitDenetle("write", { filePath: "isler/is/x/ansible.cfg", content: "[defaults]\nprivate_key_file = /root/.ssh/id_b300\n" }, workdir, undefined)?.kilit).toBe("K5")
+    expect(kilitDenetle("write", { filePath: "isler/is/x/README.md", content: "ajan --private-key kullanmaz\n" }, workdir, undefined)?.kilit ?? null).toBe(null)
+  })
+  test("yanlış alarm yok: parmak izi, known_hosts arama/silme, uzak sed -i, ssh -t", () => {
+    for (const c of ["ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub", "ssh-keygen -F ornek01", "ssh root@ornek01 'sed -n 1p /etc/hosts'",
+      "ssh ornek01 grep -i x /etc/ssh/sshd_config", "ansible all -i hosts.ini -m ping -o"])
+      expect([c, kilitDenetle("bash", { command: c }, workdir, undefined)?.kilit ?? null]).not.toEqual([c, "K5"])
+    expect(kilitDenetle("bash", { command: "ssh-keygen -R ornek01" }, workdir, undefined)?.kilit).not.toBe("K5")
+  })
+})
+
 describe("İş envanteri (hosts.ini) elle düzenleme onaylı (saha 2026-12-08: ajan sormadan envanteri değiştirmeye başladı)", () => {
   test("edit/write ve bash yönlendirme/sed -i → K1 onay", () => {
     for (const [tool, args] of [

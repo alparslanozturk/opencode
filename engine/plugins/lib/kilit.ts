@@ -2127,7 +2127,7 @@ export interface KilitKarari {
 // komutu (yerel her parça saltOkunur, yalnız /dev/null|stdout|stderr'e yönlendirme, $(…) içleri de okuma; ssh içi komutIncele'den
 // bulgusuz) onay ekranına düşmez. Bilinmeyen/yazan/şüpheli her şey eskisi gibi sorulur ya da kilitlenir.
 export function kesinOkuma(command: string, workdir: string): boolean {
-  if (parolaGirisi(command)) return false
+  if (parolaGirisi(command) || ozelAnahtar(command)) return false
   const b: Baglam = { workdir, cwd: workdir, home: userInfo().homedir, uzak: null, derinlik: 0 }
   try {
     const ic: string[] = []
@@ -2162,7 +2162,7 @@ export function kesinOkuma(command: string, workdir: string): boolean {
 // python3 x.py) hedefi görünmeyen iş olduğundan SORULUR: betik içinden listede olmayan sunucuya gidebilir.
 const BULGU_YAZICI = new Set(["tee", "mkdir", "touch"])
 export function bulguOnaysizKomut(command: string, workdir: string): boolean {
-  if (parolaGirisi(command)) return false
+  if (parolaGirisi(command) || ozelAnahtar(command)) return false
   const b: Baglam = { workdir, cwd: workdir, home: userInfo().homedir, uzak: null, derinlik: 0 }
   try {
     const ic: string[] = []
@@ -2200,6 +2200,26 @@ const PAROLA_RE: [RegExp, string][] = [
   [/\bansible_(ssh_)?pass(word)?\s*[=:]\s*\S/i, "ansible_password değeri"],
   [/\bansible(-playbook)?\b[^;&|]*\s--ask-pass\b/, "ansible --ask-pass"],
 ]
+// Özel anahtar (saha 2026-12-21, B300): ajan kendi anahtarını üretti (`id_b300`), sunuculara onu yükledi, sonra hep
+// `--private-key` ile bağlanmaya çalıştı; Satellite'ın varsayılan anahtarıyla giriş kurulmadı. Kurumda yönetim makinesinin
+// VARSAYILAN anahtarı kullanılır (ssh/ansible kendisi seçer) — yeni anahtar üretilmez, başka anahtar verilmez. Yetkiyle de açılmaz.
+const ANAHTAR_RE: [RegExp, string][] = [
+  // sunucu host anahtarı (-A, -f /etc/ssh/…) ayrı iş — K1 onayıyla kalır; kullanıcı/yönetim anahtarı üretmek reddedilir
+  [/(^|[\s;&|(`'"])ssh-keygen\b(?![^;&|\n]*\s-(l|lf|F|R|y|E|A)\b)(?![^;&|\n]*\s-f\s*['"]?\/etc\/ssh\/)/, "ssh-keygen ile anahtar üretmek"],
+  [/\s--(private-key|key-file)\b/, "--private-key"],
+  [/\b(ansible_ssh_private_key_file|ansible_private_key_file|private_key_file)\s*[=:]/i, "private_key_file"],
+  [/\bIdentityFile\b/i, "IdentityFile"],
+  [/(^|[\s;&|(`'"])(ssh|scp|sftp)\s+(?:-[A-Za-z]+\s+(?:[^\s-]\S*\s+)?)*?-i\s*\S/, "ssh -i <anahtar>"],
+]
+export function ozelAnahtar(metin: string): string | null {
+  for (const [re, ad] of ANAHTAR_RE) if (re.test(metin)) return ad
+  return null
+}
+const ANAHTAR_MESAJ = (ad: string) =>
+  `[güvenlik kilidi — anahtar] ${ad}: kurumda yönetim makinesinin (Satellite) VARSAYILAN anahtarı kullanılır (~/.ssh/id_rsa vb.; ` +
+  `ssh ve ansible kendisi seçer). Yeni anahtar üretilmez; --private-key, -i, IdentityFile, private_key_file verilmez — yetkiyle de ` +
+  `açılmaz. Varsayılan anahtarla giriş yoksa: filo-kontrol §2b (varsayılan açık anahtar parolayla bir kez gönderilir). Hata metnini ` +
+  `AYNEN göster ve kullanıcıya sor.`
 export function parolaGirisi(metin: string): string | null {
   for (const [re, ad] of PAROLA_RE) if (re.test(metin)) return ad
   return null
@@ -2234,6 +2254,8 @@ export function kilitDenetle(
   if (tool === "bash" && typeof args.command === "string") {
     const parola = parolaGirisi(args.command)
     if (parola) return { kilit: "K5", mesaj: PAROLA_MESAJ(parola) }
+    const anahtar = ozelAnahtar(args.command)
+    if (anahtar) return { kilit: "K5", mesaj: ANAHTAR_MESAJ(anahtar) }
     // K6 yalnız yazma/değiştirmeye uygulanır: `cat engine/opencode.json` gibi salt-okunur komutlar serbest.
     const ic: string[] = []
     let yalnizOkur = false
@@ -2261,6 +2283,8 @@ export function kilitDenetle(
     const icerik = [args.content, args.newString, args.new_string, args.patchText].filter((x) => typeof x === "string").join("\n")
     const parolaYaz = icerik ? parolaGirisi(icerik) : null
     if (parolaYaz) return { kilit: "K5", mesaj: PAROLA_MESAJ(parolaYaz) }
+    const anahtarYaz = icerik ? ozelAnahtar(icerik) : null
+    if (anahtarYaz && /(\.ini|\.cfg|\.ya?ml|ssh_config|\/config)$/.test(String(args.filePath ?? ""))) return { kilit: "K5", mesaj: ANAHTAR_MESAJ(anahtarYaz) }
     for (const y of yollar) {
       const abs = yolCoz(y, b)
       if (korunanYol(abs, true))

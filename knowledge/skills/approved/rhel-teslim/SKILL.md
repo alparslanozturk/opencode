@@ -81,6 +81,22 @@ Sıra (2026-10-13 itibarıyla):
 Ayrıca `12-google-captcha-cert` (belirli bir kök CA — yalnız ilgili sunucularda) ve XDR kurulumu var (saha 2026-11-03 ekranı; adı
 dizinden oku). **Numara sıra değil, katalogdur** — talepte olmayan adımı çalıştırma. Bağımlılık sırası yine geçerli: DNS → NTP → subs → IPA.
 
+- **Yeni sunucu kurulum sırası ve kapılar (Alp, 2026-12-21)** — her adım: plan satırı → **onay** → koş → kontrol → sonucu göster → sonrakini sor.
+  Kapı geçmezse dur; sonraki adıma atlama, sırayı kendin değiştirme.
+
+  | # | Adım | Kontrol (kapı) |
+  |---|---|---|
+  | 1 | ping | `ansible <adlar> -i <iş>/hosts.ini -m ping -o` — SUCCESS. Yoksa UNREACHABLE metni aynen. |
+  | 2 | ssh anahtarı | ping "Permission denied" ise: Satellite'ın **varsayılan** anahtarı parolayla bir kez → `filo-kontrol` §2b. Yeni anahtar üretme, `--private-key` verme (kilit reddeder). Sonra 1'i tekrarla. |
+  | 3 | DNS (kitaplık DNS playbook'u, fizikselde yalnız bond0) | `nm-uygula.yaml -e baglanti=bond0 -e test_adi=<satellite FQDN>` — çalışan DNS = profil, resolv.conf, `getent`. |
+  | 4 | NTP ön kontrol | `ntp-dogrula.yaml` — chrony kurulu mu. Kurulu değilse 5'e, kuruluysa 6'ya. |
+  | 5 | Satellite kaydı (subs) → chrony paketi | subs sonrası `subscription-manager repos --list-enabled` boş değil; sonra chrony kurulumu (kitaplık dnf playbook'u ya da `dnf install chrony` playbook'la). |
+  | 6 | NTP playbook'u | `ntp-dogrula.yaml` — `^*` seçili kaynak, `Leap status: Normal`. |
+  | 7 | sonraki adımlar (IPA, dnf, SEP …) | kullanıcının talebine göre, her biri ayrı onay. |
+
+  Şablonlar: `ansible/sablon/{ssh-anahtar,nm-uygula,ntp-dogrula}.yaml`. Kitaplıkta aynı işi gören playbook varsa o koşar, şablon
+  yalnız **kontrol** için (nm-uygula, ntp-dogrula salt-okunur/güvenli). Bir adım zaman aşımına uğrarsa (ör. subs'ta
+  `subscription-manager` 120 sn) süreyi kendiliğinden büyütüp yeniden koşma: hangi görev, ne kadar sürdü, aynen göster ve sor.
 - **Her playbook ayrı onay (Alp, 2026-12-21):** plan tablosu onaylandı diye sıradakine geçme — bir playbook bitince sonucu (recap +
   `failed` satırları aynen) göster, doğrula, **sonrakini sor** (saha: DNS'te `failed` varken sormadan 04-ntp'ye geçti, kullanıcı durdurdu).
   `failed` varsa "kritik değil" diye geçme: hangi host/görev, hata metni aynen, ne anlama geldiği (ölçülmüşse), sor.

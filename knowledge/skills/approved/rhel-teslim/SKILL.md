@@ -240,6 +240,28 @@ subscription-manager repos --list-enabled | grep -E '^Repo ID'
 dnf repolist
 ```
 
+**"Kayıtlı ama depo gelmiyor" teşhisi (salt-okunur; saha 2026-12-21):**
+
+```bash
+subscription-manager config | grep -Ei 'hostname|prefix|baseurl|repo_ca_cert'
+grep -E '^\[|^baseurl|^enabled|^sslcacert' /etc/yum.repos.d/redhat.repo | head -20
+curl -sS -o /dev/null -w '%{http_code}\n' -k https://<satellite>/pub/katello-server-ca.crt   # 200 değilse DNS/443/FW
+```
+
+| Görülen | Anlamı |
+|---|---|
+| `baseurl` = `cdn.redhat.com/<ORG>/<ortam>/…`, `sslcacert` = `redhat-uep.pem` | İçerik yolu Satellite'tan (org/ortam/content view) ama `rhsm.conf` hâlâ Red Hat CDN'i gösteriyor: Satellite CA'sı/adresi kurulmamış, kayıt yarım. Elle `rhsm.conf` düzeltme önerme — kurum kayıt playbook'u düzeltilip `-l <sunucu>` ile yeniden koşulur |
+| `enabled = 0` | Depolar kapalı; kayıt düzelince `subscription-manager repos --enable=<id>` (onaylı) |
+| `curl` 200 değil | Kayıt sorunu değil, erişim sorunu (DNS/443) — FW/ağ ekibi |
+
+Kayıt playbook'u "ok" dediği hâlde kayıt yoksa playbook'u oku ve şunları **kullanıcıya göster** (kitaplık dosyasını
+izinsiz değiştirme): kayıt task'ında `failed_when: false` / `ignore_errors` / `ignore_subman_errors=true` hatayı gizler;
+kayıt URL'sinde (global registration `curl … | bash`) aktivasyon anahtarı adında **boşluk** varsa URL bozulur
+(Satellite'ın ürettiği komutta `+`/`%20` olur) ve `curl` reddeder; `curl -k` yerine `curl -fsS` hata kodunu gösterir.
+Anahtar adını tahmin etme — Satellite arayüzündeki (organizasyon seçili iken) addan alınır. Playbook'ta açık token
+görürsen yalnız "Vault'a taşınmalı, ekran görüntüsüne girdiyse yenilenmeli" de; değerini hiçbir yere yazma.
+`force=true` gibi yeniden kayıt seçeneği varsa önce yalnız `-l <tek sunucu>`, diğerlerine geçmeden onay.
+
 Kayıt başarısız olursa hata mesajını aynen göster. Satellite sunucusunun içi (content view, `hammer`)
 kapsam dışıdır (`rhel-yonetim` → "Satellite kaydı"); sorunu Satellite yöneticisine ilet.
 

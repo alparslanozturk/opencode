@@ -218,6 +218,7 @@ ssh root@<sunucu> "dnf check-update --refresh 2>&1 | grep -iE 'curl error|status
 | `(77)` … `error setting certificate file` | `sslcacert` yolundaki dosya yok/okunamıyor | `ls -l <o dosya>` | depo tanımı / CA dosyası |
 | `(35)` … `alert protocol version` | TLS sürümü uyuşmuyor (ölçümde sunucu yalnız TLS 1.1 sunuyordu) | `update-crypto-policies --show` | sunucu tarafı; politikayı düşürmek güvenlik kararı — sor |
 | `(7)` … `Could not connect to server` | TLS değil, bağlantı | `rhel-teslim` §1 (ping/port) | ağ/FW |
+| `Status code: 403 for https://cdn.redhat.com/<ORG>/…` | **TLS değil**: istek internetteki Red Hat CDN'ine gitmiş, CDN reddediyor. Yol Satellite'ın (org/ortam/content view) ama adres Red Hat'ın → kayıt yok/yarım, `redhat.repo` eski kalmış (saha 2026-12-21: `subscription-manager status` "not registered" iken `repolist` yine depo gösterdi). `sslverify=0` bunu çözmez | `subscription-manager identity`; `subscription-manager config --list \| grep -E 'hostname\|baseurl'` | `rhel-teslim` §2 → `sablon/satellite-kayit.yaml` |
 
 Depo tanımını ve canlı sertifikayı oku (hepsi okuma; `<depo-sunucusu>` = `baseurl`'deki ad):
 ```bash

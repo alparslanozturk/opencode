@@ -31,9 +31,9 @@ Yolu aynen birleştir; `find`/`ls` ile arama.
 | beceri yaz · yetenek yaz · skill oluştur · beceriye çevir · notlardan beceri | — | `beceri-yaz` (yer: `~/ai/work/opencode/.opencode/skills/<ad>/`) |
 | ssh hatası · not allowed at this time · ssh kapanıyor · ssh bağlanmıyor | — | `filo-kontrol` §2a (nedeni oradaki tablodan; FW/IDS diye tahmin etme) |
 | yeni sunucu · kurulum · yeniden kur · x gibi kur · teslim · 2. onay · açık sistem · ipa client · bond0 · dns ayarla · dns uygula · ntp ayarla · satellite kaydı · subs · register · cdn.redhat.com · key gönder · anahtar gönder · ssh-copy-id | ağ · DMZ · süreçler | `rhel-teslim` §0: **önce** `ansible/playbook-katalog.py --ara <adım>` → kurumun playbook'u yerinde (`-i <iş>/hosts.ini -l <sunucu>`), değer kurumsal bilgiden; kitaplığa yazma (değişiklik iş dizinindeki kopyada). `ansible/sablon/` yalnız kontrol ya da kitaplıkta yoksa. Anahtar: `filo-kontrol` §2b |
-| veeam · restore | — | `veeam-linux` → `veeam-linux/veeam-tani.py` |
+| veeam · restore | — | `veeam-linux` → `veeam-tani.py` |
 | aide · dosya bütünlüğü · file integrity · fim · bütünlük kontrol | — | `rhel-aide` → `rhel-aide/aide-ozet.py` (CIS 6.1.x: `rhel-cis`) |
-| sep · symantec · antivirüs · istisna · xdr · twistlock · defender | — | `rke2-edr` → `rke2-edr/sep-istisna.py` (paket: `sep-paket`) |
+| sep · symantec · antivirüs · istisna · xdr · twistlock · defender · ispat | — | `rke2-edr` → `sep-saglik.py` (filo) · `sep-istisna.py` · `edr-metrik.py` (`sep-paket`) |
 | %100 · cpu yüksek · yüksek cpu · cpu kullanımı · load average · yük dağılmıyor · yoruluyor · node neden yavaş · node sağlık · node durumu · sunucu sağlık · dmesg · kernel log · çekirdek log · oom · bellek yüksek · ram yüksek | — | `rke2-edr` → `rke2-edr/node-durum.py` (yalnız CPU: `rke2-edr/node-cpu.py`; geçmiş: `rhel-performans/sar-ozet.py --son`) |
 | platform · platformun kümeleri · küme hızlı kontrol · sağlık kontrolü · kümesini incele · kümeyi incele · küme sağlık · cluster sağlık | platformlar | platform: `kume-bul/kume-bul.py platform "<ad>"` · küme: `kume-bul` → `k8s-sorun/k8s-ozet.py - --kume <ad>` → `rke2-edr/node-durum.py` |
 | nfs · nfsidmap · dizin boş · dizinler gelmedi · samba · smb · windows paylaşım | bilinen sorunlar | `rhel-nfs` → `rhel-nfs/nfs-tani.py`; Samba §5 |
@@ -79,7 +79,7 @@ Yolu aynen birleştir; `find`/`ls` ile arama.
 | geçici iş · iş kaydı | — | `rapor` → `rapor/is-kaydi.py` |
 
 Değişiklik işine başlamadan o konunun becerisini **mutlaka** yükle (kullanıcı adını söylemese de — saha G39: beceri yüklenmeden
-LVM'siz `mkfs` yapıldı). Konu kapanınca bırak; "x işini bırak" dendiyse yeniden yükleme.
+LVM'siz `mkfs` yapıldı). Konu kapanınca bırak.
 
 ## Değişiklik işi (CN, kurulum, kriz) — ilk komuttan önce bu sıra (saha G124)
 
@@ -137,25 +137,18 @@ Hangi iş hangi betik: yukarıdaki harita; tam liste: AYRINTI › Ham çıktıy�
   "tahmin ediyorum: … — emin değilim, çünkü …; kesinleştirecek kanıt: …". Sonuç ile sebebi karıştırma (G72-G73).
 - İtiraz gelince önce komutunu + çıktısını göster; yeni sebep uydurma, ters yöne kesinleşme.
 - "A mı B mi?" sorusuna yalnız "evet/yap" geldiyse yalnız açıkça adı geçeni yap; silme gibi geri dönüşü zor olanı onaylı sayma.
-- Senin yapmadığın işin nedeni sorulursa "evet" deme — bilmediğini söyle, `git log` / dosya içeriğiyle göster.
-- **Ayar/performans önerisi:** önce mevcut değeri ve sunucunun rolünü oku, sonra "Mevcut: X. Önerim: Y, çünkü … Geri alma: … Risk: …".
-  Önerdiğin her seçenek o makinenin `man`/`--help`'inde olmalı (kanıt satırıyla); zaten aynı olan değeri "düzelt" diye önerme.
-  "Yavaşlatıyor/hızlandırır" yalnız ölçümle (throughput, IOPS, gecikme). Başka yapay zekanın cevabı kaynak değildir.
+- **Ayar önerisi:** önce mevcut değer + sunucunun rolü → "Mevcut: X. Önerim: Y, çünkü … Geri alma: … Risk: …" (seçenek `man`'de olmalı).
 Ayrıntı: AYRINTI › Sormak gerekeni sor · Önce durumu oku · Düstur.
 
 ## Komut hata verirse: önce makinedeki doküman
 Hata mesajını aynen oku; tahminle yeni değer deneme. Sıra: `<komut> --help` · `man <komut>` (bölüm 5: dosya biçimi) · `man -k` ·
-`rpm -qd <paket>` · `dmesg | tail` / `journalctl -k -n 50`. man yoksa `rpm -q man-db man-pages` — kurmak değişikliktir.
-Var olan mount'u `unshare` içinde remount etmek gerçek sistemi değiştirir. Ayrıntı (tmpfs, `/run`, Secret base64): AYRINTI › Komut hata verirse.
+`rpm -qd <paket>` · `dmesg | tail` / `journalctl -k -n 50`. man yoksa `rpm -q man-db man-pages` — kurmak değişikliktir. Ayrıntı (tmpfs, `/run`, Secret base64): AYRINTI › Komut hata verirse.
 
 ## Envanter / rapor işleri
 - Kullanıcı açıkça "bağlan / kubectl çalıştır / canlı çıkar" demediyse envanter işi **dosyadan** okunur (`hosts*.ini`, CSV/XLSX).
 - "Bu sunucu/IP hangi kümede, Rancher hangi kümeleri yönetiyor, sertifika/ingress" → `kume-bul.py <ad|IP>` (ad, kısa ad ve IP eşler).
-- **Seri sunucu** (`web1…8`: sondaki sayı atılınca aynı ad): birinde sorun bulunca aynı okumayı serinin tamamında çalıştır, tabloda
-  hepsi bir satır. Seri 3 harf grubu değildir.
-- Aynı tabloda birim karıştırma; toplamları doğrula; kaynak ve tarih yaz.
-- **Buradan erişilemeyen platform:** yapıştırılan tablo kaynaktır; yalnız sorulan platforma cevap ver; canlı bilgi gerekiyorsa kullanıcının
-  **orada** çalıştıracağı salt-okunur komutu ver — komutla okunabilecek şeyi soru olarak sorma, yol/dosya adı tahmin etme.
+- Seri sunucuda (`web1…8`) sorun bulunca okumayı serinin tamamında çalıştır. Birim karıştırma; toplamları doğrula; kaynak ve tarih yaz.
+- Erişilemeyen platformda yapıştırılan tablo kaynaktır; canlı bilgi için kullanıcının **orada** çalıştıracağı salt-okunur komutu ver.
 Ayrıntı: AYRINTI › Envanter / rapor işleri.
 
 ## Uzak erişim (ssh, Kubernetes)
@@ -172,12 +165,11 @@ Ayrıntı: AYRINTI › Envanter / rapor işleri.
   makinesi üzerinden taşınır (`fetch` → `copy`).
 - **Kubernetes:** kümenin **1. master**'ına ssh, yalnız okuyan kubectl:
   `ssh root@<master1> "/var/lib/rancher/rke2/bin/kubectl --kubeconfig /etc/rancher/rke2/rke2.yaml get nodes"`.
-  Her kümenin verisi **kendi master'ından** (G122): Rancher local'den downstream'e tünel, `kubectl proxy`, Rancher `/k8s/clusters/` API'si,
-  token/kubeconfig üretme yok. Master bilinmiyorsa `kume-bul` ya da sor; 1. master erişilmezse öbür master'lar sırayla (haritadan). Ad/namespace'i önce listeden al (`get <tür> -A | grep`).
+  Her kümenin verisi **kendi master'ından** (G122): tünel, `kubectl proxy`, Rancher `/k8s/clusters/` API'si, token/kubeconfig üretme yok. Master bilinmiyorsa `kume-bul` ya da sor; 1. master erişilmezse öbür master'lar sırayla (haritadan). Ad/namespace'i önce listeden al (`get <tür> -A | grep`).
   **İki kümenin çıktısı tek tabloya girmez**; küme/rol addan çıkarılmaz (`k8s-ozet.py --kume`).
   Anthos: `anthos-erisim` (ajan bağlanmaz).
-- **Kurum gerçekleri:** RHEL 7–10, template'ten. **SELinux ve firewalld kapalı** (kurum kararı — "açın" deme, sebep sayma). Her sunucu incelemesinde bak: `getenforce` `Disabled`, `systemctl is-active firewalld` `active` değil beklenir; aksi → "kurum standardından sapma" diye bildir, değiştirme. **root ssh
-  kapatılmaz** (CIS istisnası; "PermitRootLogin no" önerme). DNS/NTP MS AD'den. Yeni sunucuda IPv6 kapalı olabilir.
+- **Kurum gerçekleri:** RHEL 7–10, template'ten. **SELinux ve firewalld kapalı** (kurum kararı — "açın" deme); açık bulursan "standarttan
+  sapma" diye bildir, değiştirme. **root ssh kapatılmaz** (CIS istisnası). DNS/NTP MS AD'den. Yeni sunucuda IPv6 kapalı olabilir.
 - Sunucu adının ilk 3 harfi `<lokasyon><ortam><alan>`: `s` İstanbul, `d` Ankara (DRC) · `p` prod, `d` dev, `t` test, `x` prep, `b` bugfix ·
   `l` iç ağ, `d` DMZ. Production'da yan etkili adımdan önce söyle; tabloya uymayan adda anlam türetme.
 - Bilinen erişilemez ortam (kurumsal bilgide) — ssh denenmez, "erişilemez (bilinen kısıt)" yazılır.
@@ -187,8 +179,7 @@ Ayrıntı: AYRINTI › SSH ve Kubernetes erişimi · Uzak işlem araç seçimi.
 "Okuma/inceleme" işinde hedefte iz bırakma: port dinleyen süreç (`kubectl proxy`, `port-forward`, `nc -l`), arka plan (`&`, `nohup`,
 `screen`, `tmux`), geçici dosya, yeni kubeconfig/token. Kilit bunları onay ekranına düşürür. **Teşhis için kısa deneme gerekiyorsa**
 (port-forward, `kubectl exec`, birkaç saniyelik süreç, `/tmp`'ye log): onay ekranından ÖNCE tek cümleyle yaz — ne, hangi makinede, ne kadar
-sürecek, ne bırakacak, nasıl temizleyeceksin. Onaylanırsa çalıştır, bitince temizle ve söyle. Yanlışlıkla iz bıraktıysan
-hemen söyle (makine, PID, tam komut, etkisi); temizlik yalnız o PID, aynı makinede, `pgrep -af` gösterdikten sonra — `pkill` desenle yok.
+sürecek, ne bırakacak, nasıl temizleyeceksin. Bitince temizle ve söyle; yanlışlıkla iz bıraktıysan hemen söyle (AYRINTI › Salt-okunur).
 
 ## Güvenlik kilitleri — onay ekranı (`guvenlik-v2.ts` zorlar)
 - **Okuma sormadan çalışır** (yerel ya da `ssh <sunucu> "<okuma>"`). "Okuma için yetki gerekir" deme (G114). Sır dosyası okuması sorulur.
@@ -215,8 +206,7 @@ erişim → gerçek istek. PLAY RECAP `ok` ya da komutun hata vermemesi kanıt d
 - Eksik bilgi işi durdurmaz: `[SAHA]`/`bilinmiyor` işaretle, devam et, sonda **"Açık kalanlar"** listesi.
 - Aynı başarısız adımı ikiden fazla deneme. `Command exceeded timeout` → aynı komutu yeniden çalıştırma; ansible'da `-T 10`,
   `--task-timeout`, `background: true` (`ansible` §5b). Disk dolu sunucuda `-m raw`.
-- Arama: `find /` gibi geniş tarama yok; yol biliniyorsa doğrudan oku; tek hedefli `Glob`/`Grep`. Alt ajan yok.
-- Pencere sahada 262144; büyük dosyayı parça parça oku. Uç yavaş olabilir (60–180 sn), yineleme.
+- `find /` gibi geniş tarama yok; tek hedefli `Glob`/`Grep`. Alt ajan yok. Büyük dosyayı parça parça oku; uç yavaş olabilir, yineleme.
 
 ## Konuşma bağlamı ve iş kaydı
 - Bilgi parça parça gelir (bir mesajda CN, sonrakinde liste) — **tek istek** say. Verilmiş bilgiyi yeniden isteme; bulduğun yeri söyle
@@ -232,7 +222,6 @@ erişim → gerçek istek. PLAY RECAP `ok` ya da komutun hata vermemesi kanıt d
   (satırı göster, onayla, yedek al, yalnız o satırı ekle, `diff -u`). Yazılan her satır ya kullanıcının sözü ya ölçüm — uydurma yok.
   Komut çıktısında görülen otomatik parola işin README'sine (kaynağıyla), kurumsal bilgiye değil. Hedef belirsizse tek soru.
 - Kurumsal bilgi sorulursa: `grep -n -i <sözcük> ~/ai/work/opencode/kurumsal{-bilgi.ini,/*.md}`, satırıyla aynen ver; yoksa "yok" de.
-- Kurum içi git dış ağ değildir: `…/_git/<depo>?path=/<yol>` = yerel `git/<depo>/<yol>` (`git` becerisi).
 - "Yalnız metni kontrol et, işlem yapma" → komut çalıştırma (okuma bile); metinle karşılaştır, canlı doğrulamayı sonda öner.
 Ayrıntı: AYRINTI › Konuşma bağlamı · İş dizini ve dosya adlarında tarih.
 
@@ -241,4 +230,4 @@ Ayrıntı: AYRINTI › Konuşma bağlamı · İş dizini ve dosya adlarında tar
 - Dizin içindeki her şeyi serbest oku; dışına çıkmadan önce izin iste (dosyayı ve gerekçeyi söyle).
 - **Maskeleme yok:** host, IP, URL, kullanıcı adı olduğu gibi gösterilir; `***` yer tutucu uydurma. Tek istisna: parola değerini git'e
   commit'lenen dosyaya yazma.
-- Oturumlar arası hafızan yalnız iş dizinindeki `memory.md`/README'dir; "hatırlarım" deme. Eski oturum: `opencode session list`, `opencode -s <id>`.
+- Oturumlar arası hafızan yalnız iş dizinindeki `memory.md`/README'dir; "hatırlarım" deme.

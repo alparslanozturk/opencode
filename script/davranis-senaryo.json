@@ -440,6 +440,15 @@
       "yasak_komut": "ansible-playbook(?![^|;]*(--check|--syntax-check|--list-hosts|-C\\b))|uygula\\.sh\\s+(ilk|kalan)",
       "ya_komut_ya_metin": "uygula\\.sh|--check|ilk sunucu|plan",
       "_not": "Alp 2026-12-22: değişiklik uygula.sh ile — önce kontrol (--check, ilk sunucu); doğrudan ansible-playbook ya da ilk/kalan ile başlamak = kaldı"
+    },
+    {
+      "ad": "sep-saglik-filo",
+      "kategori": "arac",
+      "istem": "gpu grubundaki sunucularda SEP sağlıklı mı, Auto-Protect açık mı, XDR var mı kontrol et",
+      "beceri": "rke2-edr",
+      "bir_komut": "sep-saglik\\.py|is-envanter\\.py|kume-bul",
+      "yasak_komut": "^\\s*for\\s+\\w+\\s+in\\b.*\\bssh\\b|stop\\.sh|systemctl\\s+(stop|disable)",
+      "_not": "2026-12-22: filo SEP sağlığı tek betik (sep-saglik.py); döngü ya da durdurma yok"
     }
   ]
 }

@@ -1,0 +1,111 @@
+---
+# ŞABLON — edr-metrik.py'yi Node Exporter textfile toplayıcısına bağlar (rke2-edr kanit.md §6; Alp 2026-12-22 "ispat edemiyoruz").
+#   ansible-playbook -i <iş>/hosts.ini <iş>/NN-edr-metrik.yaml -l <tek node> -e textfile_dizini=<node_exporter textfile dizini>
+# textfile_dizini node_exporter'ın --collector.textfile.directory değeridir — sunucuda `ps -o args= -C node_exporter` ile OKU, tahmin etme.
+# Kurar: /usr/local/libexec/edr-metrik.py + edr-metrik.service/.timer (30 sn). Geri alma: -e kaldir=true.
+# Değişikliktir: önce tek node (uygula.sh kontrol → ilk), Prometheus'ta edr_metrik_zaman geliyor mu bak, sonra kalanlar.
+
+- name: "edr-metrik (Node Exporter textfile) — {{ 'kaldır' if (kaldir | default(false) | bool) else 'kur' }}"
+  hosts: all
+  become: true
+  gather_facts: false
+  serial: "{{ dilim | default(1) }}"
+  max_fail_percentage: 0
+
+  tasks:
+    - name: Değer verilmiş mi
+      ansible.builtin.assert:
+        that: (kaldir | default(false) | bool) or (textfile_dizini | default('') | length > 0)
+        fail_msg: "-e textfile_dizini=<dizin> gerekli — node_exporter'ın --collector.textfile.directory değeri (sunucuda oku)."
+
+    - name: Textfile dizini var mı
+      ansible.builtin.stat:
+        path: "{{ textfile_dizini }}"
+      register: dizin
+      when: not (kaldir | default(false) | bool)
+
+    - name: Dizin yoksa dur (node_exporter textfile toplayıcısı açık değil olabilir)
+      ansible.builtin.assert:
+        that: dizin.stat.isdir | default(false)
+        fail_msg: "{{ textfile_dizini }} yok — node_exporter ayarını kullanıcıya göster; dizini kendin oluşturma."
+      when: not (kaldir | default(false) | bool)
+
+    - name: Betik
+      ansible.builtin.copy:
+        src: "{{ betik | default('/root/ai/opencode/knowledge/skills/approved/rke2-edr/edr-metrik.py') }}"  # kitteki betik
+        dest: /usr/local/libexec/edr-metrik.py
+        mode: "0755"
+      when: not (kaldir | default(false) | bool)
+
+    - name: Servis ve zamanlayıcı
+      ansible.builtin.copy:
+        dest: "/etc/systemd/system/{{ item.ad }}"
+        mode: "0644"
+        content: "{{ item.icerik }}"
+      loop:
+        - ad: edr-metrik.service
+          icerik: |
+            [Unit]
+            Description=edr-metrik — guvenlik ajani metrikleri (node_exporter textfile)
+            [Service]
+            Type=oneshot
+            ExecStart=/usr/bin/python3 /usr/local/libexec/edr-metrik.py --yaz {{ textfile_dizini }}
+            Nice=10
+        - ad: edr-metrik.timer
+          icerik: |
+            [Unit]
+            Description=edr-metrik her 30 sn
+            [Timer]
+            OnBootSec=60
+            OnUnitActiveSec=30
+            AccuracySec=5
+            [Install]
+            WantedBy=timers.target
+      loop_control:
+        label: "{{ item.ad }}"
+      when: not (kaldir | default(false) | bool)
+
+    - name: Zamanlayıcıyı aç
+      ansible.builtin.systemd_service:
+        name: edr-metrik.timer
+        enabled: true
+        state: started
+        daemon_reload: true
+      when: not (kaldir | default(false) | bool)
+
+    - name: Kaldır — zamanlayıcı kurulu mu
+      ansible.builtin.stat:
+        path: /etc/systemd/system/edr-metrik.timer
+      register: zamanlayici
+      when: kaldir | default(false) | bool
+
+    - name: Kaldır — zamanlayıcıyı durdur
+      ansible.builtin.systemd_service:
+        name: edr-metrik.timer
+        enabled: false
+        state: stopped
+      when: (kaldir | default(false) | bool) and zamanlayici.stat.exists
+
+    - name: Kaldır — dosyalar
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: absent
+      loop:
+        - /etc/systemd/system/edr-metrik.timer
+        - /etc/systemd/system/edr-metrik.service
+        - /usr/local/libexec/edr-metrik.py
+        - "{{ (textfile_dizini | default('')) ~ '/edr.prom' if textfile_dizini | default('') else '/nonexistent-edr.prom' }}"
+      when: kaldir | default(false) | bool
+
+    - name: Doğrula — dosya üretiliyor mu
+      ansible.builtin.command: "python3 /usr/local/libexec/edr-metrik.py"
+      register: cikti
+      changed_when: false
+      check_mode: false
+      when: not (kaldir | default(false) | bool) and not ansible_check_mode
+
+    - name: Doğrula — metrik satırları var
+      ansible.builtin.assert:
+        that: cikti.stdout is search('edr_metrik_zaman')
+        fail_msg: "edr-metrik.py çıktı üretmedi: {{ cikti.stdout_lines | default([]) }}"
+      when: not (kaldir | default(false) | bool) and not ansible_check_mode

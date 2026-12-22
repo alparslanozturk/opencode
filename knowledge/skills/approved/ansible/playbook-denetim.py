@@ -247,6 +247,7 @@ def denetle(dosya):
         if g.get("failed_when") in (False, "false", "False", "no"):
             reg = g.get("register")
             sonra = "\n".join(ham.split("\n")[(s or 0):])
+            sonra = re.sub(r"register:\s*['\"]?%s\b" % re.escape(str(reg)), "", sonra) if reg else sonra  # kendi register satırı sayılmaz
             if not reg or not re.search(r"\b%s\b" % re.escape(str(reg)), sonra):
                 ekle(s, "UYARI", "gizli-hata", "failed_when: false ve sonucu (register) sonra denetlenmiyor → komut düşse de "
                      "PLAY RECAP 'ok' der (saha B300: Satellite kaydı başarısızdı, görünmedi); register + assert ile doğrula")

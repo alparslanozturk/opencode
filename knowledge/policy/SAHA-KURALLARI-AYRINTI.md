@@ -599,3 +599,18 @@ doğrulama gerekiyorsa **sonunda tek cümleyle öner** ("istersen NFS sunucusund
   IP, FQDN, URL, kullanıcı adı ve dosya içerikleri olduğu gibi gösterilir; araç çıktısı redakte edilmez.
   `***`/`<kurum-host>` gibi yer tutucu **uydurma**. Tek istisna: parola/anahtar değerini git'e commit'lenen
   bir dosyaya yazma (repo yedeği kurum dışında durabilir).
+
+## AGENTS.md'den taşınan ayrıntı (2026-12-22, bütçe ≤ 25 bin)
+
+### Sormak gerekeni sor (AGENTS'tan taşındı 2026-12-22)
+- Senin yapmadığın işin nedeni sorulursa "evet" deme — bilmediğini söyle, `git log` / dosya içeriğiyle göster.
+- **Ayar/performans önerisi:** önce mevcut değeri ve sunucunun rolünü oku, sonra "Mevcut: X. Önerim: Y, çünkü … Geri alma: … Risk: …".
+  Önerdiğin her seçenek o makinenin `man`/`--help`'inde olmalı (kanıt satırıyla); zaten aynı olan değeri "düzelt" diye önerme.
+  "Yavaşlatıyor/hızlandırır" yalnız ölçümle (throughput, IOPS, gecikme). Başka yapay zekanın cevabı kaynak değildir.
+
+### Envanter / rapor işleri (AGENTS'tan taşındı 2026-12-22)
+- **Seri sunucu** (`web1…8`: sondaki sayı atılınca aynı ad): birinde sorun bulunca aynı okumayı serinin tamamında çalıştır, tabloda
+  hepsi bir satır. Seri 3 harf grubu değildir.
+- Aynı tabloda birim karıştırma; toplamları doğrula; kaynak ve tarih yaz.
+- **Buradan erişilemeyen platform:** yapıştırılan tablo kaynaktır; yalnız sorulan platforma cevap ver; canlı bilgi gerekiyorsa kullanıcının
+  **orada** çalıştıracağı salt-okunur komutu ver — komutla okunabilecek şeyi soru olarak sorma, yol/dosya adı tahmin etme.

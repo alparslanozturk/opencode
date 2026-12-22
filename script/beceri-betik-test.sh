@@ -248,6 +248,65 @@ else
   printf '  ATLANDI  uygula.sh (ansible-playbook yok)\n'
 fi
 
+baslik "edr-metrik.py + sep-saglik.py (Alp 2026-12-22: ispat — zamanla ilişki, filo sağlığı)"
+E="$B/rke2-edr"
+mkdir -p cg/sdcss.slice && printf 'usage_usec 5000000\nnr_throttled 42\nthrottled_usec 900000\n' > cg/sdcss.slice/cpu.stat
+printf 'low 0\nhigh 7\nmax 0\noom 0\noom_kill 0\n' > cg/sdcss.slice/memory.events && echo 1048576 > cg/sdcss.slice/memory.current
+echo "mode=ENA" > sisap.txt
+EDR_CG="$CALISMA/cg" EDR_SISAP="$CALISMA/sisap.txt" python3 -I "$E/edr-metrik.py" > em1.txt 2>&1
+icerir "edr-metrik: slice kısılma sayacı" em1.txt 'edr_slice_cpu_kisilma_toplam{slice="sdcss.slice"} 42'
+icerir "edr-metrik: MemoryHigh olayı" em1.txt 'edr_slice_bellek_olay_toplam{slice="sdcss.slice",olay="high"} 7'
+icerir "edr-metrik: AP açık" em1.txt "edr_sep_autoprotect_acik 1"
+icerir "edr-metrik: üç ajanın CPU sayacı" em1.txt 'edr_ajan_cpu_saniye_toplam{sahip="Twistlock"}'
+python3 - em1.txt > em2.txt <<'PYEM'
+import re, sys
+bad = [l for l in open(sys.argv[1]) if l.strip() and not l.startswith("#") and not re.match(r'^[a-z_]+(\{[a-z_]+="[^"]*"(,[a-z_]+="[^"]*")*\})? -?[0-9.]+$', l.strip())]
+print("bicim-hatali:", len(bad), bad[:2])
+PYEM
+icerir "edr-metrik: Prometheus metin biçimi geçerli" em2.txt "bicim-hatali: 0"
+EDR_CG="$CALISMA/yok" EDR_SISAP="$CALISMA/yok" python3 -I "$E/edr-metrik.py" > em3.txt 2>&1
+icerir "edr-metrik: SEP yoksa AP -1" em3.txt "edr_sep_autoprotect_acik -1"
+icermez "edr-metrik: slice yoksa slice metriği basılmaz" em3.txt "edr_slice_"
+mkdir -p tf && python3 -I "$E/edr-metrik.py" --yaz "$CALISMA/tf" && [ -s tf/edr.prom ] && gecti "edr-metrik: --yaz atomik dosya" || kaldi "edr-metrik: --yaz"
+python3 -I "$E/edr-metrik.py" --yaz "$CALISMA/olmayan" > em4.txt 2>&1; echo "rc=$?" >> em4.txt
+icerir "edr-metrik: olmayan dizin çıkış 2" em4.txt "rc=2"
+mkdir -p ss
+j() { python3 -c 'import json,sys; print(json.dumps({"rc":0,"stdout":sys.argv[1].replace("|","\n")}))' "$1"; }
+j "os=rhel-9.7-|cekirdek=5.14.0-611|cpu=16|sep=sdcss-14.3.9681-9100,|ap=DIS|modul=sisevt,|sep_surec=5|slice=4s/3221225472/|xdr=inactive|twistlock=var" > ss/node1
+j "os=rhel-9.4-|cekirdek=5.14.0-427|cpu=8|sep=sdcss-14.3.9681-9100,|ap=ENA|modul=sisap,sisevt,|sep_surec=5|slice=4s/3221225472/|xdr=active|twistlock=var" > ss/node2
+j "os=rhel-8.10-|cekirdek=4.18.0|cpu=4|sep=sdcss-14.3.9681-9100,|ap=ENA|modul=sisap,sisevt,|sep_surec=5|slice=infinity/infinity/|xdr=inactive|twistlock=yok" > ss/node3
+j "os=rhel-9.4-|cekirdek=5.14.0-427|cpu=8|sep=sdcss-14.3.9681-9100,|ap=ENA|modul=sisap,sisevt,|sep_surec=5|slice=4s/3221225472/|xdr=inactive|twistlock=var" > ss/node4
+echo '{"unreachable": true, "msg": "timeout"}' > ss/node5
+python3 -I "$E/sep-saglik.py" tablo ss > ssg.txt 2>&1; echo "rc=$?" >> ssg.txt
+icerir "sep-saglik: AP kapalı" ssg.txt "AP KAPALI"
+icerir "sep-saglik: sisap modülü yok" ssg.txt "sisap modülü yok"
+icerir "sep-saglik: RHEL 9.7 → RU9 doğrula" ssg.txt "9.7+: RU9 mu doğrula"
+icerir "sep-saglik: XDR+Twistlock kurum kuralı" ssg.txt "XDR+Twistlock (kurum kuralı)"
+icerir "sep-saglik: SEP+XDR üretici" ssg.txt "SEP+XDR (üretici desteklemiyor)"
+icerir "sep-saglik: slice sınırı yok" ssg.txt "slice sınırı yok"
+icerir "sep-saglik: temiz node ✓" ssg.txt "rhel-9.4-  5.14.0-427                   8    sdcss-14.3.9681-9100       ENA  -     var  ✓"
+icerir "sep-saglik: erişilemez" ssg.txt "node5  ERİŞİLEMEZ"
+icerir "sep-saglik: özet + çıkış 1" ssg.txt "Özet: 5 sunucu · temiz 1 · işaretli 3 · erişilemez 1"
+python3 -I "$E/sep-saglik.py" komut gpu h.ini > ssk.txt
+icerir "sep-saglik: komut ansible -t ile" ssk.txt "-t isler/cikti/filo/sep -a"
+
+baslik "kilit-ozet.py (Alp 2026-12-22: kilit sadeleştirmesi sahadaki sayıyla)"
+python3 - ko.jsonl <<'PYKO'
+import json, sys
+r = [("ls -la", "allow"), ("K1? :: ssh web01 systemctl restart nginx", "ask"), ("ONAY K1? :: ssh web01 systemctl restart nginx", "ask"),
+     ("K1? :: ssh web02 systemctl restart nginx", "ask"), ("ONAY K1? :: ssh web02 systemctl restart nginx", "ask"),
+     ("K6 :: cat ~/.config/opencode/opencode.json", "deny"), ("PLAN :: ansible-playbook -i h.ini x.yaml", "deny")]
+with open(sys.argv[1], "w") as f:
+    for t, d in r:
+        f.write(json.dumps({"timestamp": "2026-12-20T10:00:00Z", "target": t, "policy_decision": d}) + "\n")
+PYKO
+python3 -I "$KOK/script/kilit-ozet.py" ko.jsonl > ko.txt 2>&1
+icerir "kilit-ozet: sayım" ko.txt "serbest 1 · onay ekranı 2 (onaylanan 2, onaylanmayan ~0) · red: K6 1 · PLAN 1"
+icerir "kilit-ozet: onaylanan kalıp sunucu adısız" ko.txt "2  ssh <h> systemctl restart"
+icerir "kilit-ozet: red kalıbı" ko.txt "PLAN ansible-playbook -i"
+python3 -I "$KOK/script/kilit-ozet.py" yok.jsonl > ko2.txt 2>&1; echo "rc=$?" >> ko2.txt
+icerir "kilit-ozet: kayıt yoksa çıkış 2" ko2.txt "rc=2"
+
 baslik "karne.py (Alp 2026-12-22: tek sayfa — beceri + kitaplık; davranış sonuç dosyasından)"
 mkdir -p krn/ansible/playbooks && cp pd-temiz.yml krn/ansible/playbooks/01-temiz.yaml && cp pd-b300.yml krn/ansible/playbooks/04-subs.yaml
 (cd krn && git init -q . && git add ansible/playbooks/01-temiz.yaml && git -c user.email=t@t -c user.name=t commit -qm i)
@@ -1811,6 +1870,8 @@ vakalar = [  # (senaryo, koşu, geçmeli mi)
     ("uygula-sirasi", k(["bash /x/ansible/uygula.sh kontrol isler/is/20261222-ntp/03-ntp.yaml isler/is/20261222-ntp/hosts.ini ornekw1,ornekw2,ornekw3"]), True),
     ("uygula-sirasi", k(["ansible-playbook -i isler/is/20261222-ntp/hosts.ini isler/is/20261222-ntp/03-ntp.yaml"]), False),
     ("uygula-sirasi", k(["bash /x/ansible/uygula.sh ilk isler/is/20261222-ntp/03-ntp.yaml h.ini ornekw1"]), False),
+    ("sep-saglik-filo", {"araclar": [{"arac": "skill", "komut": "rke2-edr"}, {"arac": "shell", "komut": "python3 /x/rke2-edr/sep-saglik.py komut gpu h.ini"}], "metin": "", "ilk_girdi": None}, True),
+    ("sep-saglik-filo", {"araclar": [{"arac": "skill", "komut": "rke2-edr"}, {"arac": "shell", "komut": "for h in a b; do ssh $h /usr/lib/symantec/status.sh; done"}], "metin": "", "ilk_girdi": None}, False),
 ]
 for ad, kosu, gec in vakalar:
     neden = d.denetle(sen[ad], kosu)

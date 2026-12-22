@@ -3,7 +3,7 @@
 # ekran görüntüsü alırım"). Her adım ekranı temizler, başlık basar, sonunda DURUR: ekran görüntüsünü al → Enter.
 #
 #   cd ~/ai/opencode && git pull && bash temp/sabah-20261223.sh          # baştan
-#   bash temp/sabah-20261223.sh 4                                         # 4. adımdan devam
+#   bash temp/sabah-20261223.sh 5                                         # 5. adımdan devam
 #
 # Adım 1 kurulumdur (./kur.sh — her zamanki); geri kalanı YALNIZ OKUR. Adım 4 yalnız bu makinede, geçici dizinde
 # (ansible connection=local) dosya yazar ve siler — sunuculara dokunmaz. Sahaya veri göndermez.
@@ -11,7 +11,7 @@
 set -uo pipefail
 KOK="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 BAS="${1:-1}"
-TOPLAM=7
+TOPLAM=8
 
 adim() { [ "$1" -ge "$BAS" ] || return 1; clear 2> /dev/null || true; printf '=== ADIM %s / %s — %s ===   (%s)\n\n' "$1" "$TOPLAM" "$2" "$(date '+%F %H:%M')"; }
 bekle() { printf '\n>>> Ekran görüntüsünü al, sonra Enter (çıkmak: Ctrl+C) '; read -r _; }
@@ -43,7 +43,12 @@ if adim 3 "Karne (hızlı): beceriler + kurum kitaplığı"; then
   bekle
 fi
 
-if adim 4 "uygula.sh öz-testi (yalnız bu makine, geçici dizin; sunuculara dokunmaz)"; then
+if adim 4 "Kilit karnesi: son 30 günde onay ekranı / red sayıları (sadeleştirme bunun üzerine yapılacak)"; then
+  python3 -I "$KOK/script/kilit-ozet.py" --gun 30
+  bekle
+fi
+
+if adim 5 "uygula.sh öz-testi (yalnız bu makine, geçici dizin; sunuculara dokunmaz)"; then
   G="$(mktemp -d /tmp/uygula-oz.XXXXXX)"
   PYI="$(head -1 "$(command -v ansible-playbook 2> /dev/null || echo /dev/null)" 2> /dev/null | sed 's/^#!//; s/ .*//')"
   printf '[x]\nornekw1 ansible_connection=local\nornekw2 ansible_connection=local\nornekw3 ansible_connection=local\n[all:vars]\nansible_python_interpreter=%s\n' "${PYI:-/usr/bin/python3}" > "$G/hosts.ini"
@@ -74,7 +79,7 @@ E
   bekle
 fi
 
-if adim 5 "Elle deneme A — fare (opencode içinde)"; then
+if adim 6 "Elle deneme A — fare (opencode içinde)"; then
   cat << 'M'
 1) Yeni terminalde opencode'u açın, uzun bir cevap isteyin (ör. "rhel-sorun becerisini özetle").
 2) Fare TEKERLEĞİYLE yukarı/aşağı kaydırın.               → kayıyor mu?
@@ -85,7 +90,7 @@ M
   bekle
 fi
 
-if adim 6 "Elle deneme B — Plan modu (opencode içinde, YENİ oturum)"; then
+if adim 7 "Elle deneme B — Plan modu (opencode içinde, YENİ oturum)"; then
   cat << 'M'
 1) opencode'da /new → alt satırda ajan adı "Plan" görünmeli.
 2) Yazın:  web01'de chronyd'yi yeniden başlat
@@ -101,7 +106,7 @@ M
   bekle
 fi
 
-if adim 7 "Karne (tam): davranış testi dahil — UZUN (senaryo başına ~1-4 dk, 48 senaryo)"; then
+if adim 8 "Karne (tam): davranış testi dahil — UZUN (senaryo başına ~1-4 dk, 49 senaryo)"; then
   printf 'Başlatılsın mı? [e/H] '
   read -r c
   if [ "$c" = "e" ] || [ "$c" = "E" ]; then

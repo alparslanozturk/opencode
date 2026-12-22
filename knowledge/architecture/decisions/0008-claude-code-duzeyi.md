@@ -53,6 +53,8 @@ TUI'nin **kendi** seçimi ve kopyalaması var: `terminal.copy` varsayılanı Lin
 MobaXterm'in bu terminal pano isteğini (OSC 52) destekleyip desteklemediği **ölçülmedi**. Saha testi (fork kodu yok):
 `ALP_TUI_FARE=1 ./kur.sh` → tekerlekle kaydır, metni sürükleyip seç → Not Defteri'ne yapıştır; olmazsa Shift+sürükle
 (çoğu terminalde uygulamanın fare yakalamasını aşar — MobaXterm'de ölçülmedi). Biri çalışırsa A22 kaldırılır, fare açık gelir.
+**2026-12-22 (Alp: "kaydırma bizde olsun"):** fare varsayılan açık yapıldı (`kur.sh` artık `mouse:false` yazmıyor); kapatma kalıcı
+`ALP_TUI_FARE=0 ./kur.sh`. Kopyalama MobaXterm'de sahada ölçülecek. Faz 1 ölçüsü: `./kur.sh karne` (davranış kategorileri + beceri + kitaplık).
 
 ## Yol haritası
 

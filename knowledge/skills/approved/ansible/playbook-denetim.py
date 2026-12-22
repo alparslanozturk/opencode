@@ -6,6 +6,8 @@
 #   G93: hosts: all, play düzeyi ignore_errors, yorumdaki ön koşul, kaldır → sonra indir sırası, NOPASSWD, düz parola
 #   G124 (Alp, 2026-11-12 "host kısmına abuk subuk isimler"): iş dizininde (dn/<numara>/, yanında hosts.ini) hosts: all ya da
 #     hosts.ini'deki grup; shell: reboot + wait_for yerine ansible.builtin.reboot; serial + max_fail_percentage (şablon)
+#   B300 (saha 2026-12-21, Satellite kaydı): failed_when: false sonucu hiç denetlenmeyen görev, ignore_*errors değişkeni,
+#     koşulsuz register --force, URL'ye kodlanmadan giren değişken (anahtar adında boşluk), dosyada açık jeton (Bearer/JWT)
 # Yalnız okur; dosya değiştirmez. Bulgu ≠ hata: kullanıcıya liste olarak söylenir, düzeltme kararı onun.
 import os
 import re
@@ -30,6 +32,7 @@ MODUL_KARSILIGI = [
     (r"\b(curl|wget)\s", "ansible.builtin.get_url (checksum: ile)"),
 ]
 KOMUT_MODULLERI = {"shell", "command", "raw", "script"}
+JETON = re.compile(r"\bBearer\s+[A-Za-z0-9._-]{20,}|\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}")
 GIZLI_ANAHTAR = re.compile(r"(passw|parola|sifre|şifre|secret|token|api_?key)", re.I)
 KALDIR_KOMUT = re.compile(r"\b(rpm\s+-e|(dnf|yum)\s+(-y\s+)?(remove|erase)|uninstall)\b", re.I)
 INDIR_KOMUT = re.compile(r"\b(curl|wget)\s", re.I)
@@ -157,6 +160,10 @@ def denetle(dosya):
         elif hosts.strip() in ("all", "*"):
             ekle(ps, "UYARI", "hosts-all", "hosts: %s → --limit ya da iş envanteri (-i hosts-<CN>-….ini) olmadan TÜM envantere "
                  "çalışır; önce --list-hosts (§7)" % hosts)
+        for k, v in (play.get("vars") or {}).items() if isinstance(play.get("vars"), dict) else []:
+            if re.match(r"ignore_\w*err", str(k)) and v in (True, "yes", "true", "True"):
+                ekle(ps, "UYARI", "hata-yut-degisken", "%s: true → bu değişkenle hatalar yutuluyor (saha B300); varsayılanı false yap, "
+                     "hatayı görünür bırak" % k)
         if play.get("ignore_errors") in (True, "yes", "true"):
             ekle(ps, "UYARI", "play-ignore", "play düzeyinde ignore_errors → hiçbir hata durdurmaz, PLAY RECAP 'ok' der ama iş "
                  "yapılmamış olabilir (G93); hatayı yalnız beklenen görevde yut, sonucu ayrı doğrula")
@@ -190,13 +197,16 @@ def denetle(dosya):
                     or (isinstance(g.get("args"), dict) and (g["args"].get("creates") or g["args"].get("removes")))):
                 ekle(s, "UYARI", "tekrar", "%s: creates/removes/changed_when yok → her koşuda 'changed', ikinci çalıştırmada "
                      "yine yapar; okuma görevi ise changed_when: false" % kisa)
-            if kisa != "command" and "|" in re.sub(r"\|\|", "", re.sub(r"'[^']*'|\"[^\"]*\"", "", metin)) and "pipefail" not in metin:
+            # Jinja filtresi ({{ x | default(...) }}) kabuk borusu değil (2026-12-22: ntp-dogrula yanlış uyarı)
+            jinjasiz = re.sub(r"\{\{.*?\}\}", "J", metin, flags=re.S)
+            if kisa != "command" and "|" in re.sub(r"\|\|", "", re.sub(r"'[^']*'|\"[^\"]*\"", "", jinjasiz)) and "pipefail" not in metin:
                 ekle(s, "UYARI", "pipefail", "boru (|) var, set -o pipefail yok → ilk komut düşse de görev başarılı görünür "
                      "(G26: `dnf … | tail`)")
             # tırnak içindeki | > ; (ör. grep -E 'a|b' deseni) command'a tek argüman olarak gider — kabuk işlemi değil
             # Jinja ifadesi ({{ x | join(' ') }}) kabukta değil şablonda çözülür — filtre borusu kabuk işlemi değil (2026-12-01)
             tirnaksiz = re.sub(r"'[^']*'|\"[^\"]*\"", "", re.sub(r"\{\{.*?\}\}", "J", metin, flags=re.S))
-            if kisa == "command" and re.search(r"[|><;&]|\$\(", tirnaksiz):
+            yer_tutucu = re.fullmatch(r"\s*<[^<>]+>\s*", metin)  # şablon iskeleti: "<okuyan komut>"
+            if kisa == "command" and not yer_tutucu and re.search(r"[|><;&]|\$\(", tirnaksiz):
                 ekle(s, "ENGEL", "command-kabuk", "command modülü kabuk işlemi (| > ; && $()) yapmaz → shell gerekir")
             if re.search(r"\becho\b[^\n|;&]*\b(complete|completed|done|success|tamam|başarılı|basarili|bitti|ok)\b", metin, re.I):
                 ekle(s, "UYARI", "sahte-basari", "komut içinde başarı yankısı → sonuçtan bağımsız basılır (G26); başarıyı "
@@ -233,6 +243,23 @@ def denetle(dosya):
             ekle(s, "UYARI", "yikici-sira", "indirme kaldırmadan SONRA (kaldırma satır %s) → indirme bozulursa sunucu yazılımsız "
                  "kalır (G93); sıra: indir → doğrula → kaldır → kur" % kaldirildi)
             kaldirildi = -1  # bir kez söyle
+        # B300: hata gizleme — failed_when: false, sonucu sonra denetlenmiyorsa hata hiç görünmez
+        if g.get("failed_when") in (False, "false", "False", "no"):
+            reg = g.get("register")
+            sonra = "\n".join(ham.split("\n")[(s or 0):])
+            if not reg or not re.search(r"\b%s\b" % re.escape(str(reg)), sonra):
+                ekle(s, "UYARI", "gizli-hata", "failed_when: false ve sonucu (register) sonra denetlenmiyor → komut düşse de "
+                     "PLAY RECAP 'ok' der (saha B300: Satellite kaydı başarısızdı, görünmedi); register + assert ile doğrula")
+        if kisa in KOMUT_MODULLERI and re.search(r"subscription-manager\s+register\b.*--force", metin) and not g.get("when"):
+            ekle(s, "UYARI", "kosulsuz-force", "register --force koşulsuz → her koşuda kaydı silip yeniden yapar (doğru kayıtlı "
+                 "sunucuda da); önce identity ile durum oku, yalnız gerekiyorsa (sablon/satellite-kayit.yaml)")
+        url = str(argd.get("url", "")) if kisa in ("uri", "get_url") else ""
+        for u in re.findall(r"https?://(?:\{\{[^}]*\}\}|[^\s\"'])+", metin) + ([url] if url else []):
+            if re.search(r"\{\{(?![^}]*urlencode)[^}]*\}\}", u) and re.search(r"[?&][^=]*=[^&]*\{\{", u):
+                ekle(s, "UYARI", "url-kodlama", "URL sorgusuna değişken kodlanmadan giriyor (%s) → değerde boşluk/özel karakter "
+                     "varsa curl 'URL rejected' (rc=3) ya da yanlış istek (saha B300: aktivasyon anahtarında boşluk); "
+                     "{{ x | urlencode }}" % u[:80])
+                break
         # düz parola
         for k, v in dict_degerleri(g):
             if isinstance(k, str) and GIZLI_ANAHTAR.search(k) and isinstance(v, str) and v and "{{" not in v \
@@ -243,6 +270,9 @@ def denetle(dosya):
             ekle(s, "NOT", "no-log", "gizli alan var, no_log: true yok → değer çıktıya/loga düşebilir")
 
     for i, l in enumerate(ham.split("\n"), 1):
+        if JETON.search(l):
+            ekle(i, "UYARI", "acik-jeton", "dosyada açık jeton (Bearer/JWT) → değeri yazma (iptal edilmeli), vault/Key Store "
+                 "değişkeni kullan; değer burada basılmadı")
         if re.search(r"NOPASSWD:\s*ALL", l) and not l.strip().startswith("#"):
             ekle(i, "UYARI", "nopasswd", "sudo NOPASSWD: ALL → sınırsız parolasız root (G93); kurumda kullanıcı/sudo IdM'de")
     return sorted(set(bulgular)), None

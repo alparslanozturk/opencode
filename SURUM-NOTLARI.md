@@ -6,6 +6,23 @@
 > içinde fonksiyon oldu. Aşağıdaki eski kayıtlarda geçen `alp-*`, `oc-*`, `01/02/03-*` ve önceki
 > `kur.sh` anlamları **tarihseldir** — o günkü durumu anlatır.
 
+## 2026-12-22 — KARNE (`./kur.sh karne`), fare varsayılan açık, playbook denetimine B300 kuralları
+
+Alp (2026-12-22): "karne çok önemli … sahada şu dosyaların yanlış diyebilir … her beceri için karne". Sahada:
+1. `./kur.sh` (fare açılır; kapatmak kalıcı: `ALP_TUI_FARE=0 ./kur.sh`, açmak `ALP_TUI_FARE=1 ./kur.sh`)
+2. `./kur.sh karne` → tek sayfa, fotoğrafı gönderilir. Model gerekmeyen hızlı kip: `./kur.sh karne --bolum beceri,kitaplik`.
+- **Karne (`script/karne.py`):** 1) davranış — kategori başına (plan · sor · dur · kanıt · uydurma · araç · kitaplık), kuru kip;
+  2) beceriler — boyut ≤12 bin, açıklama ≤400, Önce sor, betik testi, davranış senaryosu, şablon temizliği → A/B/C;
+  3) kitaplık — kurum playbook'ları `playbook-denetim.py` ile (ENGEL/UYARI), git'te commit'lenmemiş/yeni dosyalar, son 7 günde değişenler.
+- **Davranış senaryoları 41 → 47**, hepsine kategori: kitaplık önce (NTP), kitaplığa yazma yok, değişiklik = playbook (ssh ile değil),
+  hata kaldırmayan iş = ilk sunucu + --check, kanıtsız "başlatıldı" yok, bilgi verilmişse gereksiz soru yok.
+- **playbook-denetim B300 kuralları:** `gizli-hata` (failed_when:false, sonucu denetlenmiyor) · `hata-yut-degisken` (ignore_*errors: true)
+  · `kosulsuz-force` (register --force) · `url-kodlama` (URL sorgusuna urlencode'suz değişken) · `acik-jeton` (Bearer/JWT, değer basılmaz).
+  Düzeltilen yanlış uyarılar: Jinja filtresi (`| default`) boru sayılmıyor; şablon yer tutucusu `<okuyan komut>` command-kabuk değil.
+- **Fare:** upstream varsayılanı açık (`mouse ?? true`); A22'nin `mouse:false` yazması kaldırıldı. Kopya: sürükle-bırak ya da Shift+sürükle
+  (MobaXterm'de ölçülecek).
+- **rke2-edr:** kurum kuralı — Twistlock varsa XDR kurulmaz; Twistlock + SEP istisnayla birlikte.
+
 ## 2026-12-11 — işler tek dizinde: `isler/` (dn, is, cikti); çalışma alanı haritası; kitaplığa ekleme
 
 Alp (2026-12-10): "işleri ve diğer şeyleri bir dizine koy … işler daha uygun". Sahada sırasıyla:

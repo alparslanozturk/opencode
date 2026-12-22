@@ -1087,15 +1087,16 @@ os.chmod(dst, 0o600)
 PY
   yesil "  config: $HOME/.config/opencode/opencode.json (izin: 600)"
 
-  # A22 (Alp kararı 2026-09-26): TUI fareyi yakalamasın → seçimi terminal (MobaXterm) yapar, "copy on
-  # select" panoya gerçekten kopyalar. Bedeli: TUI içinde fareyle kaydırma/tıklama yok. Önceden
-  # `mouse:true` yazılmışsa da false'a çekilir (sahada kopyalama bu yüzden çalışmıyordu, 2026-09-28);
-  # fareyi TUI'de isteyen ALP_TUI_FARE=1 ile bu adımı atlar.
-  if [ "${ALP_TUI_FARE:-0}" != "1" ]; then
-    local tui_sonuc
-    tui_sonuc="$("$PY" - "$HOME/.config/opencode/cli.json" << 'PY' 2> /dev/null
+  # Fare (Alp, 2026-12-22: "kaydırma bizde olsun"): upstream varsayılanı mouse:true (packages/tui/src/config/index.tsx
+  # `input.mouse ?? true`); A22 (2026-09-26) MobaXterm seç-kopyala için false yazıyordu. Artık varsayılan AÇIK: tekerlekle
+  # kaydırma TUI'de, kopyalama TUI'nin kendi seçimiyle (sürükle-bırak → panoya) ya da Shift+sürükle (terminalin seçimi).
+  # Kapatmak kalıcıdır: ALP_TUI_FARE=0 ./kur.sh → mouse:false + işaret dosyası (sonraki düz ./kur.sh açmaz);
+  # yeniden açmak: ALP_TUI_FARE=1 ./kur.sh (işareti siler).
+  local tui_sonuc
+  tui_sonuc="$("$PY" - "$HOME/.config/opencode/cli.json" "${ALP_TUI_FARE:-}" << 'PY' 2> /dev/null
 import json, os, sys
-yol = sys.argv[1]
+yol, secim = sys.argv[1], sys.argv[2]
+isaret = os.path.join(os.path.dirname(yol), ".fare-kapali")
 d = {}
 if os.path.exists(yol):
     try:
@@ -1104,19 +1105,24 @@ if os.path.exists(yol):
         print("bozuk"); sys.exit(0)
     if not isinstance(d, dict):
         print("bozuk"); sys.exit(0)
-if d.get("mouse") is False:
-    print("korundu:false"); sys.exit(0)
-d["mouse"] = False
+os.makedirs(os.path.dirname(yol), exist_ok=True)
+if secim == "0":
+    open(isaret, "w").close()
+elif secim == "1" and os.path.exists(isaret):
+    os.remove(isaret)
+istenen = not os.path.exists(isaret)
+if d.get("mouse") is istenen:
+    print("korundu:%s" % ("acik" if istenen else "kapali")); sys.exit(0)
+d["mouse"] = istenen
 json.dump(d, open(yol, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
-print("yazildi")
+print("yazildi:%s" % ("acik" if istenen else "kapali"))
 PY
 )"
-    case "$tui_sonuc" in
-      yazildi) yesil "  tui: ~/.config/opencode/cli.json → mouse: false (seçim terminalde, MobaXterm kopyalar)" ;;
-      korundu:*) yesil "  tui: mouse zaten ayarlı (${tui_sonuc#korundu:}) — dokunulmadı" ;;
-      bozuk) sari "  ! cli.json okunamadı (yorumlu/bozuk JSON?) — mouse ayarı yazılmadı" ;;
-    esac
-  fi
+  case "$tui_sonuc" in
+    yazildi:acik | korundu:acik) yesil "  tui: fare açık (tekerlekle kaydırma; kopya: sürükle-bırak ya da Shift+sürükle) — kapatmak: ALP_TUI_FARE=0 ./kur.sh" ;;
+    yazildi:kapali | korundu:kapali) yesil "  tui: fare kapalı (ALP_TUI_FARE=0 seçimi; seçim/kopya terminalde) — açmak: ALP_TUI_FARE=1 ./kur.sh" ;;
+    bozuk) sari "  ! cli.json okunamadı (yorumlu/bozuk JSON?) — mouse ayarı yazılmadı" ;;
+  esac
 
   # Fare tekerleği (Alp isteği 2026-11-10): `ocm` = `opencode mini` — upstream'in ana ekrana yazan arayüzü
   # (packages/tui/src/mini/runtime.lifecycle.ts: screenMode "split-footer", useMouse false). Çıktı terminalin
@@ -1659,14 +1665,13 @@ kontrol_kurulum() {
     satir "AGENTS" hata "AGENTS.md kurulu degil (kurum kurallari yuklenmez) — ./kur.sh"
     sorun_kaydet "AGENTS.md kurulu degil — ./kur.sh calistir"
   fi
-  # A22: fare yakalama kapalıysa seçimi terminal (MobaXterm) yapar ve panoya kopyalar.
-  # opencode 2.x TUI ayarı cli.json'da (tui.json yalnız bir kez dönüştürülür; OPENCODE_DISABLE_MOUSE 2.x'te yok).
-  if grep -Eq '"mouse"[[:space:]]*:[[:space:]]*false' "$ayar_dizin/cli.json" 2> /dev/null; then
-    satir "fare" ok "kapali (cli.json mouse:false) — secim/kopyalama terminalde"
-  elif grep -Eq '"mouse"[[:space:]]*:[[:space:]]*true' "$ayar_dizin/cli.json" 2> /dev/null; then
-    satir "fare" uyar "cli.json mouse:true — TUI fareyi yakalar, MobaXterm kopyalamaz"
+  # Fare: varsayılan açık (2026-12-22); kapalıysa kullanıcının ALP_TUI_FARE=0 seçimi.
+  if grep -Eq '"mouse"[[:space:]]*:[[:space:]]*true' "$ayar_dizin/cli.json" 2> /dev/null; then
+    satir "fare" ok "acik — tekerlekle kaydirma; kopya: surukle-birak ya da Shift+surukle"
+  elif grep -Eq '"mouse"[[:space:]]*:[[:space:]]*false' "$ayar_dizin/cli.json" 2> /dev/null; then
+    satir "fare" ok "kapali (ALP_TUI_FARE=0 secimi) — acmak: ALP_TUI_FARE=1 ./kur.sh"
   else
-    satir "fare" uyar "cli.json'da mouse ayari yok — TUI fareyi yakalar (./kur.sh ile duzelir)"
+    satir "fare" ok "cli.json'da mouse ayari yok — upstream varsayilani (acik)"
   fi
   # Güvenlik kilitleri + audit (ADR-0004/0005): eklenti ve içe aktardığı lib/ dosyaları yerinde mi? Biri eksikse
   # opencode eklentiyi YÜKLEYEMEZ ve kilitler SESSİZCE devre dışı kalır — bu yüzden hata satırı.
@@ -2471,6 +2476,8 @@ Alt komutlar:
   derle      yalniz kaynaktan derler (kurulum/kisayol yok)  [--bin-kopyala | --kurulum-yok]
   kontrol    yalniz kontrol/teshis raporu (salt okunur: kurulum + kurum AI ucu)
   davranis   modelin davranis testi (kuru kip: komut calismaz; --ad <x>, --tekrar <n>, --ayrintili)
+  karne      tek sayfa karne: davranis (kategori basina) + beceriler + kurum kitapligi (playbook denetimi)
+             [--bolum beceri,kitaplik] [--kitaplik <dizin>] [--tekrar <n>] — fotografini cekip gonderin
   yardim     bu ekran  (-h | --help)
 
 Secenekler (kur/varsayilan akista kontrol asamasina aktarilir):
@@ -2496,6 +2503,11 @@ ana() {
   if [ "${1:-}" = "davranis" ]; then
     shift
     exec python3 -I "$KOK/script/davranis-test.py" "$@"
+  fi
+  # Karne (Alp 2026-12-22): davranış + beceri + kitaplık tek sayfada; yalnız okur.
+  if [ "${1:-}" = "karne" ]; then
+    shift
+    exec python3 -I "$KOK/script/karne.py" "$@"
   fi
   while [ $# -gt 0 ]; do
     case "$1" in

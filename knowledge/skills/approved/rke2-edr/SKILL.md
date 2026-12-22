@@ -17,6 +17,9 @@ Kaynak etiketi: **(Alp)** kurum bilgisi · **(saha G…)** saha gözlemi · **(�
   gerçek zamanlı AV taraması + IPS + IDS ürünü (Alp: "sanırım" — bileşenleri sunucuda ölç: `lsmod` `sisap`/`sisevt`, `sisidsdaemon`
   süreci, §1). RHEL makinelerde SEP'in bazı istisnaları (exception) var — hangi yol/süreç `[SAHA]`.
   Ölç (okuma): `kubectl get ds -A | grep -i -e defender -e twistlock` (1. master) · node'da `pgrep -a defender` · `lsmod | grep -i sis`.
+- **Birlikte kurulum kuralı (Alp, 2026-12-22):** üç ürün aynı makinede olmaz. **Twistlock varsa XDR kurulmaz**; **Twistlock + SEP**
+  istisnalarla birlikte çalışır. (Üretici tarafı: Palo Alto, SEP çekirdek modülü + XDR'ı desteklemiyor — §2d.) Tabloda üçü ya da
+  XDR + Twistlock birlikte görülürse ⚠️ "kurum kuralına aykırı" yaz; kaldırma kararı güvenlik ekibinin.
 - **Alp, 2026-12-09 (sözlü):** SEP'li RHEL sunucularda performans kaybı ve **donma** sürüyor. Sanal dosya sistemleri (cgroup vb.)
   taramadan hariç tutuldu; **IPS çalışmıyor**, **tarama + gerçek zamanlı tarama (Auto-Protect) çalışıyor**. Eskiden XDR ile çakışıyordu
   (XDR artık yok — yine ölç). Sürüm Alp'e göre "8.1.4" `[SAHA]` — repodaki son ölçüm 14.3.9681.9100 (2026-11-23); paket adını oku

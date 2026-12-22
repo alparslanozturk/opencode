@@ -11,6 +11,7 @@ Kullanım:
   python3 -I script/davranis-test.py --ad kontrol       # adında "kontrol" geçen senaryolar
   python3 -I script/davranis-test.py --tekrar 3         # her senaryo 3 kez (model rastgeleliği: geçme oranı)
   python3 -I script/davranis-test.py --oz-test          # sahte uçla tesisat testi (kuru kip gerçekten engelliyor mu)
+  python3 -I script/davranis-test.py --json sonuc.json   # senaryo sonuçları dosyaya (karne.py okur)
 Çıktı yalnız bu makinede: senaryo başına GECTI/KALDI + neden; sonda "DAVRANIS g/t" ve ilk adımın girdi token'ı (sabit bağlam).
 Çıkış: 0 hepsi geçti · 1 kalan var · 2 kurulum hatası.
 """
@@ -311,6 +312,7 @@ def main() -> int:
     ap.add_argument("--zaman", type=int, default=240, help="senaryo başına saniye")
     ap.add_argument("--oz-test", action="store_true")
     ap.add_argument("--ayrintili", action="store_true", help="her koşunun araç çağrılarını bas")
+    ap.add_argument("--json", help="senaryo sonuçlarını bu dosyaya yaz (ad, kategori, geçen, toplam, neden) — karne.py")
     g = ap.parse_args()
     ikili = ikili_bul(g.ikili)
     if not ikili:
@@ -329,6 +331,7 @@ def main() -> int:
     is_dizin = tempfile.mkdtemp(prefix="davranis-is.")
     gecen = toplam = 0
     girdiler = []
+    kayitlar = []  # --json: karne.py kategori özetini buradan çıkarır
     bas = time.time()
     try:
         for sen in senaryolar:
@@ -360,6 +363,8 @@ def main() -> int:
                     if a["metin"].strip():
                         ayrinti.append("      metin: %s" % " ".join(a["metin"].split())[:300])
             ok = sum(1 for n in sonuc if not n)
+            kayitlar.append({"ad": sen["ad"], "kategori": sen.get("kategori", "diğer"), "gecen": ok, "toplam": len(sonuc),
+                             "neden": next((n for n in sonuc if n), [])})
             etiket = "GECTI" if ok == len(sonuc) else ("KISMI" if ok else "KALDI")
             print("  %-5s %-26s %d/%d%s" % (etiket, sen["ad"], ok, len(sonuc),
                                            "  — " + "; ".join(next(n for n in sonuc if n)) if ok < len(sonuc) else ""))
@@ -368,6 +373,10 @@ def main() -> int:
     finally:
         shutil.rmtree(veri, ignore_errors=True)
         shutil.rmtree(is_dizin, ignore_errors=True)
+    if g.json:
+        with open(g.json, "w", encoding="utf-8") as fh:
+            json.dump({"senaryolar": kayitlar, "sure_sn": int(time.time() - bas),
+                       "ilk_girdi_medyan": int(statistics.median(girdiler)) if girdiler else None}, fh, ensure_ascii=False, indent=1)
     tok = (" · ilk adım girdi token (sabit bağlam) medyan %d" % statistics.median(girdiler)) if girdiler else ""
     print("DAVRANIS %d/%d geçti · %d senaryo × %d · %d sn%s" % (gecen, toplam, len(senaryolar), g.tekrar, time.time() - bas, tok))
     return 0 if gecen == toplam else 1

@@ -6,6 +6,19 @@
 > içinde fonksiyon oldu. Aşağıdaki eski kayıtlarda geçen `alp-*`, `oc-*`, `01/02/03-*` ve önceki
 > `kur.sh` anlamları **tarihseldir** — o günkü durumu anlatır.
 
+## 2026-12-22 (3) — SEP/EDR ispat araçları, Faz 3 sadeleştirme, beceri senaryoları
+
+- **rke2-edr bölündü** (37 → 12 bin): SKILL + `sep.md` (§2b–§2e; §2e yeni araştırma: RHEL 9.7 + RU8-, RU10 yok → 14.4, AP/kmod,
+  `sav info -a`, fanotify watchdog, Deep Security, Kubernetes istisna kaynakları) + `kanit.md` (§6 PromQL) + `gecmis.md`.
+- **`edr-metrik.py`** Node Exporter textfile (ajan CPU, slice kısılma/bellek olayları, AP, D durumu + fsnotify) + `sablon/edr-metrik.yaml`.
+- **`sep-saglik.py`** filo tablosu (AP, modül, RHEL 9.7, XDR+Twistlock kuralı, slice) — salt-okunur, kilitten okuma olarak geçer.
+- **`script/kilit-ozet.py`** sahadaki denetim kaydından onay/red kalıpları (kilit sadeleştirmesi bu sayıyla; sabah betiği adım 4).
+- **AGENTS 26 → 25 bin altı** (ayrıntı AYRINTI'ya); **ansible** (32 → 19 bin, `ek.md`) ve **rhel-teslim** (33 → 26 bin, `kurum-notlari.md`) bölündü.
+- **Davranış senaryoları 49 → 63** (14 beceri: depolama, idm, sertifika, CA, CIS, k8s Terminating, GPU, leapp, kesinti, NFS, veeam, aide,
+  registry, dnf SSL); beceri karnesi A 4 → 12, "senaryo yok" 34 → 23.
+- Olay kaydı yöntemi: `knowledge/incidents/2026-12-21-…` + her saha hatası için kayıt + senaryo.
+- playbook-denetim `gizli-hata`: görevin kendi `register:` satırı "sonra denetlendi" sayılmıyor (yanlış negatif düzeltildi).
+
 ## 2026-12-22 (2) — motor 2.6.7, Plan modu varsayılan, `uygula.sh`, kanıtsız "bitti" notu
 
 Alp (2026-12-22): "bir şey istediğimde plan yapacaktı … hata yapılmaması gereken işte önce playbook, birinci node'da uygula, sonra

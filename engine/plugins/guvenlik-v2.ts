@@ -23,6 +23,7 @@ import { deriveTarget, truncate } from "./lib/maskele"
 import { bulguOnaysizKomut, kesinOkuma, kilitDenetle, onaysizYetki, planKapsami } from "./lib/kilit"
 import type { KilitKarari, Yetki } from "./lib/kilit"
 import { calismaKoku, disDizinNotu, hafizaEki, isYoluBul, yapilanEkle } from "./lib/hafiza"
+import { PLAN_AJANI, dogrulamaMi, kanitsizBittiEki, planModuKarari } from "./lib/plan"
 import { itirazEki, kesilenArac, kesilenEki, DONGU_ESIK, donguMesaji, baglamBoyutu, uzunOturumEki } from "./lib/itiraz"
 import { STALE_PENDING_MS, beceriCommit, denetimYazici, oneriyleTamamla, planHedefiIsle, sha256, sonAsistanMetni, sonKullaniciMetni, yetkiIsle, yetkiSakla, yetkiYukle } from "./lib/denetim"
 
@@ -30,10 +31,11 @@ import { STALE_PENDING_MS, beceriCommit, denetimYazici, oneriyleTamamla, planHed
 interface AracOncesi {
   tool: string
   readonly sessionID: string
+  readonly agent?: string // 2.6.x: çağrıyı yapan ajan ("plan" / "build" …)
   readonly id: string
   input: unknown
 }
-type AracSonrasi = { readonly tool: string; readonly sessionID: string; readonly id: string; readonly input: unknown } & (
+type AracSonrasi = { readonly tool: string; readonly sessionID: string; readonly id: string; readonly input: unknown; readonly agent?: string } & (
   | { readonly status: "completed"; result: { content?: unknown; output?: unknown } }
   | { readonly status: "error"; error: { message?: string } }
 )
@@ -147,6 +149,7 @@ export async function guvenlikKur(ctx: Baglam) {
   const kesilenler = new Map<string, string[]>()
   const komutSayac = new Map<string, number>() // kök sessionID → son kullanıcı mesajından beri bash çağrısı (döngü kesici)
   const baglamlar = new Map<string, number>() // kök sessionID → son model isteğindeki bağlam boyutu (karakter; uzun oturum notu)
+  const dogrulanmamis = new Map<string, string>() // kök sessionID → doğrulaması yapılmamış son değişiklik komutu (lib/plan.ts)
   const uzunUyari = new Map<string, number>() // kök sessionID → son uzun oturum notunun verildiği boyut
   const planUyarildi = new Set<string>() // kök sessionID + iş dizini: "önce plan" hatırlatması bir kez
   const DEFTER = /\b(is-kaydi|is-envanter|is-durum|filo-tablo)\.py\b/ // iş defteri betikleri: hafızaya yazılmaz (kendileri kayıt tutar)
@@ -205,6 +208,7 @@ export async function guvenlikKur(ctx: Baglam) {
       komutSayac.delete(sessionID)
       baglamlar.delete(sessionID)
       uzunUyari.delete(sessionID)
+      dogrulanmamis.delete(sessionID)
       for (const [id, root] of kokler) {
         if (id === sessionID || root === sessionID) {
           kokler.delete(id)
@@ -239,7 +243,10 @@ export async function guvenlikKur(ctx: Baglam) {
       const boyut = baglamlar.get(k) ?? 0
       const uzun = uzunOturumEki(boyut, uzunUyari.get(k) ?? 0)
       if (uzun) uzunUyari.set(k, boyut)
-      const not = kesik + itirazEki(e.prompt.text ?? "") + uzun
+      // Kanıtsız "bitti" (lib/plan.ts): önceki turda değişiklik oldu, ardından doğrulama komutu yok → bir kez hatırlat
+      const kanitsiz = kanitsizBittiEki(dogrulanmamis.get(k))
+      dogrulanmamis.delete(k)
+      const not = kesik + itirazEki(e.prompt.text ?? "") + uzun + kanitsiz
       if (not) e.prompt.text = (e.prompt.text ?? "") + not
       // İş hafızası: ilk mesajda anılan işin özeti ya da "devam" isteğinde bitmemiş işler (yetki ayrıştırmasından SONRA — özet yetki sayılmaz)
       if (!hatirlatilan.has(k)) {
@@ -297,6 +304,28 @@ export async function guvenlikKur(ctx: Baglam) {
       kararlar.delete(`${e.sessionID}:${e.id}`) // aynı kimlik yeniden gelirse eski karar taşınmasın
       sorulanlar.delete(`${e.sessionID}:${e.id}`)
       okumalar.delete(`${e.sessionID}:${e.id}`)
+      // Plan modu (lib/plan.ts): varsayılan ajan "plan" — okuma ve kit betikleri serbest, değişiklik komutu çalışmaz.
+      if (ENFORCE && e.agent === PLAN_AJANI && tool === "bash" && typeof args.command === "string") {
+        const mesaj = planModuKarari(args.command, calismaDizini)
+        if (mesaj) {
+          yaz({
+            timestamp: new Date().toISOString(),
+            sessionID: e.sessionID,
+            tool: e.tool,
+            argsHash,
+            target: truncate(`PLAN :: ${target}`),
+            resultStatus: "denied",
+            policyDecision: "deny",
+            latencyMs: 0,
+            outputSha256: null,
+            model: model(e.sessionID),
+            yetki,
+          })
+          if (!IZIN_SORAN.has(e.tool)) throw new Error(mesaj)
+          kararlar.set(`${e.sessionID}:${e.id}`, { kilit: "PLAN", mesaj })
+          return
+        }
+      }
       if (!kilit && tool === "bash" && typeof args.command === "string" && kesinOkuma(args.command, calismaDizini))
         okumalar.add(`${e.sessionID}:${e.id}`)
       // BULGU yetkisi (Alp, 2026-11-13): kilidin geçirdiği her çağrı (listedeki sunucu, yerel iş dosyası) sorusuz çalışır.
@@ -427,6 +456,7 @@ export async function guvenlikKur(ctx: Baglam) {
         yetki,
       })
       if (process.env.OPS_DAVRANIS_KURU !== "1") hafizaKaydi(e)
+      dogrulamaIzle(e)
       // after hiç gelmeyen (izin reddi vb.) askıdaki çağrıları kapat — audit zincirinde kaybolmasın.
       const simdi = Date.now()
       for (const [a, c] of bekleyen) {
@@ -452,6 +482,18 @@ export async function guvenlikKur(ctx: Baglam) {
       const o = e.result.output
       e.result.content = [{ type: "text", text: typeof o === "string" ? o : JSON.stringify(o ?? "") }, { type: "text", text: not }]
     }
+  }
+
+  // Kanıtsız "bitti" izleme: tamamlanan değişiklik komutu → doğrulanmamış; ardından okuma/doğrulama → temiz.
+  function dogrulamaIzle(e: AracSonrasi) {
+    if (e.status !== "completed") return
+    const { tool, args } = arac1x(e.tool, e.input)
+    if (tool !== "bash" || typeof args.command !== "string" || DEFTER.test(args.command)) return
+    const k = kokler.get(e.sessionID) ?? e.sessionID
+    const icerik = e.result?.content
+    const cikti = typeof icerik === "string" ? icerik : JSON.stringify(icerik ?? e.result?.output ?? "")
+    if (dogrulamaMi(args.command, cikti, calismaDizini)) dogrulanmamis.delete(k)
+    else dogrulanmamis.set(k, args.command)
   }
 
   // İş hafızası: değişiklik komutu/dosya yazımı → işin memory.md "Yapılanlar". İş = komuttaki iş yolu, yoksa oturumun son işi.

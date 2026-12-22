@@ -6,6 +6,23 @@
 > içinde fonksiyon oldu. Aşağıdaki eski kayıtlarda geçen `alp-*`, `oc-*`, `01/02/03-*` ve önceki
 > `kur.sh` anlamları **tarihseldir** — o günkü durumu anlatır.
 
+## 2026-12-22 (2) — motor 2.6.7, Plan modu varsayılan, `uygula.sh`, kanıtsız "bitti" notu
+
+Alp (2026-12-22): "bir şey istediğimde plan yapacaktı … hata yapılmaması gereken işte önce playbook, birinci node'da uygula, sonra
+adım adım … yaptım deyip yapmaması". Sahada: `cd ~/ai/opencode && git pull && bash temp/sabah-20261223.sh` (7 adım, ekran görüntüsü).
+- **Motor 2.4.5 → 2.6.7** (10 sürüm, çakışmasız; yamalar yerinde). Doğrulama: typecheck 19/19, core yalnız bilinen 5 başarısızlık, derle,
+  smoke-ikili GECTI, eklenti 488/0.
+- **Plan modu varsayılan** (`default_agent: plan` — opencode'un kendi Plan ajanı): okuma ve kit okuma betikleri çalışır, değişiklik komutu
+  çalışmaz ("PLAN MODU" — `engine/plugins/lib/plan.ts`); dosya yazmayı upstream zaten kapatıyor. Uygulamak: Tab → Build, "yap".
+- **`ansible/uygula.sh`**: `kontrol` (sözdizimi + denetim + ilk sunucuda --check --diff) → `ilk` (ilk sunucu + ikinci koşu --check
+  changed=0 + `--dogrula`) → `kalan` (tek tek, ilk hatada durur). Aşama sırası durum dosyasıyla zorunlu; playbook değişirse baştan.
+  İlk sunucu = kullanıcının yazdığı sırada ilki (ansible --list-hosts sırası koşudan koşuya değişiyordu — ölçüldü). Her aşama
+  `DOĞRULAMA: GEÇTİ/KALDI` basar. Test: gerçek ansible (connection=local) 17 durum.
+- **Kanıtsız "bitti":** değişiklik komutundan sonra okuma/doğrulama çalışmadıysa sonraki kullanıcı mesajına bir kez
+  "[otomatik hatırlatma] doğrulama komutu çalışmadı" notu.
+- AGENTS: Ana prensip 0 (Plan modu) ve Değişiklik işi 5 (`uygula.sh`) yeniden yazıldı; ansible §0 adım 5–7 `uygula.sh`.
+- Davranış senaryosu `uygula-sirasi` (48).
+
 ## 2026-12-22 — KARNE (`./kur.sh karne`), fare varsayılan açık, playbook denetimine B300 kuralları
 
 Alp (2026-12-22): "karne çok önemli … sahada şu dosyaların yanlış diyebilir … her beceri için karne". Sahada:

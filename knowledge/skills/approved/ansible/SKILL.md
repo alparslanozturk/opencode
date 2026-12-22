@@ -85,10 +85,14 @@ Sıra — her adımda dur, kullanıcının o adım için onayını al:
    geliyorsa katalog söyler → `is-envanter.py <numara> <sunucu> --ad <o grup>`. Uymuyorsa iş dizinine kopyala ya da yaz — **tek kullanımlık**;
    sonraki işte yeniden kullanmadan önce `playbook-katalog.py --fark <kopya>`. `ansible … -m shell -a "dnf update -y | tail"` değişiklik yolu **değil**
    (`| tail` çıkış kodunu yutar — hata "ok" görünür, G26).
-5. **Denetim:** `playbook-denetim.py` + `--syntax-check` + `--list-hosts` → planı `logs/plan.md`'ye yaz, kullanıcıya göster, **onay bekle**.
-6. **Önce tek sunucu:** §1c standart komutu `-l <sunucu>` ile → `is-durum.py isler/dn/<numara>` + hedefte doğrula, kullanıcıya göster.
-   Olmadıysa playbook'u düzelt, yine tek sunucu. **Yarıda bırakıp `ssh`/`sleep` ile elle devam etme** — playbook'u düzelt, yeniden koş.
-7. **Kalanlar kullanıcının dediği hızda** (§1c tablo): "devam/sırayla", "ilk 3'ü", "%10'u", "hızlı". Bir onay sonrakini kapsamaz.
+5. **Kontrol:** `bash $B/ansible/uygula.sh kontrol <playbook> isler/dn/<numara>/hosts.ini <sunucular> [-- -e …]` — sözdizimi +
+   `playbook-denetim.py` (ENGEL → durur) + hedef listesi + **ilk sunucuda `--check --diff`**; hiçbir şey değişmez. Planı `logs/plan.md`'ye
+   yaz, çıktıyla göster, **onay bekle**. (İlk sunucu = kullanıcının yazdığı sırada ilki; durum dosyasına yazılır, sonraki aşamalarda sabit.)
+6. **İlk sunucu:** `uygula.sh ilk …` (aynı argümanlar; `--dogrula '<salt-okunur komut>'` ile hedefte ölçüm, ör. `chronyc sources`) →
+   uygular, ikinci koşu `--check` changed=0 + doğrulama komutu → `DOĞRULAMA: GEÇTİ/KALDI`. KALDI → playbook'u düzelt, baştan `kontrol`.
+   **Yarıda bırakıp `ssh`/`sleep` ile elle devam etme.** Playbook değişirse betik baştan `kontrol` ister.
+7. **Kalanlar:** `uygula.sh kalan …` — tek tek uygular + doğrular, **ilk hatada durur**. Kullanıcı "ilk 3'ü" derse `<sunucular>`'ı daralt.
+   Bir onay sonrakini kapsamaz. Aşama logları `<playbook dizini>/.uygula/`.
 8. **Kitaplığa ekleme** (Alp, 2026-12-10: "playbook denenmiş olur"): iş dizininde yazılan playbook bütün hedeflerde bitti **ve** hedefte
    doğrulandıysa (is-durum hepsi ✅ + doğrulama komutu çıktısı) sor: "`<ad>.yaml` kitaplığa eklensin mi?" Evet → `ansible/playbooks/<ad>.yaml`
    (aynı ad varsa önce `playbook-katalog.py --fark`, üstüne yazma — kullanıcı seçer), dosyanın başına tek yorum satırı:

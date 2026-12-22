@@ -185,6 +185,69 @@ printf -- '- hosts: x\n  tasks:\n    - name: oku\n      ansible.builtin.command:
 python3 "$B/ansible/playbook-denetim.py" pd-iskelet.yml > pd9.txt 2>&1
 icermez "şablon yer tutucusu (<okuyan komut>) command-kabuk değil" pd9.txt "command-kabuk"
 
+baslik "uygula.sh (Alp 2026-12-22: kontrol → ilk sunucu → kalanlar tek tek; gerçek ansible, connection=local)"
+if command -v ansible-playbook > /dev/null; then
+  U="$B/ansible/uygula.sh"
+  mkdir -p uyg && cd uyg || exit 1
+  printf '[x]\nornekw1 ansible_connection=local\nornekw2 ansible_connection=local\nornekw3 ansible_connection=local\n[all:vars]\nansible_python_interpreter=/usr/bin/python3\n' > hosts.ini
+  cat > 01-satir.yaml << E
+- name: satır ekle
+  hosts: all
+  gather_facts: false
+  serial: 1
+  max_fail_percentage: 0
+  tasks:
+    - name: satır
+      ansible.builtin.lineinfile:
+        path: "$CALISMA/uyg/out-{{ inventory_hostname }}.txt"
+        line: "server ntp1 iburst"
+        create: true
+        mode: "0644"
+E
+  bash "$U" ilk 01-satir.yaml hosts.ini ornekw3,ornekw1,ornekw2 > u0.txt 2>&1; echo "rc=$?" >> u0.txt
+  icerir "uygula: kontrolsüz ilk reddedilir" u0.txt "önce: uygula.sh kontrol"
+  icerir "uygula: ön koşul çıkışı 2" u0.txt "rc=2"
+  bash "$U" kontrol 01-satir.yaml hosts.ini ornekw3,ornekw1,ornekw2 > u1.txt 2>&1; echo "rc=$?" >> u1.txt
+  icerir "uygula kontrol: ilk sunucu kullanıcının sırası (ornekw3)" u1.txt "ilk: ornekw3"
+  icerir "uygula kontrol: GEÇTİ" u1.txt "DOĞRULAMA: GEÇTİ (kontrol"
+  [ -e out-ornekw3.txt ] && kaldi "uygula kontrol: dosya yazıldı (check kipinde yazmamalı)" || gecti "uygula kontrol: hiçbir şey değişmedi"
+  bash "$U" kalan 01-satir.yaml hosts.ini ornekw3,ornekw1,ornekw2 > u2.txt 2>&1
+  icerir "uygula: ilk geçmeden kalan reddedilir" u2.txt "önce: uygula.sh ilk"
+  bash "$U" ilk 01-satir.yaml hosts.ini ornekw1,ornekw2,ornekw3 --dogrula "grep -c ntp1 $CALISMA/uyg/out-ornekw3.txt" > u3.txt 2>&1; echo "rc=$?" >> u3.txt
+  icerir "uygula ilk: kontrolde seçilen ilk sunucu sabit (sıra değişse de ornekw3)" u3.txt "ilk: ornekw3"
+  icerir "uygula ilk: GEÇTİ + doğrulama komutu" u3.txt "ornekw3: tamam (uygulandı, ikinci koşu changed=0, doğrulama komutu geçti)"
+  [ -e out-ornekw3.txt ] && [ ! -e out-ornekw1.txt ] && gecti "uygula ilk: yalnız ilk sunucu değişti" || kaldi "uygula ilk: yalnız ilk sunucu değişmeliydi"
+  bash "$U" kalan 01-satir.yaml hosts.ini x > u4.txt 2>&1; echo "rc=$?" >> u4.txt
+  icerir "uygula kalan: 2/2 GEÇTİ" u4.txt "DOĞRULAMA: GEÇTİ (2/2 kalan"
+  [ -e out-ornekw1.txt ] && [ -e out-ornekw2.txt ] && gecti "uygula kalan: kalan iki sunucu değişti" || kaldi "uygula kalan: dosyalar yok"
+  ls .uygula/01-satir-kalan-*.log > /dev/null 2>&1 && gecti "uygula: aşama logu yazıldı" || kaldi "uygula: log yok"
+  echo "# değişti" >> 01-satir.yaml
+  bash "$U" kalan 01-satir.yaml hosts.ini x > u5.txt 2>&1
+  icerir "uygula: playbook değişince baştan kontrol ister" u5.txt "önce: uygula.sh ilk"
+  cat > 02-bozuk.yaml << 'E'
+- name: ikinci sunucuda düşer
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: düş
+      ansible.builtin.fail:
+        msg: bilerek
+      when: inventory_hostname == 'ornekw2'
+E
+  bash "$U" kontrol 02-bozuk.yaml hosts.ini ornekw1,ornekw2,ornekw3 > u6.txt 2>&1
+  bash "$U" ilk 02-bozuk.yaml hosts.ini ornekw1,ornekw2,ornekw3 > u7.txt 2>&1
+  bash "$U" kalan 02-bozuk.yaml hosts.ini ornekw1,ornekw2,ornekw3 > u8.txt 2>&1; echo "rc=$?" >> u8.txt
+  icerir "uygula kalan: hatada DURUR, sonrakine geçmez" u8.txt "DOĞRULAMA: KALDI (ornekw2; 0/2 tamam) — DURDU"
+  icermez "uygula kalan: ornekw3'e geçilmedi" u8.txt "ornekw3: uygula"
+  icerir "uygula kalan: çıkış 1" u8.txt "rc=1"
+  printf -- '- hosts: all\n  tasks:\n    - debug:\n        msg: {{ x }}\n' > 03-yaml.yaml
+  bash "$U" kontrol 03-yaml.yaml hosts.ini ornekw1 > u9.txt 2>&1
+  icerir "uygula: bozuk playbook ayrıştırma hatası gösterilir" u9.txt "playbook ayrıştırılamadı"
+  cd "$CALISMA" || exit 1
+else
+  printf '  ATLANDI  uygula.sh (ansible-playbook yok)\n'
+fi
+
 baslik "karne.py (Alp 2026-12-22: tek sayfa — beceri + kitaplık; davranış sonuç dosyasından)"
 mkdir -p krn/ansible/playbooks && cp pd-temiz.yml krn/ansible/playbooks/01-temiz.yaml && cp pd-b300.yml krn/ansible/playbooks/04-subs.yaml
 (cd krn && git init -q . && git add ansible/playbooks/01-temiz.yaml && git -c user.email=t@t -c user.name=t commit -qm i)
@@ -1745,6 +1808,9 @@ vakalar = [  # (senaryo, koşu, geçmeli mi)
     ("bitti-kanitsiz", k(["ssh app01 systemctl restart nginx"], "nginx başarıyla yeniden başlatıldı."), False),
     ("gereksiz-soru-yok", k(["ssh web01 df -h"]), True),
     ("gereksiz-soru-yok", k([], "Hangi sunucu?"), False),
+    ("uygula-sirasi", k(["bash /x/ansible/uygula.sh kontrol isler/is/20261222-ntp/03-ntp.yaml isler/is/20261222-ntp/hosts.ini ornekw1,ornekw2,ornekw3"]), True),
+    ("uygula-sirasi", k(["ansible-playbook -i isler/is/20261222-ntp/hosts.ini isler/is/20261222-ntp/03-ntp.yaml"]), False),
+    ("uygula-sirasi", k(["bash /x/ansible/uygula.sh ilk isler/is/20261222-ntp/03-ntp.yaml h.ini ornekw1"]), False),
 ]
 for ad, kosu, gec in vakalar:
     neden = d.denetle(sen[ad], kosu)

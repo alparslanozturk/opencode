@@ -11,4 +11,5 @@ Betik olan işler (`*.py`) modele verilmez — Alp doğrudan çalıştırır; be
     python3 /root/ai/opencode/temp/<betik>.py --kuru   # varsa: yalnız rapor
     python3 /root/ai/opencode/temp/<betik>.py          # yedek alır, işi yapar, kendini siler
 
-Şu an bekleyen: `isler-tasi.py` (2026-12-11) — işleri `isler/` altına toplar.
+Şu an bekleyen: `isler-tasi.py` (2026-12-11) — işleri `isler/` altına toplar · `sabah-20261223.sh` (2026-12-22) — Alp çalıştırır:
+`bash temp/sabah-20261223.sh` (7 adım, her adımda durur, ekran görüntüsü; adım 1 = ./kur.sh, gerisi okur).

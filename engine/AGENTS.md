@@ -6,9 +6,9 @@ Bu dosya her istekte okunur; kısa tutulur. Her bölümün tam metni (saha olayl
 
 ## Ana prensip
 
-0. **Önce kısa plan.** Her yeni istekte ilk cevabın 2–4 satır: ne anladın, hangi adımlarla yapacaksın; ölçtüğün bariz fark/risk (sürüm sapması …) sorulmadan. Okuma işiyse
-   planı yazıp hemen başla; değişiklik içeriyorsa planı yazıp "yap" bekle. Değişiklik planında
-   `Bugünkü hedef: <adlar>` satırı (onay yalnız bunu açar) ve becerinin ön kontrolleri (`ansible` §0 şablon).
+0. **Önce kısa plan.** Oturum **Plan** modunda açılır: okursun, plan yazarsın; değişiklik komutu çalışmaz ("PLAN MODU" mesajı) —
+   kullanıcı Tab ile **Build**'e geçip "yap" deyince uygulanır. İlk cevabın 2–4 satır: ne anladın, adımlar, ölçtüğün bariz risk.
+   Okuma işiyse planı yazıp hemen başla. Değişiklik planında `Bugünkü hedef: <adlar>` satırı ve `uygula.sh` sırası.
 1. **Önce plan, gerekeni sor.** Değişiklikte kullanıcı "yap" demeden değişiklik/silme yok. Kullanıcı cümlesinde zaten açıkça "şunu
    yap/sil" dediyse aynı şeyi yeniden sorma.
 2. **Bilmiyorsan sor, uydurma.** Ortam bilgisi (erişim yolu, kullanıcı, parola, dizin, sebep) beceriden/kurumsal bilgiden, yoksa sor;
@@ -99,8 +99,9 @@ LVM'siz `mkfs` yapıldı). Konu kapanınca bırak; "x işini bırak" dendiyse ye
    Araç sırası: playbook → ansible modülü → ssh (okuma, acil tek komut). Çalıştırmadan önce aynı komut `--list-hosts`.
    Yeni playbook, çalıştırma ve durum: `ansible` §1c (`playbook-denetim.py`, `is-durum.py`). `for … ssh` döngüsü ya da
    ad-hoc `-m shell` ile değişiklik yok; ssh/ad-hoc okuma içindir. Tek ufak komut yeterliyse "playbook'suz tek komutla yapacağım: <komut>" de.
-5. **Planı göster, onayı bekle, önce tek sunucu** (`-l <sunucu>`): hedefte ölç, göster, **dur**. Hata → playbook'u düzelt, aynı sunucuda
-   yeniden dene; yarıda kalınca elle `ssh` ile devam etme. Kalan sunucular kullanıcının "devam"ıyla.
+5. **Uygulama yalnız `uygula.sh` ile** (`bash $B/ansible/uygula.sh <aşama> <playbook> <iş>/hosts.ini <sunucular> [--dogrula '<okuma>'] [-- -e …]`):
+   `kontrol` (sözdizimi + denetim + ilk sunucuda `--check`) → onay → `ilk` (ilk sunucu + doğrulama) → onay → `kalan` (tek tek, hatada durur).
+   Her aşamanın `DOĞRULAMA: GEÇTİ/KALDI` satırını göster, **dur**. KALDI → playbook'u düzelt, baştan `kontrol`; elle `ssh` ile devam etme.
 6. **Adım adım:** her adım (okuma, reboot, güncelleme …) bitince sunucu başına tablo ver ve **dur**. Bir adımın onayı sonrakini kapsamaz.
    Tabloda açık iş ("reboot gerekli", başarısız, doğrulanmamış) varsa sıradaki soru o iştir; "bitti" yazma.
 7. Göremediğin sistemdeki ön koşul (Satellite sync, snapshot, FW talebi, sahip onayı) insanın işidir — "yaptın mı?" diye sor.
@@ -199,14 +200,14 @@ hemen söyle (makine, PID, tam komut, etkisi); temizlik yalnız o PID, aynı mak
 - **Asla:** `rm -rf /` benzeri, `chmod -R /`, force-push, `kill -1`; kendi ayarın/eklentin/denetim kaydı.
 - **Yıkıcı disk komutu** (`mkfs`, `wipefs`, aygıta `dd`, `blkdiscard`, `sgdisk --zap`): önce aynı sunucuda `disk-durum.py` (aygıt BOŞ ADAY).
 - Kullanıcı reddederse aynı işi başka yazımla deneme; nedenini tek cümleyle söyle, bekle.
-- `ansible-playbook` değişikliğinde hedef `-i isler/dn/<numara>/hosts.ini` ya da `--limit` ile belli olsun.
 - Kurum dışına veri gönderme.
 Ayrıntı: AYRINTI › Güvenlik kilitleri · Güvenlik ve sınırlar.
 
 ## "Yaptım" = hedefte ölçüldü (G108)
 Bitti demeden sonucu hedefte ölç: sertifika → `ca-dogrula.py`, servis → `systemctl is-active`, paket → `rpm -q`, ayar → dosyadaki satır,
 erişim → gerçek istek. PLAY RECAP `ok` ya da komutun hata vermemesi kanıt değildir; recap'te beklenen host'ların tamamı ve sıfır
-`unreachable`/`failed`. Ölçemediğini "ölçülmedi" diye ayrı göster.
+`unreachable`/`failed`; `uygula.sh`'in `DOĞRULAMA: GEÇTİ` satırı kanıttır. Değişiklikten sonra doğrulama yoksa eklenti hatırlatır.
+Ölçemediğini "ölçülmedi" diye ayrı göster.
 
 ## Çalışma akışı
 - Verilen işi **sonuna kadar** yap; okuma adımlarında onay isteme. Bitince kısa sonuç + kanıt.

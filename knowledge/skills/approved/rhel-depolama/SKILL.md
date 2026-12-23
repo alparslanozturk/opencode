@@ -271,6 +271,8 @@ deme (saha 2026-12-01: model böyle abarttı; dracut modülünün adı da `mdrai
    gibi; `mount -a` + `findmnt /models` ile doğrula.
 7. Modeller geri kopyalanır, w3 ile aynı karşılaştırma komutu tekrar koşar; node uncordon (küme sahibi).
 İlk senkron (`resync`) arka planda sürer (`/proc/mdstat`); bitmeden yük vermek mümkün ama o sürede tek ayak — raporda belirt.
+Kullanıcıya izleme komutu verirken boru **tırnak içinde**: `watch -n 5 'mdadm --detail /dev/md0 | grep -iE "resync|state"'` ya da
+`watch -n 5 cat /proc/mdstat` (saha 2026-12-23: tırnaksız `watch … | grep` boruyu watch'ın dışında çalıştırır — Alp düzeltti).
 
 **Ayar iddiaları — kaynaklı (dışarıdan gelen "optimizasyon" metinleri için, Alp 2026-11-23 örnek dosyası):**
 

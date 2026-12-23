@@ -27,6 +27,9 @@ import { PLAN_AJANI, dogrulamaMi, kanitsizBittiEki, planModuKarari } from "./lib
 import { itirazEki, kesilenArac, kesilenEki, DONGU_ESIK, donguMesaji, baglamBoyutu, uzunOturumEki } from "./lib/itiraz"
 import { STALE_PENDING_MS, beceriCommit, denetimYazici, oneriyleTamamla, planHedefiIsle, sha256, sonAsistanMetni, sonKullaniciMetni, yetkiIsle, yetkiSakla, yetkiYukle } from "./lib/denetim"
 
+// Kanıtsız "bitti" izlemesinde değişiklik sayılan fiiller (modül düzeyinde: guvenlikKur içindeki return'den sonra tanımlanırsa TDZ hatası)
+const DEGISIKLIK_FIILI = /\b(systemctl\s+(start|stop|restart|reload|enable|disable|mask)|dnf\s+(-y\s+)?(install|remove|erase|update|upgrade|downgrade)|yum\s+(-y\s+)?(install|remove|update)|rpm\s+-[iUFe]|ansible-playbook(?![^|;]*(--check|--syntax-check|--list-hosts|\s-C\b))|sed\s+-i|nmcli\s+(con|connection)\s+(mod|modify|up|down|add|delete)|mdadm\s+--(create|grow|add|remove)|mkfs|lvextend|lvcreate|xfs_growfs|resize2fs|(u)?mount\s|subscription-manager\s+(register|repos|attach)|useradd|usermod|chmod|chown|reboot|sysctl\s+-w|update-ca-trust|ipa-client-install|uygula\.sh\s+(ilk|kalan))\b|(^|[\s;&|"'])(cp|mv|rm|tee|install|ln|rsync|scp)\s|>\s*\/(etc|opt|usr|var|models|root)\//
+
 // --- 2.x eklenti bağlamının kullandığımız kadarı (@opencode/plugin promise API) ---
 interface AracOncesi {
   tool: string
@@ -468,7 +471,7 @@ export async function guvenlikKur(ctx: Baglam) {
         yetki,
       })
       if (process.env.OPS_DAVRANIS_KURU !== "1") hafizaKaydi(e)
-      dogrulamaIzle(e)
+      dogrulamaIzle(e, Boolean(soru))
       // after hiç gelmeyen (izin reddi vb.) askıdaki çağrıları kapat — audit zincirinde kaybolmasın.
       const simdi = Date.now()
       for (const [a, c] of bekleyen) {
@@ -505,7 +508,7 @@ export async function guvenlikKur(ctx: Baglam) {
   }
 
   // Kanıtsız "bitti" izleme: tamamlanan değişiklik komutu → doğrulanmamış; ardından okuma/doğrulama → temiz.
-  function dogrulamaIzle(e: AracSonrasi) {
+  function dogrulamaIzle(e: AracSonrasi, onayli: boolean) {
     if (e.status !== "completed") return
     const { tool, args } = arac1x(e.tool, e.input)
     if (tool !== "bash" || typeof args.command !== "string" || DEFTER.test(args.command)) return
@@ -514,7 +517,10 @@ export async function guvenlikKur(ctx: Baglam) {
     const cikti = typeof icerik === "string" ? icerik : JSON.stringify(icerik ?? e.result?.output ?? "")
     if (dogrulamaMi(args.command, cikti, calismaDizini)) dogrulanmamis.delete(k)
     // değişiklik hiç uygulanamadıysa (erişilemedi / düştü) doğrulanacak bir şey yok — hatırlatma gürültüsü olmasın (saha 2026-12-23)
-    else if (!/UNREACHABLE!|unreachable=[1-9]|failed=[1-9]|FAILED!|Connection timed out|No route to host/.test(cikti)) dogrulanmamis.set(k, args.command)
+    // yalnız gerçekten değişiklik olan komut izlenir: onay ekranından geçen ya da bilinen değişiklik fiili — okunması bilinmeyen her komut
+    // (pip list, özel araç …) "değişiklik" sayılmaz (saha 2026-12-23: nvidia-smi sorgusundan sonra yanlış hatırlatma)
+    else if ((onayli || DEGISIKLIK_FIILI.test(args.command)) &&
+      !/UNREACHABLE!|unreachable=[1-9]|failed=[1-9]|FAILED!|Connection timed out|No route to host/.test(cikti)) dogrulanmamis.set(k, args.command)
   }
 
   // İş hafızası: değişiklik komutu/dosya yazımı → işin memory.md "Yapılanlar". İş = komuttaki iş yolu, yoksa oturumun son işi.

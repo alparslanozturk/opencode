@@ -1,0 +1,161 @@
+---
+# ŞABLON — NVIDIA sürücüsü .run ile (açık modül) + Fabric Manager + kalıcı persistence + doğrulama (rhel-gpu-surucu run-kurulum.md;
+# saha 2026-12-23 B300). İş dizinine kopyala, değerleri ver, uygula.sh ile koş:
+#   bash $B/ansible/uygula.sh kontrol <iş>/NN-nvidia-run.yaml <iş>/hosts.ini <sunucular> -- \
+#     -e surucu_surum=580.82.07 -e gpu_sayisi=8 [-e fm_rpm=/models/nvidia/nvidia-fabricmanager-580.82.07-1.x86_64.rpm] [-e reboot_dogrula=true]
+# Dosyalar ÖNCEDEN /models/nvidia/ altında (kontrol makinesinden copy/rsync). Sunucudan sunucuya kopya yok.
+# Kurulum/reboot iş yükünü düşürür — canlı node'da drain + yetki. Hata gizlenmez (ignore_errors yok).
+
+- name: "NVIDIA {{ surucu_surum | default('?') }} (.run, açık modül)"
+  hosts: all
+  become: true
+  gather_facts: false
+  serial: "{{ dilim | default(1) }}"
+  max_fail_percentage: 0
+  vars:
+    surucu_run: "/models/nvidia/NVIDIA-Linux-x86_64-{{ surucu_surum }}.run"
+    fm_rpm: ""
+    reboot_dogrula: false
+    durum_oku: |
+      set -o pipefail
+      echo "cekirdek=$(uname -r)"
+      for a in tar zstd bzip2 gcc make; do command -v "$a" >/dev/null && echo "arac_$a=var" || echo "arac_$a=yok"; done
+      rpm -q "kernel-devel-$(uname -r)" >/dev/null 2>&1 && echo "kernel_devel=var" || echo "kernel_devel=yok"
+      echo "surum=$(sed -n 's/.*Kernel Module.* \([0-9][0-9.]*\) .*/\1/p' /proc/driver/nvidia/version 2>/dev/null | head -1)"
+      echo "lisans=$(modinfo -F license nvidia 2>/dev/null | head -1)"
+      echo "gpu=$(nvidia-smi -L 2>/dev/null | grep -c '^GPU' || true)"
+      echo "pm_kapali=$(nvidia-smi --query-gpu=persistence_mode --format=csv,noheader 2>/dev/null | grep -vc Enabled || true)"
+      echo "fm=$(systemctl is-active nvidia-fabricmanager 2>/dev/null || true)"
+      echo "pd=$(systemctl is-active nvidia-persistenced 2>/dev/null || true)"
+      echo "pd_birim=$(systemctl list-unit-files nvidia-persistenced.service --no-legend 2>/dev/null | grep -c nvidia-persistenced || true)"
+
+  tasks:
+    - name: Değerler verilmiş mi
+      ansible.builtin.assert:
+        that:
+          - surucu_surum | default('') | length > 0
+          - gpu_sayisi | default(0) | int > 0
+        fail_msg: "-e surucu_surum=<580.82.07> -e gpu_sayisi=<8> gerekli — kurumsal bilgiden / kullanıcıdan; tahmin etme."
+
+    - name: Sürücü dosyası sunucuda mı
+      ansible.builtin.stat:
+        path: "{{ surucu_run }}"
+      register: run_dosya
+
+    - name: Dosya yoksa dur
+      ansible.builtin.assert:
+        that: run_dosya.stat.exists
+        fail_msg: "{{ surucu_run }} yok — önce kontrol makinesinden /models/nvidia/'ya dağıt (ansible copy/rsync); başka sunucudan kopyalama."
+
+    - name: Önce — durum (salt-okunur)
+      ansible.builtin.shell: "{{ durum_oku }}"
+      args:
+        executable: /bin/bash
+      register: once
+      changed_when: false
+      check_mode: false
+
+    - name: Durumu yorumla
+      ansible.builtin.set_fact:
+        o: "{{ dict(once.stdout_lines | select('search', '=') | map('regex_replace', '^([^=]+)=(.*)$', '\\1\u0001\\2') | map('split', '\u0001')) }}"
+
+    - name: Ön koşul — tar, zstd, gcc, make, kernel-devel (çalışan çekirdekle aynı)
+      ansible.builtin.assert:
+        that:
+          - o.arac_tar == 'var'
+          - o.arac_gcc == 'var'
+          - o.arac_make == 'var'
+          - o.kernel_devel == 'var'
+          - (o.pd_birim | int > 0) or o.arac_bzip2 == 'var'
+        fail_msg: >-
+          Eksik: {{ once.stdout_lines | select('search', '=yok$') | list }} — paket playbook'una ekle (tar, gcc, make, elfutils-libelf-devel, bzip2,
+          kernel-devel-{{ o.cekirdek }}); sürümsüz kernel-devel YAZMA. "Extraction failed" = tar yok (saha 2026-12-23).
+
+    - name: Karar
+      ansible.builtin.set_fact:
+        dogru_kurulu: "{{ o.surum == surucu_surum and o.lisans == 'Dual MIT/GPL' and o.gpu | int == gpu_sayisi | int }}"
+        yanlis_kurulu: "{{ o.lisans | length > 0 and (o.lisans != 'Dual MIT/GPL' or o.surum != surucu_surum) }}"
+
+    - name: Plan
+      ansible.builtin.debug:
+        msg: >-
+          önce: sürüm={{ o.surum or '-' }} lisans={{ o.lisans or '-' }} gpu={{ o.gpu }} fm={{ o.fm }} persistenced={{ o.pd }} →
+          {{ 'sürücü DOĞRU, dokunulmayacak' if dogru_kurulu else (('kaldır + reboot + ' if yanlis_kurulu else '') ~ 'kur (açık modül)') }}
+          · FM {{ 'rpm kurulacak' if fm_rpm | length > 0 else 'rpm verilmedi' }} · persistence birimi {{ 'var' if o.pd_birim | int > 0 else 'kurulacak' }}
+
+    - name: Yanlış kurulumu kaldır (kapalı modül / başka sürüm)
+      ansible.builtin.command: "sh {{ surucu_run }} --uninstall --silent"
+      when: yanlis_kurulu | bool
+      changed_when: true
+
+    - name: Kaldırma sonrası reboot (eski modül bellekten çıksın)
+      ansible.builtin.reboot:
+        reboot_timeout: 1800
+      when: yanlis_kurulu | bool
+
+    - name: Sürücüyü kur — açık modül, 32-bit yok
+      ansible.builtin.command: "sh {{ surucu_run }} --kernel-module-type=open --no-install-compat32-libs --silent"
+      when: not (dogru_kurulu | bool)
+      changed_when: true
+
+    - name: Fabric Manager (sürücüyle aynı sürüm)
+      ansible.builtin.dnf:
+        name: "{{ fm_rpm }}"
+        state: present
+        disable_gpg_check: true
+      when: fm_rpm | length > 0
+
+    - name: nvidia-persistenced birimi yoksa — NVIDIA'nın kendi örneğiyle kur
+      ansible.builtin.shell: |
+        set -o pipefail
+        test -f /usr/share/doc/NVIDIA_GLX-1.0/samples/nvidia-persistenced-init.tar.bz2
+        rm -rf /tmp/nvidia-persistenced-init
+        tar -xjf /usr/share/doc/NVIDIA_GLX-1.0/samples/nvidia-persistenced-init.tar.bz2 -C /tmp
+        /tmp/nvidia-persistenced-init/install.sh
+      args:
+        executable: /bin/bash
+        creates: /etc/systemd/system/nvidia-persistenced.service
+      when: o.pd_birim | int == 0
+
+    - name: Servisleri aç ve başlat (enable başlatmaz — enable + started)
+      ansible.builtin.systemd_service:
+        name: "{{ item }}"
+        enabled: true
+        state: started
+        daemon_reload: true
+      loop: "{{ ['nvidia-persistenced'] + (['nvidia-fabricmanager'] if fm_rpm | length > 0 or o.fm | length > 0 else []) }}"
+
+    - name: İstenirse reboot (kalıcılık kanıtı)
+      ansible.builtin.reboot:
+        reboot_timeout: 1800
+      when: reboot_dogrula | bool
+
+    - name: Sonra — durum
+      ansible.builtin.shell: |
+        {{ durum_oku }}
+        echo "fabric=$(nvidia-smi -q -i 0 2>/dev/null | grep -i -A2 fabric | tr -s ' ' | tr '\n' ' ')"
+      args:
+        executable: /bin/bash
+      register: sonra
+      changed_when: false
+      check_mode: false
+      when: not ansible_check_mode
+
+    - name: Doğrula — N GPU, açık modül, doğru sürüm, persistence açık, servisler active
+      ansible.builtin.assert:
+        that:
+          - (sonra.stdout | regex_search('(?m)^gpu=(\\d+)$', '\\1') | first | int) == gpu_sayisi | int
+          - "'lisans=Dual MIT/GPL' in sonra.stdout"
+          - "('surum=' ~ surucu_surum) in sonra.stdout"
+          - "'pm_kapali=0' in sonra.stdout"
+          - "'pd=active' in sonra.stdout"
+          - (fm_rpm | length == 0) or ('fm=active' in sonra.stdout)
+        fail_msg: |
+          Doğrulanmadı — aynen göster: {{ sonra.stdout_lines }}
+          gpu=0 + lisans NVIDIA → kapalı modül (yeniden koş: kaldır+kur yapar). fm≠active → journalctl -u nvidia-fabricmanager -n 50
+          (B300: NVLSM/DOCA-OFED). pm_kapali>0 → persistenced birimi.
+      when: not ansible_check_mode
+
+    - name: Sonuç
+      ansible.builtin.debug:
+        msg: "{{ inventory_hostname }}: {{ 'kontrol kipi — değişiklik yok' if ansible_check_mode else (sonra.stdout_lines | join(' · ')) }}"

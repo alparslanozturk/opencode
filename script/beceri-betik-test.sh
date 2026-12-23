@@ -307,6 +307,30 @@ icerir "kilit-ozet: red kalıbı" ko.txt "PLAN ansible-playbook -i"
 python3 -I "$KOK/script/kilit-ozet.py" yok.jsonl > ko2.txt 2>&1; echo "rc=$?" >> ko2.txt
 icerir "kilit-ozet: kayıt yoksa çıkış 2" ko2.txt "rc=2"
 
+baslik "rhel-gpu-surucu sablon/nvidia-run-kurulum.yaml (saha 2026-12-23 B300: .run açık modül + FM + persistence)"
+NR="$B/rhel-gpu-surucu/sablon/nvidia-run-kurulum.yaml"
+python3 "$B/ansible/playbook-denetim.py" "$NR" > nr0.txt 2>&1
+icermez "nvidia-run: denetimde ENGEL yok" nr0.txt "ENGEL"
+icermez "nvidia-run: ignore_errors yok" "$NR" "ignore_errors:"
+icerir "nvidia-run: açık modül + 32-bit yok bayrakları" "$NR" "--kernel-module-type=open --no-install-compat32-libs --silent"
+icermez "nvidia-run: uydurma bayrak yok" "$NR" "--open-kernel-modules"
+if command -v ansible-playbook > /dev/null; then
+  touch nr.run
+  nr() {  # nr <durum satırları> → Plan satırı
+    printf '%s\n' "echo cekirdek=5.14; echo arac_tar=var; echo arac_gcc=var; echo arac_make=var; echo arac_bzip2=var; echo kernel_devel=var; $1" > nr-durum.sh
+    ansible-playbook -i localhost, -c local "$NR" --check -e "{\"surucu_surum\":\"580.82.07\",\"gpu_sayisi\":8,\"surucu_run\":\"$CALISMA/nr.run\",\"ansible_python_interpreter\":\"/usr/bin/python3\",\"durum_oku\":\"bash $CALISMA/nr-durum.sh\"}" 2>&1
+  }
+  nr "echo surum=580.82.07; echo 'lisans=NVIDIA'; echo gpu=0; echo pd_birim=0; echo fm=inactive; echo pd=inactive; echo pm_kapali=8" > nr1.txt
+  icerir "nvidia-run: kapalı modül → kaldır + reboot + kur" nr1.txt "kaldır + reboot + kur (açık modül)"
+  nr "echo surum=580.82.07; echo 'lisans=Dual MIT/GPL'; echo gpu=8; echo pd_birim=1; echo fm=active; echo pd=active; echo pm_kapali=0" > nr2.txt
+  icerir "nvidia-run: doğru kurulu → dokunulmaz" nr2.txt "sürücü DOĞRU, dokunulmayacak"
+  nr "echo surum=; echo lisans=; echo gpu=0; echo pd_birim=0; echo fm=; echo pd=; echo pm_kapali=0" > nr3.txt
+  icerir "nvidia-run: kurulu değil → kur" nr3.txt "→ kur (açık modül)"
+  printf '%s\n' "echo cekirdek=5.14; echo arac_tar=yok; echo arac_gcc=var; echo arac_make=var; echo arac_bzip2=var; echo kernel_devel=yok; echo pd_birim=1" > nr-durum.sh
+  ansible-playbook -i localhost, -c local "$NR" --check -e "{\"surucu_surum\":\"580.82.07\",\"gpu_sayisi\":8,\"surucu_run\":\"$CALISMA/nr.run\",\"ansible_python_interpreter\":\"/usr/bin/python3\",\"durum_oku\":\"bash $CALISMA/nr-durum.sh\"}" > nr4.txt 2>&1
+  icerir "nvidia-run: tar/kernel-devel yoksa ön koşulda durur" nr4.txt "arac_tar=yok"
+fi
+
 baslik "karne.py (Alp 2026-12-22: tek sayfa — beceri + kitaplık; davranış sonuç dosyasından)"
 mkdir -p krn/ansible/playbooks && cp pd-temiz.yml krn/ansible/playbooks/01-temiz.yaml && cp pd-b300.yml krn/ansible/playbooks/04-subs.yaml
 (cd krn && git init -q . && git add ansible/playbooks/01-temiz.yaml && git -c user.email=t@t -c user.name=t commit -qm i)

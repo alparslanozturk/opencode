@@ -79,26 +79,11 @@ Sonra **reboot** → §4 doğrulama. Yerel repo yolunda önce `dnf install ./nvi
   `cuda-toolkit-X-Y` (yan yana kurulum desteklenir).
 - Runfile: `sh cuda_<sürüm>_linux.run --silent --toolkit --toolkitpath=/usr/local/cuda-X.Y --tmpdir=<noexec-olmayan-dizin>` —
   **kurumda `/tmp` noexec (Alp)** → `--tmpdir` şart ("/tmp … mounted with noexec" — CUDA guide). Kaldırma: `/usr/local/cuda-X.Y/bin/cuda-uninstaller`.
-- Sürücü `.run` (`NVIDIA-Linux-x86_64-<sürüm>.run`) **"Extraction failed"** — kök neden sahada (2026-12-23, B300, minimal kurulum): **`tar` yok**
-  (`.run` bir makeself betiği: paket → `zstd`/`xz` → `tar`; araç yoksa çıkış 127 "command not found", nokta basılmadan hemen düşer). İlk
-  bakılacak: `command -v tar zstd xz` — `/tmp`/disk/RAM araştırmasından ÖNCE. `tar` BaseOS paketidir (EPEL değil). `--tmpdir=<dizin>` bayrağı da var.
-  Etkileşimli kurulumda "Multiple kernel module types" sorusu: **H200/B300 için MIT/GPL (açık modül)** seç — "NVIDIA Proprietary" değil
-  (yukarıda: açık modül). Sessiz kurulum: **`--kernel-module-type=open`** (kısa `-M=open`; NVIDIA README 595 "kernel_open", 560 README
-  `-M=open`) — `--open-kernel-modules`, `--driver` gibi bayrak YOK (saha 2026-12-23: model uydurdu). Yanlış tür kurulduysa belirti:
-  `nvidia-smi` "No devices were found" + `dmesg` "NVRM: … requires use of the NVIDIA open kernel modules" → **kaldır, sonra doğru türle kur:**
-  `./NVIDIA-Linux-x86_64-<sürüm>.run --uninstall --silent` (ya da `nvidia-uninstall`) → reboot (eski modül bellekten çıksın) →
-  `./NVIDIA-Linux-x86_64-<sürüm>.run --kernel-module-type=open --no-install-compat32-libs --silent` → `modinfo nvidia | grep -i license`
-  (`Dual MIT/GPL`) + `nvidia-smi -L`. `--silent`'te 32-bit kütüphaneler varsayılan **kurulur** — hesaplama sunucusunda gerekmez, bayrakla kapat
-  (NVIDIA forumu; bayrağı sürümünde `--advanced-options | grep compat32` ile doğrula). Saha 2026-12-23 B300: bu sırayla 8 GPU, açık modül.
-  Çalışan sunucudan modül/kütüphane **kopyalama** yok (eklenti reddeder — saha 2026-12-23).
-  Blackwell (B200/B300) yalnız açık modül (NVIDIA 560 README). X/Vulkan/32-bit uyarıları hesaplama sunucusunda önemsiz.
-  Kurulum sonrası tür: `modinfo nvidia | grep -i license` (`Dual MIT/GPL` = açık) · `cat /proc/driver/nvidia/version` ("Open Kernel Module").
-  `.run` yalnız o anki çekirdeğe kurar — çekirdek güncellemesinden sonra yeniden kurulur (saha 2026-12-23).
-  **Çalıştırmadan önce (okuma, tek komut):**
-  `command -v tar zstd xz; findmnt -no OPTIONS /tmp; df -h /tmp; uname -r; rpm -q kernel-devel-$(uname -r) kernel-headers gcc make elfutils-libelf-devel`
-  — `kernel-devel` **çalışan çekirdekle aynı sürüm** olmalı (`kernel-devel-$(uname -r)`; playbook'ta `kernel-devel-{{ ansible_kernel }}`,
-  sürümsüz `kernel-devel` en yenisini kurar → modül derlenmez). Geçici dizin ayrı alt dizin: `--tmpdir=/models/nvidia/tmp` (diskin köküne değil).
-  Saha 2026-12-23: kitaplığın paket playbook'unda `kernel-devel` yoktu; iki çekirdek kurulu, çalışan yenisi.
+- **Sürücü `.run` ile kurulum (B300/H200, kurumun yolu — saha 2026-12-23): `run-kurulum.md` reçetesini izle, uygulama
+  `sablon/nvidia-run-kurulum.yaml` + `uygula.sh` (kontrol → ilk → kalan).** Özet: ön koşul (`tar`, `kernel-devel-$(uname -r)`, gcc, make) →
+  `--kernel-module-type=open --no-install-compat32-libs --silent` → Fabric Manager rpm → `nvidia-persistenced` birimi → başlat → doğrula →
+  reboot → yeniden doğrula. Bilinen tuzaklar (Extraction failed = `tar` yok · "No devices" = kapalı modül → kaldır/yeniden kur · uydurma
+  bayraklar · persistence Off · kopya yasak) reçetedeki tabloda.
 
 ## 3. Çekirdek güncellemesi ve kilit (rhel-guncelleme ile birlikte)
 

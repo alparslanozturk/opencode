@@ -82,6 +82,10 @@ Sonra **reboot** → §4 doğrulama. Yerel repo yolunda önce `dnf install ./nvi
 - Sürücü `.run` (`NVIDIA-Linux-x86_64-<sürüm>.run`) **"Extraction failed"** — kök neden sahada (2026-12-23, B300, minimal kurulum): **`tar` yok**
   (`.run` bir makeself betiği: paket → `zstd`/`xz` → `tar`; araç yoksa çıkış 127 "command not found", nokta basılmadan hemen düşer). İlk
   bakılacak: `command -v tar zstd xz` — `/tmp`/disk/RAM araştırmasından ÖNCE. `tar` BaseOS paketidir (EPEL değil). `--tmpdir=<dizin>` bayrağı da var.
+  Etkileşimli kurulumda "Multiple kernel module types" sorusu: **H200/B300 için MIT/GPL (açık modül)** seç — "NVIDIA Proprietary" değil
+  (yukarıda: açık modül). Sessiz kurulumda modül türü bayrağını `--help`'ten oku. X/Vulkan/32-bit uyarıları hesaplama sunucusunda önemsiz.
+  Kurulum sonrası tür: `modinfo nvidia | grep -i license` (`Dual MIT/GPL` = açık) · `cat /proc/driver/nvidia/version` ("Open Kernel Module").
+  `.run` yalnız o anki çekirdeğe kurar — çekirdek güncellemesinden sonra yeniden kurulur (saha 2026-12-23).
   **Çalıştırmadan önce (okuma, tek komut):**
   `command -v tar zstd xz; findmnt -no OPTIONS /tmp; df -h /tmp; uname -r; rpm -q kernel-devel-$(uname -r) kernel-headers gcc make elfutils-libelf-devel`
   — `kernel-devel` **çalışan çekirdekle aynı sürüm** olmalı (`kernel-devel-$(uname -r)`; playbook'ta `kernel-devel-{{ ansible_kernel }}`,

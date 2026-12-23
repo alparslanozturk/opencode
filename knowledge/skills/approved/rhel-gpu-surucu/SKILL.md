@@ -83,7 +83,10 @@ Sonra **reboot** → §4 doğrulama. Yerel repo yolunda önce `dnf install ./nvi
   (`.run` bir makeself betiği: paket → `zstd`/`xz` → `tar`; araç yoksa çıkış 127 "command not found", nokta basılmadan hemen düşer). İlk
   bakılacak: `command -v tar zstd xz` — `/tmp`/disk/RAM araştırmasından ÖNCE. `tar` BaseOS paketidir (EPEL değil). `--tmpdir=<dizin>` bayrağı da var.
   Etkileşimli kurulumda "Multiple kernel module types" sorusu: **H200/B300 için MIT/GPL (açık modül)** seç — "NVIDIA Proprietary" değil
-  (yukarıda: açık modül). Sessiz kurulumda modül türü bayrağını `--help`'ten oku. X/Vulkan/32-bit uyarıları hesaplama sunucusunda önemsiz.
+  (yukarıda: açık modül). Sessiz kurulum: **`--kernel-module-type=open`** (kısa `-M=open`; NVIDIA README 595 "kernel_open", 560 README
+  `-M=open`) — `--open-kernel-modules`, `--driver` gibi bayrak YOK (saha 2026-12-23: model uydurdu). Yanlış tür kurulduysa belirti:
+  `nvidia-smi` "No devices were found" + `dmesg` "NVRM: … requires use of the NVIDIA open kernel modules" → aynı `.run` `-M=open` ile yeniden.
+  Blackwell (B200/B300) yalnız açık modül (NVIDIA 560 README). X/Vulkan/32-bit uyarıları hesaplama sunucusunda önemsiz.
   Kurulum sonrası tür: `modinfo nvidia | grep -i license` (`Dual MIT/GPL` = açık) · `cat /proc/driver/nvidia/version` ("Open Kernel Module").
   `.run` yalnız o anki çekirdeğe kurar — çekirdek güncellemesinden sonra yeniden kurulur (saha 2026-12-23).
   **Çalıştırmadan önce (okuma, tek komut):**

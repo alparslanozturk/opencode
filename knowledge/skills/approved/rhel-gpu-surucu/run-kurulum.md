@@ -19,6 +19,22 @@
 | 8 | **Doğrula** | `nvidia-smi -L` = N · `modinfo nvidia \| grep license` = `Dual MIT/GPL` · `nvidia-smi --query-gpu=persistence_mode --format=csv,noheader` hepsi `Enabled` · `systemctl is-active nvidia-fabricmanager nvidia-persistenced` = active · `nvidia-smi -q -i 0 \| grep -i -A2 fabric` (State Completed / Status Success) |
 | 9 | **Reboot → 8'i yeniden** | Kalıcılığın kanıtı: reboot sonrası aynı sonuç. Olmadıysa "kuruldu" denmez |
 
+## B300 (NVLink 5 / 4. nesil NVSwitch) — Fabric Manager tek başına yetmez (araştırma 2026-12-23)
+
+| Bileşen | Nereden | Kaynak |
+|---|---|---|
+| `nvidia-fabricmanager` (sürücüyle aynı sürüm) | `.run` ile gelen rpm ya da CUDA deposu (Satellite'taki `developer.download.nvidia.com/compute/cuda/repos/rhel9/x86_64/`) | FM guide; saha |
+| `libnvidia-nscq`, `libnvsdm` (aynı sürüm) | CUDA deposu — Satellite'ta `…-580.82.07` görüldü (saha ekranı 2026-12-22) | Lenovo HPC kılavuzu |
+| **`nvlsm`** (NVLink Subnet Manager; FM birlikte başlatır) — gerekirse `nvlink5` | CUDA deposu (AWS ve Lenovo kılavuzları buradan kurar) — Satellite'ta **`nvlsm` ara**; dizin listesinden doğrulanamadı | AWS re:Post RHEL; Lenovo |
+| `libibumad`, `infiniband-diags` | RHEL BaseOS/AppStream (rdma-core) — ayrı depo gerekmez | FM guide (SKILL §2) |
+| `ib_umad` çekirdek modülü | `modprobe ib_umad` + kalıcı: `/etc/modules-load.d/ib_umad.conf` | AWS re:Post |
+| DOCA-OFED | Yalnız FM/NVLSM yukarıdakilerle açılmazsa (FM guide "OFED/MOFED (DOCA)" der; RHEL 9.4 rdma yığınıyla yeterliliği **ölçülmedi**) | FM guide |
+
+Çelişki notu: NVIDIA DGX EL9 yükseltme kılavuzu DGX B200/B300'de `nvlsm`'i **kaldır** der (DGX'in kendi yığını); HGX + CUDA deposu
+kılavuzları kurar. Karar sahada: FM açılıyor ve `nvidia-smi -q -i 0 | grep -i -A2 fabric` "Completed/Success" mi.
+Satellite'ta depo → Content View'a ekle, yayınla → sunucuda `subscription-manager repos --list | grep -i nvidia` → `--enable=<etiket>`
+(etiketi listeden oku). Şablonda: `-e '{"fabric_paketler":["libnvidia-nscq-580.82.07","libnvsdm-580.82.07","nvlsm"]}' -e ib_umad=true`.
+
 ## Belirti → sebep → çözüm (sahada yaşananlar)
 
 | Belirti | Sebep | Çözüm |

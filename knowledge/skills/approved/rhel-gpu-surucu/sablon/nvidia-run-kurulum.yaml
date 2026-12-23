@@ -15,6 +15,8 @@
   vars:
     surucu_run: "/models/nvidia/NVIDIA-Linux-x86_64-{{ surucu_surum }}.run"
     fm_rpm: ""
+    fabric_paketler: []          # B300: depodan, ör. ["libnvidia-nscq-580.82.07", "libnvsdm-580.82.07", "nvlsm"] (run-kurulum.md B300)
+    ib_umad: false               # B300: libibumad + infiniband-diags + ib_umad modülü (kalıcı)
     reboot_dogrula: false
     durum_oku: |
       set -o pipefail
@@ -105,6 +107,35 @@
         disable_gpg_check: true
       when: fm_rpm | length > 0
 
+    - name: B300 fabric yığını — RHEL rdma araçları
+      ansible.builtin.dnf:
+        name: [libibumad, infiniband-diags]
+        state: present
+      when: ib_umad | bool
+
+    - name: B300 fabric yığını — ib_umad modülü kalıcı
+      ansible.builtin.copy:
+        dest: /etc/modules-load.d/ib_umad.conf
+        content: "ib_umad\n"
+        mode: "0644"
+      when: ib_umad | bool
+
+    - name: B300 fabric yığını — ib_umad şimdi yükle (yüklü değilse)
+      ansible.builtin.shell: |
+        set -o pipefail
+        if lsmod | grep -q '^ib_umad'; then echo yuklu; else modprobe ib_umad && echo yuklendi; fi
+      args:
+        executable: /bin/bash
+      register: umad
+      changed_when: "'yuklendi' in umad.stdout"
+      when: ib_umad | bool
+
+    - name: B300 fabric yığını — NVIDIA paketleri (depodan, sürücüyle aynı sürüm)
+      ansible.builtin.dnf:
+        name: "{{ fabric_paketler }}"
+        state: present
+      when: fabric_paketler | length > 0
+
     - name: nvidia-persistenced birimi yoksa — NVIDIA'nın kendi örneğiyle kur
       ansible.builtin.shell: |
         set -o pipefail
@@ -123,7 +154,7 @@
         enabled: true
         state: started
         daemon_reload: true
-      loop: "{{ ['nvidia-persistenced'] + (['nvidia-fabricmanager'] if fm_rpm | length > 0 or o.fm | length > 0 else []) }}"
+      loop: "{{ ['nvidia-persistenced'] + (['nvidia-fabricmanager'] if fm_rpm | length > 0 or fabric_paketler | length > 0 or o.fm | length > 0 else []) }}"
 
     - name: İstenirse reboot (kalıcılık kanıtı)
       ansible.builtin.reboot:
@@ -149,7 +180,8 @@
           - "('surum=' ~ surucu_surum) in sonra.stdout"
           - "'pm_kapali=0' in sonra.stdout"
           - "'pd=active' in sonra.stdout"
-          - (fm_rpm | length == 0) or ('fm=active' in sonra.stdout)
+          - (fm_rpm | length == 0 and fabric_paketler | length == 0) or ('fm=active' in sonra.stdout)
+          - (fabric_paketler | length == 0) or (sonra.stdout is search('fabric=.*(Completed|Success)'))
         fail_msg: |
           Doğrulanmadı — aynen göster: {{ sonra.stdout_lines }}
           gpu=0 + lisans NVIDIA → kapalı modül (yeniden koş: kaldır+kur yapar). fm≠active → journalctl -u nvidia-fabricmanager -n 50

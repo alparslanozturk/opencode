@@ -1087,7 +1087,7 @@ os.chmod(dst, 0o600)
 PY
   yesil "  config: $HOME/.config/opencode/opencode.json (izin: 600)"
 
-  # Fare (Alp, 2026-12-22: "kaydırma bizde olsun"): upstream varsayılanı mouse:true (packages/tui/src/config/index.tsx
+  # Fare: 2026-12-22 açıldı, 2026-12-23 sahada çalışmadı (Alp) → varsayılan KAPALI; ALP_TUI_FARE=1 ile kalıcı açılır. Upstream varsayılanı mouse:true (packages/tui/src/config/index.tsx
   # `input.mouse ?? true`); A22 (2026-09-26) MobaXterm seç-kopyala için false yazıyordu. Artık varsayılan AÇIK: tekerlekle
   # kaydırma TUI'de, kopyalama TUI'nin kendi seçimiyle (sürükle-bırak → panoya) ya da Shift+sürükle (terminalin seçimi).
   # Kapatmak kalıcıdır: ALP_TUI_FARE=0 ./kur.sh → mouse:false + işaret dosyası (sonraki düz ./kur.sh açmaz);
@@ -1110,7 +1110,13 @@ if secim == "0":
     open(isaret, "w").close()
 elif secim == "1" and os.path.exists(isaret):
     os.remove(isaret)
-istenen = not os.path.exists(isaret)
+# 2026-12-23 (Alp: "mouse çalışmadı, vazgeçtim"): varsayılan yine KAPALI (MobaXterm seç-kopyala); açmak yalnız ALP_TUI_FARE=1
+acik_isaret = os.path.join(os.path.dirname(yol), ".fare-acik")
+if secim == "1":
+    open(acik_isaret, "w").close()
+elif secim == "0" and os.path.exists(acik_isaret):
+    os.remove(acik_isaret)
+istenen = os.path.exists(acik_isaret) and not os.path.exists(isaret)
 if d.get("mouse") is istenen:
     print("korundu:%s" % ("acik" if istenen else "kapali")); sys.exit(0)
 d["mouse"] = istenen
@@ -1120,7 +1126,7 @@ PY
 )"
   case "$tui_sonuc" in
     yazildi:acik | korundu:acik) yesil "  tui: fare açık (tekerlekle kaydırma; kopya: sürükle-bırak ya da Shift+sürükle) — kapatmak: ALP_TUI_FARE=0 ./kur.sh" ;;
-    yazildi:kapali | korundu:kapali) yesil "  tui: fare kapalı (ALP_TUI_FARE=0 seçimi; seçim/kopya terminalde) — açmak: ALP_TUI_FARE=1 ./kur.sh" ;;
+    yazildi:kapali | korundu:kapali) yesil "  tui: fare kapalı (varsayılan; seçim/kopya MobaXterm'de) — açmak: ALP_TUI_FARE=1 ./kur.sh" ;;
     bozuk) sari "  ! cli.json okunamadı (yorumlu/bozuk JSON?) — mouse ayarı yazılmadı" ;;
   esac
 
@@ -1667,9 +1673,9 @@ kontrol_kurulum() {
   fi
   # Fare: varsayılan açık (2026-12-22); kapalıysa kullanıcının ALP_TUI_FARE=0 seçimi.
   if grep -Eq '"mouse"[[:space:]]*:[[:space:]]*true' "$ayar_dizin/cli.json" 2> /dev/null; then
-    satir "fare" ok "acik — tekerlekle kaydirma; kopya: surukle-birak ya da Shift+surukle"
+    satir "fare" ok "acik (ALP_TUI_FARE=1 secimi) — kapatmak: ALP_TUI_FARE=0 ./kur.sh"
   elif grep -Eq '"mouse"[[:space:]]*:[[:space:]]*false' "$ayar_dizin/cli.json" 2> /dev/null; then
-    satir "fare" ok "kapali (ALP_TUI_FARE=0 secimi) — acmak: ALP_TUI_FARE=1 ./kur.sh"
+    satir "fare" ok "kapali (varsayilan) — secim/kopya terminalde; acmak: ALP_TUI_FARE=1 ./kur.sh"
   else
     satir "fare" ok "cli.json'da mouse ayari yok — upstream varsayilani (acik)"
   fi

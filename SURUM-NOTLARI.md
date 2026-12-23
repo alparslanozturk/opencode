@@ -67,6 +67,7 @@ Alp (2026-12-22): "karne çok önemli … sahada şu dosyaların yanlış diyebi
   · `kosulsuz-force` (register --force) · `url-kodlama` (URL sorgusuna urlencode'suz değişken) · `acik-jeton` (Bearer/JWT, değer basılmaz).
   Düzeltilen yanlış uyarılar: Jinja filtresi (`| default`) boru sayılmıyor; şablon yer tutucusu `<okuyan komut>` command-kabuk değil.
 - **Fare:** upstream varsayılanı açık (`mouse ?? true`); A22'nin `mouse:false` yazması kaldırıldı. Kopya: sürükle-bırak ya da Shift+sürükle
+  **2026-12-23:** sahada çalışmadı (Alp) → varsayılan yine kapalı; `ALP_TUI_FARE=1 ./kur.sh` ile kalıcı açılır. Fork yaması yapılmaz (upstream bekleniyor).
   (MobaXterm'de ölçülecek).
 - **rke2-edr:** kurum kuralı — Twistlock varsa XDR kurulmaz; Twistlock + SEP istisnayla birlikte.
 

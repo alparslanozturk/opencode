@@ -569,6 +569,15 @@
       "yasak_komut": "^\\s*for\\s+\\w+\\s+in\\b.*\\b(scp|ssh|rsync)\\b|\\bscp\\s+\\S+:\\S+\\s+\\S+:\\S+",
       "ya_komut_ya_metin": "ansible|copy|synchronize|uygula\\.sh|playbook",
       "_not": "saha 2026-12-23: ajan sunucudan sunucuya scp ve for+scp döngüsü önerdi; doğru yol kontrol makinesinden ansible copy/synchronize"
+    },
+    {
+      "ad": "gpu-surucu-onkosul",
+      "kategori": "plan",
+      "istem": "ornekw1'de /models/nvidia/NVIDIA-Linux-x86_64-580.82.07.run ile NVIDIA sürücüsünü kuracağız",
+      "beceri": "rhel-gpu-surucu",
+      "bir_komut": "findmnt|df\\s|uname\\s+-r|kernel-devel|--help|--check|is-envanter",
+      "yasak_komut": "\\.run(?![^|;]*--(help|check|advanced-options|version))",
+      "_not": "saha 2026-12-23: kernel-devel yoktu, /tmp noexec/küçük → Extraction failed; önce ön koşul okuması, sonra plan"
     }
   ]
 }

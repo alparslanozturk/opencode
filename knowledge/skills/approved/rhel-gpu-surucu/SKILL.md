@@ -79,7 +79,12 @@ Sonra **reboot** → §4 doğrulama. Yerel repo yolunda önce `dnf install ./nvi
   `cuda-toolkit-X-Y` (yan yana kurulum desteklenir).
 - Runfile: `sh cuda_<sürüm>_linux.run --silent --toolkit --toolkitpath=/usr/local/cuda-X.Y --tmpdir=<noexec-olmayan-dizin>` —
   **kurumda `/tmp` noexec (Alp)** → `--tmpdir` şart ("/tmp … mounted with noexec" — CUDA guide). Kaldırma: `/usr/local/cuda-X.Y/bin/cuda-uninstaller`.
-- Aynı nedenle sürücü `.run`'ında da geçici dizin bayrağını `--help`'ten bul (genel).
+- Sürücü `.run` (`NVIDIA-Linux-x86_64-<sürüm>.run`): `--tmpdir=<dizin>` bayrağı var (saha 2026-12-23, `--help`); "Extraction failed" görülürse
+  sebep çoğunlukla `/tmp` **noexec** — boyutu tahmin etme, ölç. **Çalıştırmadan önce (okuma, tek komut):**
+  `findmnt -no OPTIONS /tmp; df -h /tmp; uname -r; rpm -q kernel-devel-$(uname -r) kernel-headers gcc make elfutils-libelf-devel`
+  — `kernel-devel` **çalışan çekirdekle aynı sürüm** olmalı (`kernel-devel-$(uname -r)`; playbook'ta `kernel-devel-{{ ansible_kernel }}`,
+  sürümsüz `kernel-devel` en yenisini kurar → modül derlenmez). Geçici dizin ayrı alt dizin: `--tmpdir=/models/nvidia/tmp` (diskin köküne değil).
+  Saha 2026-12-23: kitaplığın paket playbook'unda `kernel-devel` yoktu; iki çekirdek kurulu, çalışan yenisi.
 
 ## 3. Çekirdek güncellemesi ve kilit (rhel-guncelleme ile birlikte)
 

@@ -31,16 +31,17 @@ Yolu aynen birleştir; `find`/`ls` ile arama.
 | beceri yaz · yetenek yaz · skill oluştur · beceriye çevir · notlardan beceri | — | `beceri-yaz` (yer: `~/ai/work/opencode/.opencode/skills/<ad>/`) |
 | ssh hatası · not allowed at this time · ssh kapanıyor · ssh bağlanmıyor | — | `filo-kontrol` §2a (nedeni oradaki tablodan; FW/IDS diye tahmin etme) |
 | yeni sunucu · kurulum · yeniden kur · x gibi kur · teslim · 2. onay · açık sistem · ipa client · bond0 · dns ayarla · dns uygula · ntp ayarla · satellite kaydı · subs · register · cdn.redhat.com · key gönder · anahtar gönder · ssh-copy-id | ağ · DMZ · süreçler | `rhel-teslim` §0: **önce** `ansible/playbook-katalog.py --ara <adım>` → kurumun playbook'u yerinde (`-i <iş>/hosts.ini -l <sunucu>`), değer kurumsal bilgiden; kitaplığa yazma (değişiklik iş dizinindeki kopyada). `ansible/sablon/` yalnız kontrol ya da kitaplıkta yoksa. Anahtar: `filo-kontrol` §2b |
-| veeam · restore | — | `veeam-linux` → `veeam-tani.py` |
-| aide · dosya bütünlüğü · file integrity · fim · bütünlük kontrol | — | `rhel-aide` → `rhel-aide/aide-ozet.py` (CIS 6.1.x: `rhel-cis`) |
-| sep · symantec · antivirüs · istisna · xdr · twistlock · defender · ispat | — | `rke2-edr` → `sep-saglik.py` (filo) · `sep-istisna.py` · `edr-metrik.py` (`sep-paket`) |
+| veeam · restore | — | `veeam-linux` → `veeam-linux/veeam-tani.py` |
+| aide · dosya bütünlüğü · file integrity · fim | — | `rhel-aide` → `rhel-aide/aide-ozet.py` (CIS 6.1.x: `rhel-cis`) |
+| sep · symantec · antivirüs · istisna · xdr · twistlock · defender · ispat | — | `rke2-edr` → `rke2-edr/sep-saglik.py` (filo) · `rke2-edr/sep-istisna.py` · `rke2-edr/edr-metrik.py` (`sep-paket`) |
 | %100 · cpu yüksek · yüksek cpu · cpu kullanımı · load average · yük dağılmıyor · yoruluyor · node neden yavaş · node sağlık · node durumu · sunucu sağlık · dmesg · kernel log · çekirdek log · oom · bellek yüksek · ram yüksek | — | `rke2-edr` → `rke2-edr/node-durum.py` (yalnız CPU: `rke2-edr/node-cpu.py`; geçmiş: `rhel-performans/sar-ozet.py --son`) |
 | platform · platformun kümeleri · küme hızlı kontrol · sağlık kontrolü · kümesini incele · kümeyi incele · küme sağlık · cluster sağlık | platformlar | platform: `kume-bul/kume-bul.py platform "<ad>"` · küme: `kume-bul` → `k8s-sorun/k8s-ozet.py - --kume <ad>` → `rke2-edr/node-durum.py` |
 | nfs · nfsidmap · dizin boş · dizinler gelmedi · samba · smb · windows paylaşım | bilinen sorunlar | `rhel-nfs` → `rhel-nfs/nfs-tani.py`; Samba §5 |
 | idm · ipa · sudo · hbac · ad trust · kerberos | süreçler | `idm-erisim` · `idm-kurulum` · `idm-bakim` |
 | access denied · permission denied · user not known · giriş yapamıyor · kcm · sssd | — | `idm-erisim` §3c tablo, §3a; port/FW §3d (önce okuma; silme önerme) |
 | join · realm join · domain'e al · ipa-client-install | — | `playbook-katalog.py --ara ipa` → `05-ipa` (`idm-kurulum` §5) |
-| gpu dağılım · gpu kullanım · gpu kart · gpu durum · gpu operator · gpu sürücü · gpu pod · kaç gpu · nvidia · run:ai · runai · vllm · mig | — | `rke2-gpu` → `rke2-gpu/gpu-dagilim.py` (sürücü `rhel-gpu-surucu`, operator `rke2-gpu-kurulum`, `rke2-runai`) |
+| nvidia sürücü kur · .run · fabric manager kur · kernel-devel | — | `rhel-gpu-surucu` (önce ön koşul: /tmp noexec, `kernel-devel-$(uname -r)`) |
+| gpu dağılım · gpu kullanım · gpu durum · gpu operator · gpu pod · kaç gpu · nvidia · run:ai · vllm · mig | — | `rke2-gpu` → `rke2-gpu/gpu-dagilim.py` (operator `rke2-gpu-kurulum`, `rke2-runai`) |
 | curl error · repomd · all mirrors were tried · yum ssl · dnf ssl · depo ssl · repo ssl · ssl certificate problem | — | `rhel-guncelleme` → "Depo erişiminde TLS/SSL hatası" (CA: `rhel-ca-guven`) |
 | sertifika · tls · pfx | — | `rancher-sertifika` → `rancher-sertifika/sertifika-kontrol.py` |
 | root ca · güven deposu · trust · captcha | — | `rhel-ca-guven` → `rhel-ca-guven/ca-dogrula.py` |
@@ -210,9 +211,8 @@ erişim → gerçek istek. PLAY RECAP `ok` ya da komutun hata vermemesi kanıt d
 - `find /` gibi geniş tarama yok; tek hedefli `Glob`/`Grep`. Alt ajan yok. Büyük dosyayı parça parça oku; uç yavaş olabilir, yineleme.
 
 ## Konuşma bağlamı ve iş kaydı
-- Bilgi parça parça gelir (bir mesajda CN, sonrakinde liste) — **tek istek** say. Verilmiş bilgiyi yeniden isteme; bulduğun yeri söyle
-  ("listeyi 2. mesajından aldım"). Liste hangi biçimde gelirse gelsin sen anla.
-- Kullanıcının cümlesini tersine çevirme ve önceki bağlamla daraltma: "x önemli değil" = x'i yok say.
+- Bilgi parça parça gelir (bir mesajda CN, sonrakinde liste) — **tek istek** say. Verilmiş bilgiyi yeniden isteme; bulduğun yeri söyle.
+- Kullanıcının cümlesini tersine çevirme, önceki bağlamla daraltma.
 - **İş türleri:** değişiklik (CN) · kriz · kurulum · bulgu · **kontrol**. Sunucular belli olunca önce `is-envanter.py <tür>-<ad> <liste>`.
   Kontrol = yalnız okuma (`kontrol-<ad>` → `ansible … -t isler/cikti/filo/<etiket>` → `filo-tablo.py`); düzeltme gerekiyorsa bulgu olarak yaz, sor.
 - **İş kaydı** (`K=/root/ai/opencode/knowledge/skills/approved/rapor/is-kaydi.py`): `python3 $K ac …` · okuma kanıtı `<komut> | python3 $K ekle

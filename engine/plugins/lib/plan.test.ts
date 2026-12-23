@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { dogrulamaMi, kanitsizBittiEki, planModuKarari } from "./plan"
+import { dogrulamaMi, kanitsizBittiEki, kopyaKurulumKarari, planModuKarari } from "./plan"
 
 const D = "/root/ai/work/opencode"
 const KIT = "/root/ai/opencode/knowledge/skills/approved"
@@ -48,3 +48,18 @@ describe("kanıtsız bitti izleme", () => {
     expect(n).toContain("systemctl restart nginx")
   })
 })
+
+describe("kopya ile kurulum yok (saha 2026-12-23)", () => {
+  test("sunucudan sunucuya sistem yolu kopyası reddedilir", () => {
+    for (const c of ["rsync -av sdlgpuh200w1:/lib/modules/$(uname -r)/kernel/drivers/video/nvidia* /lib/modules/$(uname -r)/kernel/drivers/video/",
+      "rsync -av h200:/usr/lib64/libnvidia* /usr/lib64/", "scp h200:/usr/bin/nvidia-smi /usr/bin/", "rsync -av h200:/lib/firmware/nvidia /lib/firmware/",
+      "rsync -av /usr/lib64/libnvidia-ml.so h2:/usr/lib64/", "ssh b300 \"rsync -av h200:/lib/modules/x /lib/modules/\""])
+      expect(kopyaKurulumKarari(c)).toContain("KOPYA İLE KURULUM YOK")
+  })
+  test("veri dizinine dosya dağıtımı ve yerel kopya serbest", () => {
+    for (const c of ["rsync -av /root/nvidia/ h1:/models/nvidia/", "scp /root/nvidia/NVIDIA-Linux-x86_64-580.82.07.run h1:/models/nvidia/",
+      "cp /usr/lib64/x /tmp/", "rsync -av /etc/x /backup/x", "ssh h1 cat /etc/chrony.conf"])
+      expect(kopyaKurulumKarari(c)).toBeUndefined()
+  })
+})
+

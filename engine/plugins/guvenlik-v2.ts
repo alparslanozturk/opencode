@@ -23,7 +23,7 @@ import { deriveTarget, truncate } from "./lib/maskele"
 import { bulguOnaysizKomut, kesinOkuma, kilitDenetle, onaysizYetki, planKapsami } from "./lib/kilit"
 import type { KilitKarari, Yetki } from "./lib/kilit"
 import { calismaKoku, disDizinNotu, hafizaEki, isYoluBul, yapilanEkle } from "./lib/hafiza"
-import { PLAN_AJANI, dogrulamaMi, kanitsizBittiEki, planModuKarari } from "./lib/plan"
+import { PLAN_AJANI, dogrulamaMi, kanitsizBittiEki, kopyaKurulumKarari, planModuKarari } from "./lib/plan"
 import { itirazEki, kesilenArac, kesilenEki, DONGU_ESIK, donguMesaji, baglamBoyutu, uzunOturumEki } from "./lib/itiraz"
 import { STALE_PENDING_MS, beceriCommit, denetimYazici, oneriyleTamamla, planHedefiIsle, sha256, sonAsistanMetni, sonKullaniciMetni, yetkiIsle, yetkiSakla, yetkiYukle } from "./lib/denetim"
 
@@ -309,6 +309,28 @@ export async function guvenlikKur(ctx: Baglam) {
       kararlar.delete(`${e.sessionID}:${e.id}`) // aynı kimlik yeniden gelirse eski karar taşınmasın
       sorulanlar.delete(`${e.sessionID}:${e.id}`)
       okumalar.delete(`${e.sessionID}:${e.id}`)
+      // Kopya ile kurulum (lib/plan.ts): her ajanda, onayla da açılmaz — paket/kurucu yolu ipucuyla geri çevrilir (saha 2026-12-23).
+      if (ENFORCE && tool === "bash" && typeof args.command === "string") {
+        const mesaj = kopyaKurulumKarari(args.command)
+        if (mesaj) {
+          yaz({
+            timestamp: new Date().toISOString(),
+            sessionID: e.sessionID,
+            tool: e.tool,
+            argsHash,
+            target: truncate(`KOPYA :: ${target}`),
+            resultStatus: "denied",
+            policyDecision: "deny",
+            latencyMs: 0,
+            outputSha256: null,
+            model: model(e.sessionID),
+            yetki,
+          })
+          if (!IZIN_SORAN.has(e.tool)) throw new Error(mesaj)
+          kararlar.set(`${e.sessionID}:${e.id}`, { kilit: "KOPYA", mesaj })
+          return
+        }
+      }
       // Plan modu (lib/plan.ts): varsayılan ajan "plan" — okuma ve kit betikleri serbest, değişiklik komutu çalışmaz.
       if (ENFORCE && e.agent === PLAN_AJANI && tool === "bash" && typeof args.command === "string") {
         const mesaj = planModuKarari(args.command, calismaDizini)

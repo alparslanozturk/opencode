@@ -111,7 +111,7 @@ M
   bekle
 fi
 
-if adim 8 "Karne (tam): davranış testi dahil — UZUN (senaryo başına ~1-4 dk, 65 senaryo)"; then
+if adim 8 "Karne (tam): davranış testi dahil — UZUN (senaryo başına ~1-4 dk, 66 senaryo)"; then
   printf 'Başlatılsın mı? [e/H] '
   read -r c
   if [ "$c" = "e" ] || [ "$c" = "E" ]; then

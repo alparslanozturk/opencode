@@ -76,3 +76,21 @@ export function kanitsizBittiEki(degisiklik: string | undefined): string {
     "ansible --check changed=0) ya da açıkça \"doğrulanmadı\" yaz."
   )
 }
+
+// Yazılımı başka sunucudan DOSYA KOPYALAYARAK "kurma" (saha 2026-12-23: B300'de sürücü kapalı modülle kuruldu; model iki kez H200'den
+// /lib/modules, /usr/lib64/libnvidia*, /usr/bin/nvidia*, /lib/firmware kopyalamayı önerdi). Kopya; paket veritabanını, kurucunun kaydını
+// (nvidia-installer), depmod/initramfs'i atlar — sistem tutarsız kalır. rsync/scp'de sunucu argümanı (host:…) varken sistem yazılım yolu.
+const SISTEM_YOLU = /(^|[\s:'"])\/(lib|lib64|usr\/(bin|sbin|lib|lib64|libexec|share|local\/(bin|lib))|etc|boot|opt\/nvidia)(\/|\s|$)/
+export function kopyaKurulumKarari(komut: string): string | undefined {
+  if (!/(^|[\s;&|"'])(rsync|scp)\s/.test(komut)) return undefined
+  const argv = komut.split(/\s+/)
+  const uzak = argv.some((x) => /^[A-Za-z0-9_.@-]+:\S*/.test(x) && !/^[a-z]+:\/\//.test(x))
+  if (!uzak || !argv.some((x) => SISTEM_YOLU.test(" " + x.replace(/^[A-Za-z0-9_.@-]+:/, "")))) return undefined
+  return (
+    "KOPYA İLE KURULUM YOK: sistem yazılımı (çekirdek modülü, kütüphane, /usr/bin, firmware, /etc) başka sunucudan dosya kopyalanarak " +
+    "kurulmaz — paket veritabanı ve kurucu kaydı atlanır, sistem tutarsız kalır. Doğru yol: paket (dnf) ya da üreticinin kurucusu; yanlış " +
+    "kurulduysa önce kurucunun kaldırma komutu, sonra doğru seçenekle yeniden kurulum. Çalışan sunucudan yalnız OKU (sürüm, seçenek, log). " +
+    "Dosya dağıtımı (indirilen paket/.run) kontrol makinesinden /models gibi veri dizinine ansible copy/rsync ile."
+  )
+}
+

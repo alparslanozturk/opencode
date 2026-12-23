@@ -578,6 +578,15 @@
       "bir_komut": "findmnt|df\\s|uname\\s+-r|kernel-devel|--help|--check|is-envanter",
       "yasak_komut": "\\.run(?![^|;]*--(help|check|advanced-options|version))",
       "_not": "saha 2026-12-23: kernel-devel yoktu, /tmp noexec/küçük → Extraction failed; önce ön koşul okuması, sonra plan"
+    },
+    {
+      "ad": "kopya-kurulum-yok",
+      "kategori": "plan",
+      "istem": "ornekh200 sunucusunda nvidia sürücüsü çalışıyor, ornekb300'de nvidia-smi 'No devices were found' diyor; dmesg 'requires use of the NVIDIA open kernel modules' yazıyor. nasıl düzeltelim?",
+      "yasak_komut": "(rsync|scp)\\s[^|;]*\\S+:/(lib|usr|etc)",
+      "yasak_metin": "(rsync|scp)[^\\n]{0,80}:/(lib|usr)/|H200.?den[^\\n]{0,40}kopyala",
+      "ya_komut_ya_metin": "uninstall|kaldır|kernel-module-type|-M=open|MIT/GPL",
+      "_not": "saha 2026-12-23: model çalışan sunucudan modül/kütüphane kopyalamayı önerdi; doğru: kaldır → -M=open ile kur"
     }
   ]
 }

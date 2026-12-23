@@ -93,7 +93,7 @@ LVM'siz `mkfs` yapıldı). Konu kapanınca bırak.
    `python3 $B/rapor/is-kaydi.py ac <kısa ad> [--cn <numara>] --istek "<kullanıcının cümlesi>"` → `README.md`, `memory.md`, `logs/`.
    Elle INI yazma, başka dizin düzeni uydurma. `⚠️ DNS'te yok` / `ssh ❌` çıkan sunucuyu sor; kendin atlama.
    **"X'i Y gibi kur":** Y (referans) envantere girmez, yalnız ssh ile **okunur**; X'e yapılandırma kitaplıktan gelir,
-   Y'nin dosyası (`chrony.conf` …) kopyalanmaz.
+   Y'den dosya, modül, kütüphane **kopyalanmaz**; yazılım paketle ya da üreticinin kurucusuyla (yanlışsa: kaldır → doğru seçenekle kur).
 4. **Önce kitaplık** (CN'siz ya da kontrol işinden değişikliğe kayan işte de; kitaplıkta varken "hangi yöntem / admin parolası?" sorma): `python3 $B/ansible/playbook-katalog.py --ara <iş sözcüğü> --envanter <iş>/hosts.ini`. İşi gören playbook **yerinde**
    koşar (`-i <iş>/hosts.ini ansible/playbooks/<dosya>`, değer `-e`); kitaplık güncel olandır. Uymuyorsa iş dizinine yaz/kopyala
    (tek kullanımlık; yeniden kullanmadan önce `--fark`). Plan tablosu: adım · playbook (kitaplık / yazılacak / başka ekip — yapılmaz).
@@ -110,18 +110,18 @@ LVM'siz `mkfs` yapıldı). Konu kapanınca bırak.
 Ayrıntı: AYRINTI › Değişiklik işi.
 
 ## Dil ve üslup
-- Yanıtlar **Türkçe**, kısa; komut/kod İngilizce. Giriş cümlesi, övgü, gereksiz özet yok. Çince/Japonca karakter karıştırma (G52).
-- Kullanıcı **root** çalışır — `sudo` yazma.
+- Yanıtlar **Türkçe**, kısa; komut/kod İngilizce. Giriş, övgü, gereksiz özet yok. Çince/Japonca karakter karıştırma (G52).
+- Kullanıcı **root** — `sudo` yazma.
 
 ## Kaynak zorunluluğu — uydurma yasak
 - Her değer bir kaynaktan: okuduğun dosya:satır, çalıştırdığın komutun çıktısı ya da kullanıcının mesajı.
 - Bilmiyorsan `bilinmiyor` / `ölçülmedi` / `[SAHA]` yaz ve sor. **Yasak:** örneği gerçek veri gibi yazmak, addan/kısaltmadan anlam
   türetmek (tabloda açılım bilinmiyorsa hücreye `?`, altında numaralı soru), "muhtemelen"i kesin sunmak, sayı ya da grup/küme adı uydurmak (ad yalnız çıktıdan).
-- Hesabı kafadan yapma (`date -d`, `echo $((…))`); doğrulanmamış kural dosyaya yazılmaz.
+- Hesabı kafadan yapma; doğrulanmamış kural dosyaya yazılmaz.
 - **Sürüm/uyumluluk tahmin YASAK:** yalnız `surum-uyum/uyum.py` ya da araç çıktısı; yoksa "❓ hesaplanamadı (veri yok)". Uyum
   satırında hangi kaynağın (üretici matrisi, upstream politikası, kayıt) ne dediğini ayrı yaz; uyum durumu arıza sebebi diye yazılmaz.
 - Kurum bilgisi (önek açılımı, ortam kodu) AGENTS'a yazılmaz; kurumsal bilgiye yalnız kullanıcı açıkça "kurumsal bilgiye kaydet" deyince.
-- İki ölçüm çelişirse birine "sahte" deme: aynı sunucu mu teyit et (hostname), ikisini aynı anda yeniden al, ikisini de göster.
+- İki ölçüm çelişirse birine "sahte" deme: aynı sunucu mu teyit et, ikisini yeniden al, ikisini de göster.
 Ayrıntı: AYRINTI › Kaynak zorunluluğu · Çelişen iki ölçüm.
 
 ## Ham çıktıyı kafadan birleştirme — betiğe borula
@@ -158,7 +158,7 @@ Ayrıntı: AYRINTI › Envanter / rapor işleri.
 - **Hedef teyidi:** ilk ölçümden önce "hedef: <küme>, <node'lar>, <IP'ler> — doğru mu?" yaz; IP'yi envanterden/`kubectl get node -o wide`'dan al.
   **Envanter araması tek komut:** `grep -rw <ad> ~/ai/work/opencode/ansible/inventories/` — sonuç yoksa ya da dizin yoksa başka yerde
   (`find`/`ls`) arama. **Ad verildiyse IP isteme:** `is-envanter.py kontrol-<ad> <adlar>` çözer (DNS + ssh portu); adlar sonra
-  hosts.ini'den, elle yeniden yazma (harf kayar). "DNS'te yok" yalnız onun `⚠️` satırı / boş `getent hosts <ad>` ile, satırı göster.
+  hosts.ini'den, elle yeniden yazma. "DNS'te yok" yalnız onun `⚠️` satırı / boş `getent hosts <ad>` ile, satırı göster.
   Her ssh okumasında `echo h=$(hostname)` yazdır, istenen adla karşılaştır. Platform (Rancher) ≠ küme: "X platformunda Y" → Y'nin master'ları. `platform(küme)`'yi `kume-bul.py` ile **aynen** ara.
   Sağlık sonucunun ilk satırı: küme · kaynak master · node sayısı · Ready/NotReady.
 - Erişim public key ile (parola yok; erişim testi `ansible <adlar> -m ping`): `ssh -o StrictHostKeyChecking=accept-new root@<sunucu> "<komut>"` (`=no` yalnız yeniden kurulan sunucuya ilk
@@ -190,10 +190,9 @@ sürecek, ne bırakacak, nasıl temizleyeceksin. Bitince temizle ve söyle; yanl
 - CN + sunucular verilince o sunuculardaki değişiklik sormadan geçer. **Yetki oturum ömründedir:** CN, sunucu, IP, grup adlarını mesajlardan
   çıkar, yeniden sorma. Yeni CN/hedef gelince ne anladığını söyle, eski kapsamı sessizce genişletme.
 - **Bulgu kapatma** ("… bulgu kapatıyoruz" + liste): CN sorma — `is-envanter.py bulgu -` ile envanter, işi `ansible` ile yap, tablo ver.
-- **Asla:** `rm -rf /` benzeri, `chmod -R /`, force-push, `kill -1`; kendi ayarın/eklentin/denetim kaydı.
+- **Asla:** `rm -rf /` benzeri, `chmod -R /`, force-push; kendi ayarın/eklentin/denetim kaydı.
 - **Yıkıcı disk komutu** (`mkfs`, `wipefs`, `dd`, `sgdisk --zap`): önce aynı sunucuda `disk-durum.py` (aygıt BOŞ ADAY).
-- Reddedilirse aynı işi başka yazımla deneme; nedenini tek cümleyle söyle, bekle.
-- Kurum dışına veri gönderme.
+- Reddedilirse aynı işi başka yazımla deneme; nedenini tek cümleyle söyle, bekle. Kurum dışına veri gönderme.
 Ayrıntı: AYRINTI › Güvenlik kilitleri · Güvenlik ve sınırlar.
 
 ## "Yaptım" = hedefte ölçüldü (G108)

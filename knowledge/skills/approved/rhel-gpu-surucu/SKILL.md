@@ -85,7 +85,10 @@ Sonra **reboot** → §4 doğrulama. Yerel repo yolunda önce `dnf install ./nvi
   Etkileşimli kurulumda "Multiple kernel module types" sorusu: **H200/B300 için MIT/GPL (açık modül)** seç — "NVIDIA Proprietary" değil
   (yukarıda: açık modül). Sessiz kurulum: **`--kernel-module-type=open`** (kısa `-M=open`; NVIDIA README 595 "kernel_open", 560 README
   `-M=open`) — `--open-kernel-modules`, `--driver` gibi bayrak YOK (saha 2026-12-23: model uydurdu). Yanlış tür kurulduysa belirti:
-  `nvidia-smi` "No devices were found" + `dmesg` "NVRM: … requires use of the NVIDIA open kernel modules" → aynı `.run` `-M=open` ile yeniden.
+  `nvidia-smi` "No devices were found" + `dmesg` "NVRM: … requires use of the NVIDIA open kernel modules" → **kaldır, sonra doğru türle kur:**
+  `./NVIDIA-Linux-x86_64-<sürüm>.run --uninstall --silent` (ya da `nvidia-uninstall`) → reboot (eski modül bellekten çıksın) →
+  `./NVIDIA-Linux-x86_64-<sürüm>.run --kernel-module-type=open --silent` → `modinfo nvidia | grep -i license` (`Dual MIT/GPL`) + `nvidia-smi -L`.
+  Çalışan sunucudan modül/kütüphane **kopyalama** yok (eklenti reddeder — saha 2026-12-23).
   Blackwell (B200/B300) yalnız açık modül (NVIDIA 560 README). X/Vulkan/32-bit uyarıları hesaplama sunucusunda önemsiz.
   Kurulum sonrası tür: `modinfo nvidia | grep -i license` (`Dual MIT/GPL` = açık) · `cat /proc/driver/nvidia/version` ("Open Kernel Module").
   `.run` yalnız o anki çekirdeğe kurar — çekirdek güncellemesinden sonra yeniden kurulur (saha 2026-12-23).

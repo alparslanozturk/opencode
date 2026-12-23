@@ -1,6 +1,6 @@
 ---
 name: idm-bakim
-description: Red Hat IdM (FreeIPA) bakımı — disk/log şişmesi (krb5kdc, SSSD, dirsrv), logrotate, açık kalan SSSD debug, KDC'ye en çok istek atan istemci, sparse lastlog. "idm diski doldu", "krb5kdc log", "sssd debug açık kalmış", "dirsrv log", "idm log temizliği", "splidm" isteklerinde tetiklenir. Kurulum `idm-kurulum`, HBAC/sudo `idm-erisim`, genel disk `rhel-depolama`.
+description: Red Hat IdM (FreeIPA) bakımı. "idm diski doldu", "krb5kdc log", "sssd debug açık kalmış", "dirsrv log", "idm log temizliği", "splidm" isteklerinde tetiklenir. Kurulum `idm-kurulum`, HBAC/sudo `idm-erisim`, genel disk `rhel-depolama`.
 ---
 
 # IdM sunucusu bakımı — log şişmesi ve debug

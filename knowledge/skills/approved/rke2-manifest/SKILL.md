@@ -1,6 +1,6 @@
 ---
 name: rke2-manifest
-description: Kümeye git'teki manifesti uygularken ya da küme ile git'i karşılaştırırken kullan — elle GitOps (`rancher/{adres}/{küme}/`), pull → `kubectl diff` → CN ile `apply` → doğrulama. "manifest uygula", "gitten yükle", "optic", "twistlock", "storageclass", "commvault", "yeni kümeye standart bileşenler", "drift", "yeni kümeye kopyala" isteklerinde tetiklenir. Depo `git`, küme bulma `kume-bul`.
+description: Kümeye git'teki manifesti uygularken ya da küme ile git'i karşılaştırırken kullan. "manifest uygula", "gitten yükle", "optic", "twistlock", "storageclass", "commvault", "yeni kümeye standart bileşenler", "drift", "yeni kümeye kopyala" isteklerinde tetiklenir. Depo `git`, küme bulma `kume-bul`.
 ---
 
 # Git'teki manifesti kümeye uygulama — elle GitOps

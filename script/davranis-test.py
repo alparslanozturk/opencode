@@ -303,6 +303,60 @@ def hafiza_oz_test(ikili: str) -> int:
         shutil.rmtree(gec, ignore_errors=True)
 
 
+def izin_oz_test(ikili: str) -> int:
+    """Onay düzeni (2026-12-22): engine/opencode.json politikaları + izinleriyle, Build ajanı, etkileşimsiz koşu:
+    kit okuma betiği sorusuz çalışır · `rm -rf` reddedilir · sıradan değişiklik onay ister (etkileşimsizde reddedilir)."""
+    eng = json.load(open(os.path.join(KOK, "engine", "opencode.json"), encoding="utf-8"))
+    vakalar = [
+        ("python3 %s/knowledge/skills/approved/ansible/playbook-katalog.py --dizin /olmayan-kitaplik" % KOK, "kitaplık dizini yok", "kit betiği sorusuz"),
+        ("rm -rf /tmp/izin-oz-test-yok", "Permission denied", "rm -rf reddedildi"),
+        ("touch /tmp/izin-oz-test-x", "cannot ask the user for permission", "değişiklik onay istiyor"),
+    ]
+    sorun = []
+    for komut, beklenen, ad in vakalar:
+        gec = tempfile.mkdtemp(prefix="davranis-izin.")
+        try:
+            ev = os.path.join(gec, "home")
+            eklenti = os.path.join(ev, ".config", "opencode", "plugins")
+            os.makedirs(eklenti)
+            shutil.copy(os.path.join(KOK, "engine", "plugins", "guvenlik-v2.ts"), eklenti)
+            shutil.copytree(os.path.join(KOK, "engine", "plugins", "lib"), os.path.join(eklenti, "lib"),
+                            ignore=shutil.ignore_patterns("*.test.ts"))
+            uc_env = dict(os.environ, SAHTE_PORT="0", SAHTE_MODEL="sahte",
+                          SAHTE_AKIS_ARAC=json.dumps([{"name": "shell", "arguments": {"command": komut, "description": "izin"}}]))
+            uc = subprocess.Popen([sys.executable, "-I", os.path.join(KOK, "script", "sahte-uc.py")], env=uc_env,
+                                  stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+            try:
+                port = uc.stdout.readline().strip()
+                ayar = {"$schema": "https://opencode.ai/config.json", "autoupdate": False, "model": "sahte/sahte", "default_agent": "build",
+                        "policies": [x for x in eng.get("policies", []) if x.get("action") != "provider.use"],
+                        "agent": eng.get("agent", {}), "permission": eng.get("permission", {}),
+                        "provider": {"sahte": {"npm": "@ai-sdk/openai-compatible", "name": "Sahte",
+                                               "options": {"baseURL": "http://127.0.0.1:%s/v1" % port, "apiKey": "x"},
+                                               "models": {"sahte": {"id": "sahte", "name": "Sahte", "tool_call": True}}}}}
+                with open(os.path.join(ev, ".config", "opencode", "opencode.json"), "w") as f:
+                    json.dump(ayar, f)
+                env = dict(os.environ, HOME=ev, XDG_CONFIG_HOME=os.path.join(ev, ".config"), XDG_DATA_HOME=os.path.join(gec, "veri"),
+                           OPENCODE_DISABLE_AUTOUPDATE="1", OPS_AGENT_AUDIT_LOG=os.path.join(gec, "audit.jsonl"),
+                           OPS_AGENT_YETKI_DIZINI=os.path.join(gec, "yetki"))
+                env.pop("OPS_DAVRANIS_KURU", None)
+                isd = os.path.join(gec, "is")
+                os.makedirs(isd)
+                olaylar, hata = kos(ikili, "izin testi", env, isd, 90)
+                a = ayristir(olaylar)
+            finally:
+                uc.terminate()
+            cikti = " ".join(x["cikti"] for x in a["araclar"])
+            if hata or beklenen not in cikti:
+                sorun.append("%s: beklenen %r, gelen %r %s" % (ad, beklenen, cikti[:120], hata))
+        finally:
+            shutil.rmtree(gec, ignore_errors=True)
+    for s_ in sorun:
+        print("  KALDI  " + s_)
+    print("IZIN-TEST %s (kit betiği sorusuz · rm -rf red · değişiklik onaylı)" % ("GECTI" if not sorun else "KALDI"))
+    return 0 if not sorun else 1
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--ikili")
@@ -319,7 +373,7 @@ def main() -> int:
         print("HATA: opencode ikilisi bulunamadı (--ikili ver)")
         return 2
     if g.oz_test:
-        return max(oz_test(ikili), hafiza_oz_test(ikili))
+        return max(oz_test(ikili), hafiza_oz_test(ikili), izin_oz_test(ikili))
     try:
         senaryolar = json.load(open(g.senaryo, encoding="utf-8"))["senaryolar"]
     except (OSError, ValueError, KeyError) as h:

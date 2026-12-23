@@ -1,6 +1,6 @@
 ---
 name: platform-bilgi
-description: Altyapı platformu bilgisi ve edinim (satın alma/geçiş) sorularında kullan — VMware Cloud Foundation (VCF, vSphere, VKS), Google Distributed Cloud (Anthos), Azure Local + Arc + AKS Arc; RHEL'in yeri, SAN, bağlantısız çalışma. "vcf", "vsphere", "tanzu", "azure local", "azure arc", "gdc", "teknoloji edinimi", "hangi platform" isteklerinde tetiklenir. Anthos erişimi `anthos-erisim`.
+description: Altyapı platformu bilgisi ve edinim (satın alma/geçiş) sorularında kullan. "vcf", "vsphere", "tanzu", "azure local", "azure arc", "gdc", "teknoloji edinimi", "hangi platform" isteklerinde tetiklenir. Anthos erişimi `anthos-erisim`.
 ---
 
 # Platform bilgisi — VCF · Google Distributed Cloud (Anthos) · Azure Local

@@ -1,6 +1,6 @@
 ---
 name: rke2-guvenlik
-description: RKE2/Rancher kümesinin güvenlik sağlığını yalnız okuyarak denetleyip puan kartı çıkarırken kullan — EOL, etcd yedeği, secrets şifreleme, sertifika, audit, RBAC, privileged pod, PSA, NetworkPolicy. "küme güvenliği", "cluster-admin kim", "rbac", "secret şifreli mi", "etcd yedeği var mı", "rancher güvenlik" isteklerinde tetiklenir. Node OS `rhel-guvenlik`. Düzeltmeyi önerir, uygulamaz.
+description: RKE2/Rancher kümesinin güvenlik sağlığını yalnız okuyarak denetleyip puan kartı çıkarırken kullan. "küme güvenliği", "cluster-admin kim", "rbac", "secret şifreli mi", "etcd yedeği var mı", "rancher güvenlik" isteklerinde tetiklenir. Node OS `rhel-guvenlik`.
 ---
 
 # Kubernetes güvenlik sağlığı — küme + Rancher puan kartı

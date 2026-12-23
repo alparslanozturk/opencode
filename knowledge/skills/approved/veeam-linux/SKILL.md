@@ -1,6 +1,6 @@
 ---
 name: veeam-linux
-description: Veeam'in yönettiği Linux sunucuda (restore hedefi, repository, transport) restore/iş hatası — "No such file or directory", "Permission denied", veeam servisleri, /tmp noexec, reboot sonrası offline. Deterministik `veeam-tani.py`. "veeam", "mongodb restore", "vemdb", "parmak izi", "Failed to validate ssh fingerprint", "restore hatası", "veeamtransport", "yedekçi" isteklerinde tetiklenir.
+description: Veeam'in yönettiği Linux sunucuda (restore hedefi, repository, transport) restore/iş hatası. "veeam", "mongodb restore", "vemdb", "parmak izi", "Failed to validate ssh fingerprint", "restore hatası", "veeamtransport", "yedekçi" isteklerinde tetiklenir. Deterministik `veeam-tani.py`.
 ---
 
 # Veeam — Linux sunucuda restore/iş hatası

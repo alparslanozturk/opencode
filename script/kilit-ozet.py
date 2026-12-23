@@ -20,7 +20,7 @@ from collections import Counter
 from datetime import datetime, timedelta, timezone
 
 VARSAYILAN = os.environ.get("OPS_AGENT_AUDIT_LOG") or "/var/log/ops-agent/audit.jsonl"
-ON_EK = re.compile(r"^(ONAY\s+)?(K1|K5|K6|PLAN|DONGU|IHLAL\s+\w+)(\?)?(\s+\[GOZLEM\])?\s+::\s+")
+ON_EK = re.compile(r"^((?:ONAY|IZINLI)\s+)?(K1|K5|K6|PLAN|DONGU|IHLAL\s+\w+)(\?)?(\s+\[GOZLEM\])?\s+::\s+")
 
 
 def kalip(hedef: str) -> str:
@@ -85,7 +85,9 @@ def main(argv: list[str]) -> int:
             continue
         tur = m.group(2).split()[0]
         govde = hedef[m.end():]
-        if m.group(1):  # ONAY … → kullanıcı onayladı ve çalıştı
+        if m.group(1) and m.group(1).startswith("IZINLI"):  # kullanıcının kayıtlı "Always allow" izniyle sorusuz geçti
+            top["kayıtlı izin"] += 1
+        elif m.group(1):  # ONAY … → kullanıcı onayladı ve çalıştı
             top["onaylandı"] += 1
             onaylanan[kalip(govde)] += 1
         elif m.group(3) and karar == "ask":
@@ -101,8 +103,8 @@ def main(argv: list[str]) -> int:
     print("KİLİT KARNESİ · %s · %s · %d çağrı" % (g.kayit, aralik, top["çağrı"]))
     print("=" * 100)
     soru = top["soruldu"]
-    print("serbest %d · onay ekranı %d (onaylanan %d, onaylanmayan ~%d) · red: %s" % (
-        top["serbest"], soru, top["onaylandı"], max(0, soru - top["onaylandı"]),
+    print("serbest %d · kayıtlı izinle %d · onay ekranı %d (onaylanan %d, onaylanmayan ~%d) · red: %s" % (
+        top["serbest"], top["kayıtlı izin"], soru, top["onaylandı"], max(0, soru - top["onaylandı"]),
         " · ".join("%s %d" % (k[4:], v) for k, v in sorted(top.items()) if k.startswith("red:")) or "yok"))
     if top["çağrı"]:
         print("onay ekranı oranı: %%%d (her 100 çağrıda %d soru)" % (100 * soru // top["çağrı"], 100 * soru // top["çağrı"]))

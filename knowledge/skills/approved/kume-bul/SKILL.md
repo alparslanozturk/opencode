@@ -1,6 +1,6 @@
 ---
 name: kume-bul
-description: Sunucu/IP hangi RKE2 kümesinde ve Rancher'da, Rancher'ın kümeleri, platformun bütün kümelerinde node durumu, sertifika CN/SAN — `kume-bul.py` (envanter + kubectl JSON, `--kaydet`, `platform`). "hangi kümede", "kümeleri listele", "platformun kümeleri", "platform kontrol", "envanterde ara", "sertifikadan bak", "master mı worker mı" isteklerinde tetiklenir. Sertifika değiştirme `rancher-sertifika`.
+description: Sunucu/IP hangi RKE2 kümesinde ve Rancher'da, Rancher'ın kümeleri, platformun bütün kümelerinde node durumu, sertifika CN/SAN. "hangi kümede", "kümeleri listele", "platformun kümeleri", "platform kontrol", "envanterde ara", "sertifikadan bak", "master mı worker mı" isteklerinde tetiklenir. Sertifika değiştirme `rancher-sertifika`.
 ---
 
 # Envanter ve küme kimliği — `kume-bul.py`

@@ -1,6 +1,6 @@
 ---
 name: sep-paket
-description: Resmî `seplpkg` (SEP Linux Packager) ile offline/unmanaged SEP Linux agent installer paketi üretirken kullan. "SEP paketi", "seplpkg", "offline kurulum", "LinuxInstaller", "ARM64 paket", "SEP Linux agent" isteklerinde tetiklenir. Hedef makine internetsiz/izole; ilk faz unmanaged (SEPM'e enroll sonraki faz).
+description: Resmî `seplpkg` (SEP Linux Packager) ile offline/unmanaged SEP Linux agent installer paketi üretirken kullan. "SEP paketi", "seplpkg", "offline kurulum", "LinuxInstaller", "ARM64 paket", "SEP Linux agent" isteklerinde tetiklenir.
 ---
 
 ## Ne zaman

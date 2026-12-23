@@ -1,6 +1,6 @@
 ---
 name: rke2-kurulum
-description: RKE2 kümelerini rke2-ansible playbook'u (rancherfederal 2.x) ile KURARKEN kullan — Rancher'a göre RKE2 sürümü seçme, envanter (host.yml, group_vars), air-gap tarball, Antrea, RHEL 9 CIS tuzakları, SUC. "rke2 kur", "yeni küme", "rke2-ansible", "hangi rke2", "air-gap", "tarball", "hepapi" isteklerinde tetiklenir. Node ekleme `rke2-node-ekle` · uyum/EOL `surum-uyum` · yükseltme `rke2-yukseltme`.
+description: RKE2 kümelerini rke2-ansible playbook'u (rancherfederal 2.x) ile KURARKEN kullan. "rke2 kur", "yeni küme", "rke2-ansible", "hangi rke2", "air-gap", "tarball", "hepapi" isteklerinde tetiklenir. Node ekleme `rke2-node-ekle` · uyum/EOL `surum-uyum` · yükseltme `rke2-yukseltme`.
 ---
 
 # RKE2 kurulumu — rke2-ansible playbook'u, sürüm seçimi, kurum kararları

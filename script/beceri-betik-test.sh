@@ -301,7 +301,7 @@ with open(sys.argv[1], "w") as f:
         f.write(json.dumps({"timestamp": "2026-12-20T10:00:00Z", "target": t, "policy_decision": d}) + "\n")
 PYKO
 python3 -I "$KOK/script/kilit-ozet.py" ko.jsonl > ko.txt 2>&1
-icerir "kilit-ozet: sayım" ko.txt "serbest 1 · onay ekranı 2 (onaylanan 2, onaylanmayan ~0) · red: K6 1 · PLAN 1"
+icerir "kilit-ozet: sayım" ko.txt "serbest 1 · kayıtlı izinle 0 · onay ekranı 2 (onaylanan 2, onaylanmayan ~0) · red: K6 1 · PLAN 1"
 icerir "kilit-ozet: onaylanan kalıp sunucu adısız" ko.txt "2  ssh <h> systemctl restart"
 icerir "kilit-ozet: red kalıbı" ko.txt "PLAN ansible-playbook -i"
 python3 -I "$KOK/script/kilit-ozet.py" yok.jsonl > ko2.txt 2>&1; echo "rc=$?" >> ko2.txt

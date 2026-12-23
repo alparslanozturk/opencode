@@ -1,6 +1,6 @@
 ---
 name: uzak-envanter
-description: Buradan erişilemeyen bir ortamın envanterini incelerken kullan — oradaki ansible makinesinde `uzak-topla.sh` → .tgz → burada `uzak-ozet.py` IP bloğu başına erişim (FW talebi adayı) ve host tablosu basar. "uzak ortam", "erişemiyoruz ama orada çalıştırırım", "başka ortamın satellite'ı", "çıktıyı getiririm", "ktbulut envanteri" isteklerinde tetiklenir. Erişilebilen ortamda `filo-kontrol`.
+description: Buradan erişilemeyen bir ortamın envanterini incelerken kullan. "uzak ortam", "erişemiyoruz ama orada çalıştırırım", "başka ortamın satellite'ı", "çıktıyı getiririm", "ktbulut envanteri" isteklerinde tetiklenir. Erişilebilen ortamda `filo-kontrol`.
 ---
 
 # Uzak ortam envanteri — orada topla, burada incele (salt-okunur)

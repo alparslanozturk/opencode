@@ -1,6 +1,6 @@
 ---
 name: bankacilik-uyum
-description: Bankacılık regülasyonunun (BDDK, KVKK, PCI DSS) sunucu/Kubernetes karşılığını çıkarırken, denetçiye kanıt toplarken ve istisnayı regülasyon diliyle belgelerken kullan — madde → kontrol → komut/beceri eşlemesi. "bddk", "kvkk", "pci dss", "kart verisi", "denetçi", "uyum kanıtı", "log saklama", "istisna kaydı", "telafi edici kontrol" isteklerinde tetiklenir. Ölçüm `rhel-cis`, `rke2-cis`. Yalnız okur.
+description: Bankacılık regülasyonunun (BDDK, KVKK, PCI DSS) sunucu/Kubernetes karşılığını çıkarırken, denetçiye kanıt toplarken ve istisnayı regülasyon diliyle belgelerken kullan. "bddk", "kvkk", "pci dss", "kart verisi", "denetçi", "uyum kanıtı", "log saklama", "istisna kaydı", "telafi edici kontrol" isteklerinde tetiklenir. Ölçüm `rhel-cis`, `rke2-cis`. Yalnız okur.
 ---
 
 # Bankacılık regülasyonu ↔ altyapı kanıtı

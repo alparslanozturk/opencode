@@ -1,6 +1,6 @@
 ---
 name: solaris-ntp
-description: Solaris 11 NTP işleri — özellikle "NTP Mode 6" tarama bulgusu düzeltmesi; ntp.conf'a `restrict … noquery`, `svcadm restart`, öncesi/sonrası dışarıdan test (`ntp-mode6.py`). "solaris ntp", "mode 6", "ntpq açık", "noquery", "ntp bulgusu", "svc:/network/ntp" isteklerinde tetiklenir. Linux chrony `rhel-yonetim`; Solaris genel parked `solaris-ldom`.
+description: Solaris 11 NTP işleri. "solaris ntp", "mode 6", "ntpq açık", "noquery", "ntp bulgusu", "svc:/network/ntp" isteklerinde tetiklenir. Linux chrony `rhel-yonetim`; Solaris genel parked `solaris-ldom`.
 ---
 
 # Solaris NTP — mode 6 bulgusu ve düzeltme

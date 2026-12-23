@@ -1,6 +1,6 @@
 ---
 name: surum-uyum
-description: Sürüm uyumu, destek sonu (EOL) ve en son yama sorusunda kullan — `uyum.py` (çevrimdışı, kaynaklı veri) ile Rancher ↔ RKE2 ↔ RHEL ↔ Antrea ↔ GPU Operator matrisi, ömür tarihleri, yükseltme yolu. "uyumlu mu", "matris", "destekleniyor mu", "eol", "destek sonu", "bakım sonu", "en son yama", "sürüm geride mi", "kaç gün kaldı" isteklerinde tetiklenir. Yükseltme planı `rke2-yukseltme`.
+description: Sürüm uyumu, destek sonu (EOL) ve en son yama sorusunda kullan. "uyumlu mu", "matris", "destekleniyor mu", "eol", "destek sonu", "bakım sonu", "en son yama", "sürüm geride mi", "kaç gün kaldı" isteklerinde tetiklenir. Yükseltme planı `rke2-yukseltme`.
 ---
 
 # Sürüm uyumu ve destek sonu — `uyum.py`

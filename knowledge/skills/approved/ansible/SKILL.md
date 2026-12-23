@@ -1,6 +1,6 @@
 ---
 name: ansible
-description: Ansible ile birden çok sunucuda iş yaparken kullan — CN/değişiklik numarasıyla iş dizini dn/{numara}/ (hosts.ini + numaralı playbook), dosyayı playbook'a gömülü dağıtma, envanter doğrulama, ad-hoc, playbook yazma/inceleme (`playbook-denetim.py`). "ansible", "playbook", "hosts dosyası", "tüm sunucularda", "şu sunucuda çalıştır", "ansible-playbook" isteklerinde tetiklenir.
+description: Ansible ile birden çok sunucuda iş yaparken kullan. "ansible", "playbook", "hosts dosyası", "tüm sunucularda", "şu sunucuda çalıştır", "ansible-playbook" isteklerinde tetiklenir.
 ---
 
 Doğrulandı: ansible-core 2.16.16, AlmaLinux 10.2 — 2026-08-29

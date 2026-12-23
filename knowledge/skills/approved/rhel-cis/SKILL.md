@@ -1,6 +1,6 @@
 ---
 name: rhel-cis
-description: RHEL 9/10'da CIS L1/L2 uyumunu OpenSCAP ile ölçerken, kurum istisnalarını ayırırken, maddeleri Ansible'a çevirirken kullan — deterministik `cis-ozet.py`. "cis", "openscap", "oscap", "sıkılaştırma", "hardening", "tailoring", "uyum taraması" isteklerinde tetiklenir. Genel güvenlik `rhel-guvenlik`; Kubernetes CIS `rke2-cis`; regülasyon `bankacilik-uyum`. Tarama yalnız okur; düzeltme yetki ister.
+description: RHEL 9/10'da CIS L1/L2 uyumunu OpenSCAP ile ölçerken, kurum istisnalarını ayırırken, maddeleri Ansible'a çevirirken kullan. "cis", "openscap", "oscap", "sıkılaştırma", "hardening", "tailoring", "uyum taraması" isteklerinde tetiklenir. Genel güvenlik `rhel-guvenlik`; Kubernetes CIS `rke2-cis`; regülasyon `bankacilik-uyum`.
 ---
 
 # RHEL CIS Level 1 / Level 2 — ölç, ayır, uygula

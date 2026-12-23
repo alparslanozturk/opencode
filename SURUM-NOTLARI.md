@@ -6,6 +6,23 @@
 > içinde fonksiyon oldu. Aşağıdaki eski kayıtlarda geçen `alp-*`, `oc-*`, `01/02/03-*` ve önceki
 > `kur.sh` anlamları **tarihseldir** — o günkü durumu anlatır.
 
+## 2026-12-23 — onay düzeni sadeleşti (motorun kendi izin listesi), beceri açıklamaları kısaldı
+
+Alp (2026-12-22): "teyit mekanizmasını sadeleştir — yeni sürümde izin verdiğin komutların listesini gösteriyor … becerilerde optimizasyon".
+- **Bulgu:** 2.6.7 TUI onay ekranında bizim kilit mesajımızı göstermiyor (`request.message` kullanılmıyor); kullanıcı komutu ve Allow once ·
+  Always allow (kaydedilecek kalıp listesi) · Reject görür. Eklentimiz kayıtlı "Always allow"ı K1 için yok sayıyordu → aynı soru tekrar.
+- **Kayıtlı izne saygı:** kullanıcının Always allow listesi bir kalıba izin veriyorsa eklenti yeniden sormaz (audit: `IZINLI K1?`).
+- **Geniş/yıkıcı kalıplar kaydedilemez** — motorun kendi politikası (`engine/opencode.json`, `experimental.permission.save` deny): `ssh *`,
+  `ansible*`, `bash/sh/python*`, `rm/dd/mv/cp/chmod/chown/sed/tee`, `kill*`, `dnf/yum/rpm`, disk araçları, `reboot/shutdown`,
+  `systemctl stop/disable/mask`, `kubectl`, `curl/wget`. Bu komutlarda "Always allow" seçeneği çıkmaz.
+- **Her zaman sor** (`experimental.tool.auto` deny; otomatik kabul kipinde de): `rm -rf`, `dd`, `mkfs`, `wipefs`, `reboot`, `shutdown`
+  (yerel ve `ssh … ` içinde).
+- **Kit okuma betikleri Build'de de sorusuz** (katalog, envanter, karne …; Plan modunda serbest olan her şey).
+- Öz-test `IZIN-TEST` (davranis-test --oz-test): kit betiği sorusuz · `rm -rf` red · değişiklik onaylı — gerçek ikiliyle geçti.
+- **Beceri açıklamaları 18 → 13 bin karakter** (her istekte modele giden sabit yük; 42 beceri): "ne zaman" cümlesi + tetikleyici sözcükler +
+  kısa yönlendirme + kip (okur/değişiklik) kaldı, uzun "ne yapar" kısmı gövdede.
+- AGENTS güvenlik bölümü yeni onay düzenine göre (≤ 25 bin).
+
 ## 2026-12-22 (3) — SEP/EDR ispat araçları, Faz 3 sadeleştirme, beceri senaryoları
 
 - **rke2-edr bölündü** (37 → 12 bin): SKILL + `sep.md` (§2b–§2e; §2e yeni araştırma: RHEL 9.7 + RU8-, RU10 yok → 14.4, AP/kmod,

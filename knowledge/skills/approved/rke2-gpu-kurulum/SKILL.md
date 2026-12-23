@@ -1,6 +1,6 @@
 ---
 name: rke2-gpu-kurulum
-description: RKE2'ye NVIDIA GPU Operator kurarken/yükseltirken ve containerd ayarını (config-v3.toml.tmpl, nvidia runtime, CDI, NRI) yaparken kullan — driver.enabled, kapalı ağ. "gpu operator kur", "containerd nvidia", "runtimeclass", "cdi", "nri", "FailedCreatePodSandBox", "GPU node'unda pod açılmıyor" isteklerinde tetiklenir. Host sürücüsü `rhel-gpu-surucu`; denetim `rke2-gpu`; Run:ai `rke2-runai`.
+description: RKE2'ye NVIDIA GPU Operator kurarken/yükseltirken ve containerd ayarını (config-v3.toml.tmpl, nvidia runtime, CDI, NRI) yaparken kullan. "gpu operator kur", "containerd nvidia", "runtimeclass", "cdi", "nri", "FailedCreatePodSandBox", "GPU node'unda pod açılmıyor" isteklerinde tetiklenir. Host sürücüsü `rhel-gpu-surucu`; denetim `rke2-gpu`; Run:ai `rke2-runai`.
 ---
 
 # GPU Operator + containerd — RKE2

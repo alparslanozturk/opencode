@@ -1,6 +1,6 @@
 ---
 name: rke2-yukseltme
-description: Rancher / RKE2 / Antrea yükseltmesini planlarken kullan — adım adım yol (minor atlanmaz, Antrea önce), ön kontroller, geri dönüş, danışman planını veriyle çapraz kontrol. "rke2 yükseltme", "rancher yükseltme", "upgrade planı", "hangi sürüme", "antrea yükseltme", "hepapi", "danışman planı", "plan doğru mu" isteklerinde tetiklenir. Yalnız EOL/destek sorusu `surum-uyum`. Yalnız okur ve plan yazar.
+description: Rancher / RKE2 / Antrea yükseltmesini planlarken kullan. "rke2 yükseltme", "rancher yükseltme", "upgrade planı", "hangi sürüme", "antrea yükseltme", "hepapi", "danışman planı", "plan doğru mu" isteklerinde tetiklenir. Yalnız EOL/destek sorusu `surum-uyum`. Yalnız okur ve plan yazar.
 ---
 
 # Kubernetes yükseltme planı (Rancher · RKE2 · Antrea)

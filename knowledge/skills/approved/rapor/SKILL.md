@@ -1,6 +1,6 @@
 ---
 name: rapor
-description: Toplanan veriyi rapora/dosyaya dökerken kullan — CSV'den değerlere dokunmadan HTML/XLSX deterministik `tablo-cevir.py`; CSV/HTML, Excel ve PDF (çevrimdışı kurulum, Türkçe font), birim tutarlılığı. "rapor", "csv çıkar", "tabloya dök", "html rapor", "excel", "xlsx", "pdf üret", "openpyxl", "olay raporu", "ekibe rapor" isteklerinde tetiklenir.
+description: Toplanan veriyi rapora/dosyaya dökerken kullan. "rapor", "csv çıkar", "tabloya dök", "html rapor", "excel", "xlsx", "pdf üret", "openpyxl", "olay raporu", "ekibe rapor" isteklerinde tetiklenir.
 ---
 
 Bu beceri iki bölüm: **A. Biçim, CSV, HTML** ve **B. Excel ve PDF**.

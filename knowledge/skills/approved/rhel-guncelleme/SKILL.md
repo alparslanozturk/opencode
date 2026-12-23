@@ -1,6 +1,6 @@
 ---
 name: rhel-guncelleme
-description: RHEL'de paket güncellemesi, güvenlik yaması ve reboot kararı için kullan — durum tablosu `filo-tablo.py --kv` (sürüm, çekirdek, reboot, dnf sürüyor mu). "güncelle", "yama", "dnf update", "reboot gerekiyor mu", "hangi çekirdekte", "content view güncel mi", "satellite sync", "mount -av", "yum/dnf SSL hatası", "repomd.xml indirilemiyor" isteklerinde tetiklenir. Devralma/teslim `rhel-teslim`.
+description: RHEL'de paket güncellemesi, güvenlik yaması ve reboot kararı için kullan. "güncelle", "yama", "dnf update", "reboot gerekiyor mu", "hangi çekirdekte", "content view güncel mi", "satellite sync", "mount -av", "yum/dnf SSL hatası", "repomd.xml indirilemiyor" isteklerinde tetiklenir. Devralma/teslim `rhel-teslim`.
 ---
 
 Doğrulandı: AlmaLinux 10.2, dnf 4.20.0 — 2026-08-29

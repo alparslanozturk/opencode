@@ -1,6 +1,6 @@
 ---
 name: rke2-node-ekle
-description: Mevcut RKE2 kümesine worker ya da control-plane eklerken kullan — firewall/NFS izni hatırlatması, rke2-ansible --limit, hepapi add-nodes.sh, kayıt adresi (9345/6443), token, sürüm eşleşmesi, elle GPU worker (H200). "node ekle", "add-nodes", "rke2-node-addition", "worker ekle", "kümeye ekle", "h200 ekle", "join", "nfs izni" isteklerinde tetiklenir. Playbook temeli `rke2-kurulum`.
+description: Mevcut RKE2 kümesine worker ya da control-plane eklerken kullan. "node ekle", "add-nodes", "rke2-node-addition", "worker ekle", "kümeye ekle", "h200 ekle", "join", "nfs izni" isteklerinde tetiklenir. Playbook temeli `rke2-kurulum`.
 ---
 
 # Kümeye node ekleme

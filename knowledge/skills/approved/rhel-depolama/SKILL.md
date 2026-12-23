@@ -1,6 +1,6 @@
 ---
 name: rhel-depolama
-description: Disk/depolama işlerinin hepsinde kullan — teşhis (disk dolması, inode, LVM, mount, mdadm RAID, NVMe sağlığı) ve değişiklik (disk ekleme, mount, LVM büyütme, fstab). "raid", "/models", "mdadm", "degraded", "nvme", "disk dol", "no space", "inode", "lvm", "disk ekle", "lvextend", "büyüt", "fstab", "partition" isteklerinde tetiklenir. Değişiklikten önce **B. Disk ekleme** bölümünü oku.
+description: Disk/depolama işlerinin hepsinde kullan. "raid", "/models", "mdadm", "degraded", "nvme", "disk dol", "no space", "inode", "lvm", "disk ekle", "lvextend", "büyüt", "fstab", "partition" isteklerinde tetiklenir. Değişiklikten önce **B.
 ---
 
 Bu beceri iki bölüm: **A. Teşhis** (salt-okunur) ve **B. Disk ekleme / büyütme** (değişiklik — kurallarıyla).

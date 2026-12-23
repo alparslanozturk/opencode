@@ -48,7 +48,7 @@ if adim 4 "Kilit karnesi: son 30 günde onay ekranı / red sayıları (sadeleşt
   bekle
 fi
 
-if adim 5 "uygula.sh öz-testi (yalnız bu makine, geçici dizin; sunuculara dokunmaz)"; then
+if adim 5 "Öz-testler: uygula.sh + opencode onay düzeni (yalnız bu makine; sunuculara dokunmaz)"; then
   G="$(mktemp -d /tmp/uygula-oz.XXXXXX)"
   PYI="$(head -1 "$(command -v ansible-playbook 2> /dev/null || echo /dev/null)" 2> /dev/null | sed 's/^#!//; s/ .*//')"
   printf '[x]\nornekw1 ansible_connection=local\nornekw2 ansible_connection=local\nornekw3 ansible_connection=local\n[all:vars]\nansible_python_interpreter=%s\n' "${PYI:-/usr/bin/python3}" > "$G/hosts.ini"
@@ -75,7 +75,10 @@ E
   echo "--- ansible: $(ansible-playbook --version 2> /dev/null | head -1)"
   rm -rf "$G"
   echo
-  echo "Beklenen: üç aşamada da 'DOĞRULAMA: GEÇTİ'; ilk sunucu ornekw2; sonunda 3 dosya (dizin silindi)."
+  echo "--- opencode öz-testleri (sahte model, bu makinede): kuru kip · iş hafızası · onay düzeni"
+  python3 -I "$KOK/script/davranis-test.py" --oz-test 2>&1 | grep -E "TEST|KALDI" | cut -c1-150
+  echo
+  echo "Beklenen: üç aşamada da 'DOĞRULAMA: GEÇTİ'; ilk sunucu ornekw2; 3 dosya; OZ/HAFIZA/IZIN-TEST GECTI."
   bekle
 fi
 
@@ -98,7 +101,9 @@ if adim 7 "Elle deneme B — Plan modu (opencode içinde, YENİ oturum)"; then
 3) Yazın:  web01'de chronyd çalışıyor mu bak
    Beklenen: okuma komutu çalışır (Plan modunda okuma serbest).
 4) Tab'a basın → ajan "Build" olur. Yazın: yap
-   Beklenen: değişiklik için onay ekranı (her zamanki).  Onay vermeden reddedebilirsiniz.
+   Beklenen: onay ekranı — Allow once / Always allow / Reject. "Always allow"a gelince kaydedilecek kalıp listesi görünür;
+   ssh komutunda bu seçenek ÇIKMAMALI (geniş kalıp kaydedilemez). Reddedebilirsiniz.
+   Ayrıca: "playbook kataloğunda ntp ara" → onay SORMADAN çalışmalı (kit okuma betiği).
 5) Değişiklikten sonra doğrulama yapılmadıysa bir sonraki mesajınızın altına
    "[otomatik hatırlatma …] doğrulama komutu çalışmadı" notu eklenir.
 Fotoğraf: 2, 3 ve 4'ün ekranları. (web01 yerine erişilebilir bir test sunucusu yazın.)

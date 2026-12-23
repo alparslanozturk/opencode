@@ -1,6 +1,6 @@
 ---
 name: rhel-guvenlik
-description: RHEL sunucuların (küme node'ları dahil) güvenlik sağlığını yalnız okuyarak denetlerken kullan — bekleyen errata, çekirdek/reboot gereksinimi, sürüm kilidi, ssh, auditd, chrony; CIS L1/OpenSCAP kurum profili. "sunucu güvenliği", "yama durumu", "errata", "reboot gerekiyor mu", "auditd" isteklerinde tetiklenir. CIS madde ölçümü `rhel-cis`; yama uygulama `rhel-guncelleme`; küme `rke2-guvenlik`.
+description: RHEL sunucuların (küme node'ları dahil) güvenlik sağlığını yalnız okuyarak denetlerken kullan. "sunucu güvenliği", "yama durumu", "errata", "reboot gerekiyor mu", "auditd" isteklerinde tetiklenir. CIS madde ölçümü `rhel-cis`; yama uygulama `rhel-guncelleme`; küme `rke2-guvenlik`.
 ---
 
 # RHEL güvenlik sağlığı

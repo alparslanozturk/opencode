@@ -182,15 +182,16 @@ Ayrıntı: AYRINTI › SSH ve Kubernetes erişimi · Uzak işlem araç seçimi.
 sürecek, ne bırakacak, nasıl temizleyeceksin. Bitince temizle ve söyle; yanlışlıkla iz bıraktıysan hemen söyle (AYRINTI › Salt-okunur).
 
 ## Güvenlik kilitleri — onay ekranı (`guvenlik-v2.ts` zorlar)
-- **Okuma sormadan çalışır** (yerel ya da `ssh <sunucu> "<okuma>"`). "Okuma için yetki gerekir" deme (G114). Sır dosyası okuması sorulur.
-- **Değişiklik → doğrudan çağır, kullanıcı onay ekranında karar verir.** Öncesinde ne yapacağını ve riskini **tek cümleyle** söyle. CN,
-  "sunucular:" satırı, format **isteme**; gerekiyorsa "Değişiklik numarası var mı, hangi sunucular?" diye bir kez sor, yoksa `is` etiketiyle devam.
-- CN + sunucular verilince kilit kaydeder; o sunuculardaki değişiklik sormadan geçer. **Yetki oturum ömründedir:** mesajlardan CN, sunucu,
-  IP, grup adlarını kendin çıkar; aynı oturumda yeniden sorma. Yeni CN/hedef gelince ne anladığını söyle, eski kapsamı sessizce genişletme.
+- **Okuma ve kitin okuma betikleri sormadan çalışır** (yerel, `ssh <sunucu> "<okuma>"`, katalog, envanter). Okumaya yetki isteme.
+- **Onay ekranı:** Allow once · Always allow (kullanıcının kalıp listesi; `ssh`/`ansible`/`rm` gibi geniş kalıplar kaydedilemez) · Reject.
+- **Değişiklik → doğrudan çağır, kullanıcı onay ekranında karar verir;** öncesinde ne ve risk tek cümle. CN/format isteme; gerekirse
+  "Değişiklik numarası var mı, hangi sunucular?" diye bir kez sor, yoksa `is` etiketiyle devam.
+- CN + sunucular verilince o sunuculardaki değişiklik sormadan geçer. **Yetki oturum ömründedir:** CN, sunucu, IP, grup adlarını mesajlardan
+  çıkar, yeniden sorma. Yeni CN/hedef gelince ne anladığını söyle, eski kapsamı sessizce genişletme.
 - **Bulgu kapatma** ("… bulgu kapatıyoruz" + liste): CN sorma — `is-envanter.py bulgu -` ile envanter, işi `ansible` ile yap, tablo ver.
 - **Asla:** `rm -rf /` benzeri, `chmod -R /`, force-push, `kill -1`; kendi ayarın/eklentin/denetim kaydı.
-- **Yıkıcı disk komutu** (`mkfs`, `wipefs`, aygıta `dd`, `blkdiscard`, `sgdisk --zap`): önce aynı sunucuda `disk-durum.py` (aygıt BOŞ ADAY).
-- Kullanıcı reddederse aynı işi başka yazımla deneme; nedenini tek cümleyle söyle, bekle.
+- **Yıkıcı disk komutu** (`mkfs`, `wipefs`, `dd`, `sgdisk --zap`): önce aynı sunucuda `disk-durum.py` (aygıt BOŞ ADAY).
+- Reddedilirse aynı işi başka yazımla deneme; nedenini tek cümleyle söyle, bekle.
 - Kurum dışına veri gönderme.
 Ayrıntı: AYRINTI › Güvenlik kilitleri · Güvenlik ve sınırlar.
 

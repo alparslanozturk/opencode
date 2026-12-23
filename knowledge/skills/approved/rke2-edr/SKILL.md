@@ -1,6 +1,6 @@
 ---
 name: rke2-edr
-description: RKE2/RHEL'de güvenlik ajanlarının (SEP, Cortex XDR/Traps, Prisma Defender) takılma, yüksek CPU/bellek, NFS taraması etkisini incelerken, "kapattım, düzeldi mi" doğrularken kullan. "edr", "xdr", "traps", "sep", "twistlock", "güvenlik ajanı", "sep limit", "sdcss.slice", "sep durdur", "stop.sh" isteklerinde tetiklenir. Genel takılma `rke2-denetim` §4. Okur; SEP durdur yalnız istenince (§4a).
+description: RKE2/RHEL'de güvenlik ajanlarının (SEP, Cortex XDR/Traps, Prisma Defender) takılma, yüksek CPU/bellek, NFS taraması etkisini incelerken, "kapattım, düzeldi mi" doğrularken kullan. "edr", "xdr", "traps", "sep", "twistlock", "güvenlik ajanı", "sep limit", "sdcss.slice", "sep durdur", "stop.sh" isteklerinde tetiklenir. Genel takılma `rke2-denetim` §4. Okur.
 ---
 
 # Güvenlik ajanları (EDR/AV) ve node takılması

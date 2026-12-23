@@ -1,6 +1,6 @@
 ---
 name: git
-description: Kurum git depolarında (Azure DevOps Server, on-prem) çalışırken kullan — ilk klon, kurum CA/TLS hatası, depodan okuma, ENVANTER.md ↔ ansible envanteri karşılaştırma (`envanter-fark.py`), playbook/doküman ekleyip main'e push. "git", "repo", "depo", "commit", "push", "azure devops", "tfs", "_git/ adresi", "manifest deposu", "dokümanı depoya koy" isteklerinde tetiklenir. Playbook yazımı `ansible`.
+description: Kurum git depolarında (Azure DevOps Server, on-prem) çalışırken kullan. "git", "repo", "depo", "commit", "push", "azure devops", "tfs", "_git/ adresi", "manifest deposu", "dokümanı depoya koy" isteklerinde tetiklenir. Playbook yazımı `ansible`.
 ---
 
 Doğrulandı: git 2.52, 2026-10-23 (yerel ölçüm; sahadaki sürüm `git --version`)

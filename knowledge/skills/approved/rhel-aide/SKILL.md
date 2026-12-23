@@ -1,6 +1,6 @@
 ---
 name: rhel-aide
-description: RHEL sunucularda AIDE (dosya bütünlüğü) durumunu yalnız okuyarak ölçerken ve devreye almayı tasarlarken kullan — kurulu mu, veritabanı, zamanlı kontrol, NFS/CIFS kapsamı (`aide-ozet.py`); istisna yazımı, `--path-check`, CIS 6.1.x. "aide", "dosya bütünlüğü", "file integrity", "fim", "aide.conf", "aide istisna" isteklerinde tetiklenir. EDR istisnaları `rke2-edr`; CIS taraması `rhel-cis`.
+description: RHEL sunucularda AIDE (dosya bütünlüğü) durumunu yalnız okuyarak ölçerken ve devreye almayı tasarlarken kullan. "aide", "dosya bütünlüğü", "file integrity", "fim", "aide.conf", "aide istisna" isteklerinde tetiklenir. EDR istisnaları `rke2-edr`; CIS taraması `rhel-cis`.
 ---
 
 # AIDE — dosya bütünlüğü: ölç, istisnayı tasarla, devreye al

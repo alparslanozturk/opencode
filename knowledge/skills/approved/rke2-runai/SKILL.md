@@ -1,6 +1,6 @@
 ---
 name: rke2-runai
-description: RKE2 üzerindeki NVIDIA Run:ai kümesini denetlerken, kurulum/yükseltme ön koşullarını hazırlarken kullan — matris (`uyum.py --runai`), runaiconfig, node rolleri, kesirli GPU. "runai", "run:ai", "runai disconnected", "gpu fraction", "kesirli gpu", "runai kurulum", "runai yükseltme" isteklerinde tetiklenir. GPU dağılımı `rke2-gpu`; Operator `rke2-gpu-kurulum`. Yalnız okur.
+description: RKE2 üzerindeki NVIDIA Run:ai kümesini denetlerken, kurulum/yükseltme ön koşullarını hazırlarken kullan. "runai", "run:ai", "runai disconnected", "gpu fraction", "kesirli gpu", "runai kurulum", "runai yükseltme" isteklerinde tetiklenir. GPU dağılımı `rke2-gpu`; Operator `rke2-gpu-kurulum`. Yalnız okur.
 ---
 
 # NVIDIA Run:ai (self-hosted) — RKE2

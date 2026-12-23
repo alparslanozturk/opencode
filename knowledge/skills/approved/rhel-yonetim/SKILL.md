@@ -1,6 +1,6 @@
 ---
 name: rhel-yonetim
-description: RHEL sunucularda sistem yönetimi yaparken kullan — servis, log, paket, abonelik, Satellite (hammer), IdM (ipa). "servis", "systemctl", "journalctl", "dnf", "satellite", "hammer", "ipa", "idm", "abonelik", "repo", "kullanıcı ekle", "yerel kullanıcı", "sudo yetkisi" isteklerinde tetiklenir. Güncelleme ve yama için `rhel-guncelleme`.
+description: RHEL sunucularda sistem yönetimi yaparken kullan. "servis", "systemctl", "journalctl", "dnf", "satellite", "hammer", "ipa", "idm", "abonelik", "repo", "kullanıcı ekle", "yerel kullanıcı", "sudo yetkisi" isteklerinde tetiklenir. Güncelleme ve yama için `rhel-guncelleme`.
 ---
 
 ## Önce sor (tek mesaj, numaralı — oturumda/kurumsal bilgide cevabı varsa sorma)

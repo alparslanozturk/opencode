@@ -149,6 +149,7 @@ export async function guvenlikKur(ctx: Baglam) {
   const kesilenler = new Map<string, string[]>()
   const komutSayac = new Map<string, number>() // kök sessionID → son kullanıcı mesajından beri bash çağrısı (döngü kesici)
   const baglamlar = new Map<string, number>() // kök sessionID → son model isteğindeki bağlam boyutu (karakter; uzun oturum notu)
+  const izinliler = new Set<string>() // sessionID:callID — kullanıcının kayıtlı izniyle sorusuz geçen K1? çağrısı (audit etiketi)
   const dogrulanmamis = new Map<string, string>() // kök sessionID → doğrulaması yapılmamış son değişiklik komutu (lib/plan.ts)
   const uzunUyari = new Map<string, number>() // kök sessionID → son uzun oturum notunun verildiği boyut
   const planUyarildi = new Set<string>() // kök sessionID + iş dizini: "önce plan" hatırlatması bir kez
@@ -218,6 +219,7 @@ export async function guvenlikKur(ctx: Baglam) {
       for (const id of kararlar.keys()) if (id.startsWith(`${sessionID}:`)) kararlar.delete(id)
       for (const id of sorulanlar.keys()) if (id.startsWith(`${sessionID}:`)) sorulanlar.delete(id)
       for (const id of okumalar) if (id.startsWith(`${sessionID}:`)) okumalar.delete(id)
+      for (const id of izinliler) if (id.startsWith(`${sessionID}:`)) izinliler.delete(id)
       for (const id of bekleyen.keys()) if (id.startsWith(`${sessionID}:`)) bekleyen.delete(id)
     }
   })().catch((error: unknown) => {
@@ -326,7 +328,9 @@ export async function guvenlikKur(ctx: Baglam) {
           return
         }
       }
-      if (!kilit && tool === "bash" && typeof args.command === "string" && kesinOkuma(args.command, calismaDizini))
+      // Okuma ve kitin okuma/plan betikleri (katalog, envanter, karne …) onay sormadan çalışır — Plan modunda serbest olan her şey
+      // Build'de de sorusuz (2026-12-22: "teyit mekanizmasını sadeleştir"; önceden kit betikleri her seferinde onaya düşüyordu).
+      if (!kilit && tool === "bash" && typeof args.command === "string" && planModuKarari(args.command, calismaDizini) === undefined)
         okumalar.add(`${e.sessionID}:${e.id}`)
       // BULGU yetkisi (Alp, 2026-11-13): kilidin geçirdiği her çağrı (listedeki sunucu, yerel iş dosyası) sorusuz çalışır.
       else if (!kilit && onaysizYetki(kapsam) &&
@@ -402,7 +406,14 @@ export async function guvenlikKur(ctx: Baglam) {
         if (e.effect === "ask" && okumalar.has(`${e.sessionID}:${e.source.id}`)) e.effect = "allow"
         return
       }
-      e.effect = "ask" // kaydedilmiş "her zaman izin ver" kuralı "allow" yapmış olsa bile
+      // Kullanıcının kendi "Always allow" listesi (opencode'un kayıtlı izinleri) bu kalıba izin veriyorsa ona saygı: yeniden sorma
+      // (2026-12-22). Geniş/yıkıcı kalıplar (ssh *, ansible *, rm * …) engine/opencode.json `experimental.permission.save` ile
+      // kaydedilemez, dolayısıyla buraya "allow" olarak gelemez. Kilidin kesin reddi (kararlar) bundan etkilenmez.
+      if (e.effect === "allow") {
+        izinliler.add(`${e.sessionID}:${e.source.id}`)
+        return
+      }
+      e.effect = "ask"
       e.message = soru.mesaj
     }),
 
@@ -447,7 +458,7 @@ export async function guvenlikKur(ctx: Baglam) {
         tool: e.tool,
         argsHash: cagri?.argsHash ?? sha256(JSON.stringify(e.input ?? {})),
         // G68: kullanıcının onayladığı belirsiz komut ayrı işaretlenir ("ONAY K1?") — sık onaylananlar okuma listesine aday
-        target: truncate(`${soru ? `ONAY ${soru.kilit}? :: ` : ""}${cagri?.target ?? deriveTarget(arac1x(e.tool, e.input).args)}`),
+        target: truncate(`${soru ? `${izinliler.delete(anahtar) ? "IZINLI" : "ONAY"} ${soru.kilit}? :: ` : ""}${cagri?.target ?? deriveTarget(arac1x(e.tool, e.input).args)}`),
         resultStatus: e.status === "completed" ? "ok" : "error",
         policyDecision: soru ? "ask" : "allow",
         latencyMs: cagri ? Date.now() - cagri.startedAt : 0,

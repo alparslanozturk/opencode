@@ -1,6 +1,6 @@
 ---
 name: rke2-denetim
-description: Rancher'ın yönettiği RKE2 kümesini uçtan uca denetlerken kullan — sürüm envanteri, etcd/apiserver, node NotReady/donma, Antrea/OVS, conntrack, sistem pod'ları. "kümeyi incele", "küme denetimi", "node unavailable", "notready", "donma", "antrea", "ovs", "etcd", "kube-system" isteklerinde tetiklenir. GPU `rke2-gpu`, EDR `rke2-edr`, güvenlik `rke2-guvenlik`, yükseltme `rke2-yukseltme`. Yalnız okur.
+description: Rancher'ın yönettiği RKE2 kümesini uçtan uca denetlerken kullan. "kümeyi incele", "küme denetimi", "node unavailable", "notready", "donma", "antrea", "ovs", "etcd", "kube-system" isteklerinde tetiklenir. GPU `rke2-gpu`, EDR `rke2-edr`, güvenlik `rke2-guvenlik`, yükseltme `rke2-yukseltme`. Yalnız okur.
 ---
 
 # RKE2 küme denetimi (her küme)

@@ -1,6 +1,6 @@
 ---
 name: kurum-envanter
-description: Kurum sunucu envanteri ve ağ haritası çıkarırken kullan — adın ilk 3 harfi (lokasyon · ortam · alan) → sunucu sayısı, domain, IP blokları; DMZ/DRC ayrımı; deterministik `envanter-harita.py` + kullanıcıya soru listesi. "envanter çıkar", "sunucu envanteri", "ip blokları", "hangi domain", "dmz envanteri", "drc", "ağ haritası", "kaç domain", "sunucu listesi ip" isteklerinde tetiklenir.
+description: Kurum sunucu envanteri ve ağ haritası çıkarırken kullan. "envanter çıkar", "sunucu envanteri", "ip blokları", "hangi domain", "dmz envanteri", "drc", "ağ haritası", "kaç domain", "sunucu listesi ip" isteklerinde tetiklenir.
 ---
 
 # Kurum envanteri ve ağ haritası

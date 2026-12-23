@@ -1,6 +1,6 @@
 ---
 name: rhel-ca-guven
-description: RHEL'de CA sertifikasını güven deposuna yükleyip gerçekten yüklendiğini kanıtlarken kullan — anchors, update-ca-trust, trust list; çok sunucuda `ca-dogrula.py` TAMAM/EKSİK tablosu. "ca yükle", "root ca", "anchors", "update-ca-trust", "sertifika yüklendi mi", "ssl certificate problem", "unable to get local issuer" isteklerinde tetiklenir. Rancher/küme sertifikası `rancher-sertifika`.
+description: RHEL'de CA sertifikasını güven deposuna yükleyip gerçekten yüklendiğini kanıtlarken kullan. "ca yükle", "root ca", "anchors", "update-ca-trust", "sertifika yüklendi mi", "ssl certificate problem", "unable to get local issuer" isteklerinde tetiklenir. Rancher/küme sertifikası `rancher-sertifika`.
 ---
 
 # CA sertifikası — yükle ve kanıtla

@@ -1,6 +1,6 @@
 ---
 name: kesinti-sonrasi
-description: Elektrik / veri merkezi kesintisinden sonra Linux sunucuları toplu taramak için kullan — açık mı, ani/temiz kapandı mı, ulaşılamayanlar, yük/G-Ç beklemesi, bağlanmamış disk/NFS; tek salt-okunur ansible komutu + `kesinti-ozet.py`. "elektrik kesintisi", "güç kesintisi", "veri merkezi", "kesintiden sonra", "sunucular kapandı", "ups" isteklerinde tetiklenir.
+description: Elektrik / veri merkezi kesintisinden sonra Linux sunucuları toplu taramak için kullan. "elektrik kesintisi", "güç kesintisi", "veri merkezi", "kesintiden sonra", "sunucular kapandı", "ups" isteklerinde tetiklenir.
 ---
 
 # Kesinti sonrası filo taraması (salt-okunur)

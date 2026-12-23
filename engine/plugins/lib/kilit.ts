@@ -741,8 +741,11 @@ export interface Baglam {
   derinlik: number
 }
 
+const SED_YAN_ETKI = /(^|[;{}\n])\s*((\d+|\$|\/[^/]*\/)(\s*,\s*(\d+|\$|\/[^/]*\/))?)?\s*!?\s*[eEwW](\s|$)|(^|[;{}\n\d$/ ])s([/|#,])(?:(?!\8).)*\8(?:(?!\8).)*\8[gpiI0-9]*[ew]/
+
 export function yolCoz(p: string, b: Baglam): string {
   let x = p
+  x = x.replace(/^(\$HOME|\$\{HOME\})(?=\/|$)/, "~") // $HOME/… = ~/… (2026-12-23: yönlendirmede görülmüyordu)
   if (x === "~" || x.startsWith("~/")) x = b.home + x.slice(1)
   return isAbsolute(x) ? resolve(x) : resolve(b.cwd, x)
 }
@@ -1006,6 +1009,11 @@ export function saltOkunur(argv: string[]): boolean {
   switch (p) {
     // `export KUBECONFIG=…` yalnız o kabuk oturumunun ortamı — kalıcı değişiklik değil; $() içi ayrıca denetlenir (kilit karnesi 2026-12-23:
     // `ssh m1 "export KUBECONFIG=…; kubectl get …"` 11 kez onaya düşmüştü)
+    case "pip":
+    case "pip3":
+      return ["list", "show", "freeze", "check", "--version", ""].includes(ilk)
+    case "history":
+      return !a.some((x) => /^-[cdawrnps]/.test(x))
     case "export":
       return a.every((x) => x === "-p" || /^[A-Za-z_][A-Za-z0-9_]*=/.test(x))
     case "date":
@@ -1062,7 +1070,8 @@ export function saltOkunur(argv: string[]): boolean {
     case "crontab":
       return a.length > 0 && a.every((x) => x === "-l" || x === "-u" || !x.startsWith("-")) && has("-l")
     case "sed":
-      return !a.some((x) => /^-[a-zA-Z]*i|^--in-place/.test(x))
+      // sed'in `e` (kabuk komutu çalıştırır) ve `w` (dosyaya yazar) komutları/bayrakları okuma değildir; -f betiği görülemez
+      return !a.some((x) => /^-[a-zA-Z]*[if]|^--(in-place|file)/.test(x)) && !a.some((x) => !/^-/.test(x) && SED_YAN_ETKI.test(x))
     case "find": {
       // -delete / -fprint* dosya yazar → değişiklik. -exec/-execdir/-ok/-okdir: çalıştırılan HER alt komut okumaysa
       // (find … -exec ls -lah {} \; — saha G97, etcd incelemesi) find de okumadır; alt komut ayrıca da denetlenir.
@@ -2131,12 +2140,49 @@ export interface KilitKarari {
   // G68: true → engelleme, kullanıcıya SOR (yalnız K1 ve yalnız tüm değişiklik bulguları "belirsiz"se). Onayı yalnız
   // kullanıcı verir; "her zaman izin ver" kuralı bunu atlatamaz (adaptör evaluate'te effect'i yine "ask" yapar).
   sor?: boolean
+  hedefler?: string[] // K1: komutun değiştirdiği sunucular (görev başına onay — guvenlik-v2.ts)
+}
+
+// `ssh sunucu << 'EOF' … EOF` = `ssh sunucu '…'`: gövde uzakta çalışan betiktir. Yalnız tek komutluk düz biçim çevrilir; sınırlayıcı
+// tırnaksızsa gövde yerelde genişler → içinde $ ya da ` varsa çevrilmez (eskisi gibi sorulur). Kilit karnesi 2026-12-23: 30 gereksiz onay.
+export function heredocDuz(command: string): string {
+  const m = /^\s*(ssh(?:\s+-(?:[iplo]\s*\S+|[A-Za-z]+))*\s+[\w@.-]+)(?:\s+['"]?(?:bash|sh)(?:\s+-s)?['"]?)?\s*<<-?\s*(['"]?)(\w+)\2[^\S\n]*(?:2>&1)?[^\S\n]*\n([\s\S]*?)\n[^\S\n]*\3\s*$/.exec(command)
+  if (!m || (!m[2] && /[$`\\]/.test(m[4]))) return command
+  return `${m[1]} '${m[4].replace(/'/g, `'\\''`)}'`
+}
+
+// Yerel iş dosyası komutları (iş dizini/tmp): kilit "değişiklik yok" dediyse (hedef yollar serbest alanda) motorun genel `bash: ask`
+// varsayılanı ikinci kez sormaz. Dar tutulur — yol kilidinin GÖREMEDİĞİ her şey sorulur: değişkenli yol ($HOME/…), joker ile silme,
+// sembolik bağ, sed/tar içinden komut çalıştırma ya da başka dosyaya yazma, yerel betik/yorumlayıcı, git push/stash/branch.
+const YEREL_IS = new Set(["cp", "mv", "rm", "sed", "chmod", "mkdir", "touch", "tee", "tar", "gzip", "gunzip"])
+const SED_DUZ = /^(\d+(,(\d+|\$))?|\$|\/[^/]*\/)?(s([/|#,])(?:(?!\5).)*\5(?:(?!\5).)*\5[gIi0-9]*|d|[aic]\\?\s?[^\n]*)$/
+export function yerelIsKomutu(command: string): boolean {
+  if (/[$`]|<\(|>\(/.test(command)) return false
+  try {
+    const komutlar = ayristir(command)
+    return komutlar.length > 0 && komutlar.every((k) => {
+      const argv = sarmalayiciSoy(k.argv).argv
+      const p = taban(argv[0] ?? "")
+      const a = argv.slice(1)
+      if (p === "git") return ["status", "diff", "log", "show", "add", "commit"].includes(a[0] ?? "") && !a.some((x) => x.startsWith("--output") || x === "--amend")
+      if (p === "rm") return !a.some((x) => /^-[a-z]*[rR]|^--recursive|[*?[]/.test(x))
+      if (p === "sed") {
+        const betik = a.filter((x) => !x.startsWith("-"))[0] ?? ""
+        return a.every((x) => !x.startsWith("-") || /^-(i(\.\w+)?|E|r|n)$/.test(x)) && SED_DUZ.test(betik)
+      }
+      if (p === "tar") return /^-?[cxtzjJvf]+$/.test(a[0] ?? "") && a.slice(1).every((x) => !x.startsWith("-") || x === "-C")
+      return YEREL_IS.has(p) || saltOkunur(argv)
+    })
+  } catch {
+    return false
+  }
 }
 
 // Alp (2026-10-27, saha): "değişiklik yapılmıyor ise komutlar çalıştırılabilir olması lazım." Kilidin KESİN salt-okunur saydığı bash
 // komutu (yerel her parça saltOkunur, yalnız /dev/null|stdout|stderr'e yönlendirme, $(…) içleri de okuma; ssh içi komutIncele'den
 // bulgusuz) onay ekranına düşmez. Bilinmeyen/yazan/şüpheli her şey eskisi gibi sorulur ya da kilitlenir.
 export function kesinOkuma(command: string, workdir: string): boolean {
+  command = heredocDuz(command)
   if (parolaGirisi(command) || ozelAnahtar(command)) return false
   const b: Baglam = { workdir, cwd: workdir, home: userInfo().homedir, uzak: null, derinlik: 0 }
   try {
@@ -2181,14 +2227,14 @@ export function bulguOnaysizKomut(command: string, workdir: string): boolean {
     if (/\b(nohup|setsid|disown|screen|tmux)\b/.test(command)) return false
     if (/(^|[^&>|])&(?![&>\d])/.test(command)) return false
     for (const k of komutlar) {
-      if (k.yazilan.some((y) => !serbestYazmaAlani(yolCoz(y, b), b))) return false
+      if (k.yazilan.some((y) => /[$`]/.test(y.replace(/^(\$HOME|\$\{HOME\})(?=\/|$)/, "")) || !serbestYazmaAlani(yolCoz(y, b), b))) return false
       const govde = k.argv.slice(k.argv.findIndex((x) => !["do", "then", "else", "{", "!"].includes(x)))
       if (govde.length > 0 && govde.every((x) => /^[A-Za-z_][A-Za-z0-9_]*=/.test(x))) continue
       const argv = sarmalayiciSoy(k.argv).argv
       const ad = taban(argv[0] ?? "")
       if (["ssh", "ansible", "ansible-playbook"].includes(ad)) continue
       if (saltOkunur(argv) || yerelKayitBetigi(argv)) continue
-      if (BULGU_YAZICI.has(ad) && argv.slice(1).filter(secenekDegil).every((y) => serbestYazmaAlani(yolCoz(y, b), b))) continue
+      if (BULGU_YAZICI.has(ad) && argv.slice(1).filter(secenekDegil).every((y) => !/[$`]/.test(y) && serbestYazmaAlani(yolCoz(y, b), b))) continue
       return false
     }
     for (const i of ic) if (!bulguOnaysizKomut(i, workdir)) return false
@@ -2261,6 +2307,9 @@ export function kilitDenetle(
   }
   let bulgular: Bulgu[] = []
 
+  if (tool === "bash" && typeof args.command === "string") {
+    args = { ...args, command: heredocDuz(args.command) }
+  }
   if (tool === "bash" && typeof args.command === "string") {
     const parola = parolaGirisi(args.command)
     if (parola) return { kilit: "K5", mesaj: PAROLA_MESAJ(parola) }
@@ -2338,6 +2387,7 @@ export function kilitDenetle(
     return {
       kilit: "K1",
       sor: true,
+      hedefler,
       mesaj: `[onay] Bu komut değişiklik yapıyor (${nedenler}) → hedef: ${belirsizHedef ? "hedefi belirlenemedi — envanterin tamamı olabilir (ansible-playbook'ta --limit ya da iş envanteri)" : hedefler.join(", ")}.` +
         (hepsiBelirsiz ? " (Kilit bu komutu tanımıyor — salt-okunur olabilir.)" : "") +
         (disarida.length ? ` Verdiğin listede yok: ${disarida.join(", ")} (${yetkiOzeti(yetki!)}).` : "") +

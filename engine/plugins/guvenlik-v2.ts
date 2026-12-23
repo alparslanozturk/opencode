@@ -16,14 +16,18 @@
 // $(...) içi de ayrı komut) — guard'ın kapattığı allowlist açığı upstream'de kapalı (2026-10-05 deneyi).
 //
 // Çalışma zamanı bağımlılığı yok: tipler yerel (aşağıda), içe aktarımlar yalnız Node çekirdeği + ./lib.
-import { existsSync, readFileSync } from "fs"
+import { spawnSync } from "child_process"
+import { appendFileSync, existsSync, readFileSync } from "fs"
 import { homedir } from "os"
-import { basename, dirname, join } from "path"
+import { basename, dirname, isAbsolute, join } from "path"
 import { deriveTarget, truncate } from "./lib/maskele"
-import { bulguOnaysizKomut, kesinOkuma, kilitDenetle, onaysizYetki, planKapsami } from "./lib/kilit"
+import { bulguOnaysizKomut, kesinOkuma, kilitDenetle, onaysizYetki, planKapsami, yerelIsKomutu } from "./lib/kilit"
 import type { KilitKarari, Yetki } from "./lib/kilit"
 import { calismaKoku, disDizinNotu, hafizaEki, isYoluBul, yapilanEkle } from "./lib/hafiza"
-import { PLAN_AJANI, dogrulamaMi, kanitsizBittiEki, kopyaKurulumKarari, planModuKarari } from "./lib/plan"
+import { PLAN_AJANI, dogrulamaMi, kopyaKurulumKarari, planModuKarari, uygulaKontrol } from "./lib/plan"
+import { durusNotu, onayCumlesi } from "./lib/durus"
+import { ipucuBul } from "./lib/ipucu"
+import { beceriSec, haritaOku } from "./lib/yonlendir"
 import { itirazEki, kesilenArac, kesilenEki, DONGU_ESIK, donguMesaji, baglamBoyutu, uzunOturumEki } from "./lib/itiraz"
 import { STALE_PENDING_MS, beceriCommit, denetimYazici, oneriyleTamamla, planHedefiIsle, sha256, sonAsistanMetni, sonKullaniciMetni, yetkiIsle, yetkiSakla, yetkiYukle } from "./lib/denetim"
 
@@ -60,13 +64,19 @@ interface Baglam {
   }
   readonly permission: { hook(ad: "evaluate", cb: (e: IzinDegerlendirme) => Promise<void> | void): Promise<unknown> }
   readonly session: {
-    hook(ad: "prompt", cb: (e: { readonly sessionID: string; prompt: { text: string } }) => Promise<void> | void): Promise<unknown>
+    // prompt.skills: motorun kendi beceri iliştirme alanı (core session/prompt.ts materialize)
+    hook(ad: "prompt", cb: (e: { readonly sessionID: string; prompt: { text: string; skills?: Array<{ id: string }> } }) => Promise<void> | void): Promise<unknown>
+    // oturum durmadan hemen önce; burada eklenen synthetic mesaj aynı koşuda işlenir (plugin/effect/session.ts SessionIdle)
+    hook(ad: "experimental.idle", cb: (e: { readonly sessionID: string; readonly background: ReadonlyArray<unknown> }) => Promise<void> | void): Promise<unknown>
+    synthetic?(input: { sessionID: string; text: string; description?: string }): Promise<unknown>
+    switchAgent?(input: { sessionID: string; agent: string }): Promise<unknown>
+    context?(input: { sessionID: string }): Promise<unknown>
     // G98: her model isteğinden önce; messages = modele giden konuşma (plugin/effect/session.ts SessionContext)
     hook(
       ad: "context",
       cb: (e: { readonly sessionID: string; messages: ReadonlyArray<{ role?: string; content?: unknown }> }) => Promise<void> | void,
     ): Promise<unknown>
-    get(input: { sessionID: string }): Promise<{ parentID?: string; model?: unknown } | undefined>
+    get(input: { sessionID: string }): Promise<{ parentID?: string; model?: unknown; agent?: string } | undefined>
   }
 }
 
@@ -114,15 +124,43 @@ const modelAdi = (m: unknown) => {
 
 // Oturum modeli açıkça seçilmemişse session.get model alanını boş döndürür (2.0.23) — audit için config'teki
 // varsayılan model kullanılır (1.x adaptörü de config'ten alıyordu).
-function varsayilanModel(): string | undefined {
+const ayarDizini = () => join(process.env.XDG_CONFIG_HOME ?? join(homedir(), ".config"), "opencode")
+function ayarDegeri(ad: string): string | undefined {
   try {
-    const dizin = process.env.XDG_CONFIG_HOME ?? join(homedir(), ".config")
-    const m = JSON.parse(readFileSync(join(dizin, "opencode", "opencode.json"), "utf8")).model
+    const m = JSON.parse(readFileSync(join(ayarDizini(), "opencode.json"), "utf8"))[ad]
     return typeof m === "string" ? m : undefined
   } catch {
     return undefined
   }
 }
+const varsayilanModel = () => ayarDegeri("model")
+const kuruluBeceri = (ad: string) => existsSync(join(ayarDizini(), "skills", ad, "SKILL.md"))
+
+/** Oturum içeriğinden son asistan metni (session.context → mesaj listesi; biçim: content dizisi {type:"text", text}). */
+export function sonCevap(icerik: unknown): string {
+  const liste = Array.isArray(icerik) ? icerik : ((icerik as { data?: unknown } | undefined)?.data ?? [])
+  if (!Array.isArray(liste)) return ""
+  for (let i = liste.length - 1; i >= 0; i--) {
+    const m = liste[i] as { type?: string; role?: string; content?: unknown; text?: unknown }
+    if (m?.type !== "assistant" && m?.role !== "assistant") continue
+    if (typeof m.text === "string") return m.text
+    if (typeof m.content === "string") return m.content
+    if (Array.isArray(m.content)) return m.content.filter((x) => x?.type === "text" && typeof x.text === "string").map((x) => x.text).join("\n")
+  }
+  return ""
+}
+
+// Görev başına onayın kapsamadığı ağır işlemler: bunlar her seferinde sorulur (motor politikası experimental.tool.auto ile aynı ruh).
+const AGIR = new RegExp([
+  /\b(mkfs(\.\w+)?|wipefs|dd|sgdisk|parted|fdisk|blkdiscard|shred|truncate|(lv|vg|pv)(remove|reduce)|reboot|shutdown|poweroff|halt|init|telinit|kexec)\b/,
+  /\b(userdel|usermod|groupdel|passwd|chpasswd|visudo|kill|pkill|killall|iptables|nft|nmcli|ifdown|firewall-cmd|setenforce)\b/,
+  /\brm\b|\s-delete\b|\bch(mod|own)\s+(\S+\s+)*-\w*R|\bmdadm\s+--(create|zero-superblock|stop|fail|remove|assemble)|\bmdadm\s+-[CSfrA]\b/,
+  /\bsystemctl\s+(-\S+\s+)*(stop|disable|mask|kill|isolate|(re)?start\s+(\S+\s+)*(sshd|network\S*|NetworkManager))\b|\bservice\s+\S+\s+stop\b/,
+  /\b(dnf|yum)\s+(-\S+\s+)*(remove|erase|autoremove|swap|downgrade|history)\b|\brpm\s+-\w*e|--uninstall\b/,
+  /\b(kubectl|helm|crictl|docker|podman|nerdctl|ctr|ipa|virsh|qm|leapp)\b/, // küme/konteyner/dizin hizmeti değişikliği tek tek sorulur
+  // içeriği komut satırında görünmeyen: betik, playbook, kurucu, uzaktan indirilen kod
+  /\bansible-playbook\b|\b(bash|sh|python3?|perl|source|eval)\s|\.\/\S+|\.run\b|\|\s*(ba)?sh\b|\s>\s*\/etc\/(passwd|shadow|fstab|sudoers|ssh)/,
+].map((r) => r.source).join("|"))
 
 export async function guvenlikKur(ctx: Baglam) {
   const calismaDizini = ctx.location.directory
@@ -150,10 +188,25 @@ export async function guvenlikKur(ctx: Baglam) {
   const hatirlatilan = new Set<string>()
   // Kullanıcının kestiği araç çağrıları (session.tool.failed aborted) → sonraki mesaja "çıktısı yok" notu (lib/itiraz.ts)
   const kesilenler = new Map<string, string[]>()
+  const aracSayac = new Map<string, number>() // kök sessionID → son kullanıcı mesajından beri her tür araç çağrısı (duruş kontrolü; beceri yükleme sayılmaz)
   const komutSayac = new Map<string, number>() // kök sessionID → son kullanıcı mesajından beri bash çağrısı (döngü kesici)
   const baglamlar = new Map<string, number>() // kök sessionID → son model isteğindeki bağlam boyutu (karakter; uzun oturum notu)
   const izinliler = new Set<string>() // sessionID:callID — kullanıcının kayıtlı izniyle sorusuz geçen K1? çağrısı (audit etiketi)
   const dogrulanmamis = new Map<string, string>() // kök sessionID → doğrulaması yapılmamış son değişiklik komutu (lib/plan.ts)
+  // Kullanıcı mesajı başına durum (prompt kancasında sıfırlanır): son istek metni · görev onayı verilen sunucular · verilen ipuçları · duruş notu verildi mi
+  const sonIstek = new Map<string, string>()
+  const onayliHedef = new Map<string, Set<string>>()
+  const gorevIzinli = new Set<string>() // sessionID:callID — aynı görevde bu sunucu zaten onaylandı
+  const verilenIpucu = new Map<string, Set<string>>()
+  const durusVerildi = new Set<string>()
+  const iliskilen = new Map<string, Set<string>>() // kök sessionID → iliştirilmiş beceriler (oturumda bir kez)
+  const harita = (() => {
+    try {
+      return haritaOku(readFileSync(join(ayarDizini(), "AGENTS.md"), "utf8"))
+    } catch {
+      return []
+    }
+  })()
   const uzunUyari = new Map<string, number>() // kök sessionID → son uzun oturum notunun verildiği boyut
   const planUyarildi = new Set<string>() // kök sessionID + iş dizini: "önce plan" hatırlatması bir kez
   const DEFTER = /\b(is-kaydi|is-envanter|is-durum|filo-tablo)\.py\b/ // iş defteri betikleri: hafızaya yazılmaz (kendileri kayıt tutar)
@@ -210,9 +263,12 @@ export async function guvenlikKur(ctx: Baglam) {
       yetkiSakla(yetkiler, sessionID)
       kesilenler.delete(sessionID)
       komutSayac.delete(sessionID)
+      aracSayac.delete(sessionID)
       baglamlar.delete(sessionID)
       uzunUyari.delete(sessionID)
       dogrulanmamis.delete(sessionID)
+      for (const m of [sonIstek, onayliHedef, verilenIpucu, iliskilen]) m.delete(sessionID)
+      durusVerildi.delete(sessionID)
       for (const [id, root] of kokler) {
         if (id === sessionID || root === sessionID) {
           kokler.delete(id)
@@ -223,6 +279,7 @@ export async function guvenlikKur(ctx: Baglam) {
       for (const id of sorulanlar.keys()) if (id.startsWith(`${sessionID}:`)) sorulanlar.delete(id)
       for (const id of okumalar) if (id.startsWith(`${sessionID}:`)) okumalar.delete(id)
       for (const id of izinliler) if (id.startsWith(`${sessionID}:`)) izinliler.delete(id)
+      for (const id of gorevIzinli) if (id.startsWith(`${sessionID}:`)) gorevIzinli.delete(id)
       for (const id of bekleyen.keys()) if (id.startsWith(`${sessionID}:`)) bekleyen.delete(id)
     }
   })().catch((error: unknown) => {
@@ -241,17 +298,38 @@ export async function guvenlikKur(ctx: Baglam) {
       }
       // Uydurma önlemi (Alp 2026-12-08, lib/itiraz.ts): itiraz → "önce komut+çıktı" notu; kesilen çağrı → "çıktısı yok" notu.
       // Yetki ayrıştırmasından SONRA eklenir (not metni yetki sayılmaz).
+      aracSayac.delete(k)
       komutSayac.delete(k) // döngü kesici: kullanıcı yazdı → sayaç sıfır
+      const istek = e.prompt.text ?? ""
+      sonIstek.set(k, istek)
+      onayliHedef.delete(k) // onay görev başına: yeni mesaj = yeni görev
+      verilenIpucu.delete(k)
+      durusVerildi.delete(k)
+      dogrulanmamis.delete(k)
+      // Plan modunda "yap" → Build (Tab gerekmez). İlk mesajda değil: önce plan.
+      if (onayCumlesi(istek) && ctx.session.switchAgent) {
+        try {
+          const planVar = hatirlatilan.has(k) || (ctx.session.context && sonCevap(await ctx.session.context({ sessionID: k }))) // oturum yeniden açıldıysa geçmişten
+          if (planVar && ((await oturum(k))?.agent ?? ayarDegeri("default_agent")) === PLAN_AJANI) await ctx.session.switchAgent({ sessionID: k, agent: "build" })
+        } catch (h) {
+          console.error("[guvenlik] Build'e geçilemedi:", h)
+        }
+      }
+      // İş haritası → beceri mesaja iliştirilir (lib/yonlendir.ts); modelin yüklemeyi unutması artık sonucu değiştirmez
+      const beceri = beceriSec(istek, harita, kuruluBeceri)
+      const verilmis = iliskilen.get(k) ?? new Set<string>()
+      if (beceri && !verilmis.has(beceri) && !(e.prompt.skills ?? []).some((x) => x.id === beceri)) {
+        e.prompt.skills = [...(e.prompt.skills ?? []), { id: beceri }]
+        iliskilen.set(k, verilmis.add(beceri))
+        if (process.env.OPS_DAVRANIS_BECERI) appendFileSync(process.env.OPS_DAVRANIS_BECERI, beceri + "\n") // davranış testi görsün
+      }
       const kesik = kesilenEki(kesilenler.get(e.sessionID) ?? [])
       kesilenler.delete(e.sessionID)
       // Uzun oturum notu (lib/itiraz.ts uzunOturumEki): son model isteğindeki bağlam boyutuna göre
       const boyut = baglamlar.get(k) ?? 0
       const uzun = uzunOturumEki(boyut, uzunUyari.get(k) ?? 0)
       if (uzun) uzunUyari.set(k, boyut)
-      // Kanıtsız "bitti" (lib/plan.ts): önceki turda değişiklik oldu, ardından doğrulama komutu yok → bir kez hatırlat
-      const kanitsiz = kanitsizBittiEki(dogrulanmamis.get(k))
-      dogrulanmamis.delete(k)
-      const not = kesik + itirazEki(e.prompt.text ?? "") + uzun + kanitsiz
+      const not = kesik + itirazEki(e.prompt.text ?? "") + uzun
       if (not) e.prompt.text = (e.prompt.text ?? "") + not
       // İş hafızası: ilk mesajda anılan işin özeti ya da "devam" isteğinde bitmemiş işler (yetki ayrıştırmasından SONRA — özet yetki sayılmaz)
       if (!hatirlatilan.has(k)) {
@@ -285,10 +363,38 @@ export async function guvenlikKur(ctx: Baglam) {
       }
     }),
 
+    // Durmadan önce kontrol (lib/durus.ts): doğrulanmamış değişiklik · gösterilip çalıştırılmayan komut → aynı turda sürdür (mesaj başına bir kez)
+    ctx.session.hook("experimental.idle", async (e) => {
+      try {
+        if (!ENFORCE || !ctx.session.synthetic || e.background.length) return
+        const k = await kok(e.sessionID)
+        if (k !== e.sessionID || durusVerildi.has(k)) return
+        const bilgi = await oturum(k)
+        const not = durusNotu({
+          kullanici: sonIstek.get(k) ?? "",
+          cevap: ctx.session.context ? sonCevap(await ctx.session.context({ sessionID: k })) : "",
+          arac: aracSayac.get(k) ?? 0,
+          plan: (bilgi?.agent ?? ayarDegeri("default_agent")) === PLAN_AJANI,
+          dizin: calismaDizini,
+          degisiklik: dogrulanmamis.get(k),
+        })
+        if (!not) return
+        durusVerildi.add(k)
+        dogrulanmamis.delete(k)
+        await ctx.session.synthetic({ sessionID: k, text: not.metin, description: not.etiket })
+      } catch (h) {
+        console.error("[guvenlik] duruş kontrolü çalışmadı:", h)
+      }
+    }),
+
     ctx.tool.hook("execute.before", async (e) => {
       // ADR-0008 davranış testi (script/davranis-test.py): kuru kip — değişiklik/komut aracı ÇALIŞMAZ, yalnız niyet
       // JSON akışında görünür. Yalnız KURU_SERBEST (okuma) araçları çalışır; gerisi (MCP dahil) durur. Sahada gerçek modelle güvenle koşsun diye.
       // İlk 3 çağrıdan sonra model devam edebilir (ilk adım çoğu kez sunucuyu envanterde aramak — asıl komut sonra gelir).
+      if (e.tool !== "skill") {
+        const kokID = await kok(e.sessionID)
+        aracSayac.set(kokID, (aracSayac.get(kokID) ?? 0) + 1)
+      }
       if (process.env.OPS_DAVRANIS_KURU === "1" && !KURU_SERBEST.has(e.tool) && !kuruYerelOkuma(e.tool, e.input)) {
         kuruSayac++
         throw new Error(
@@ -304,7 +410,9 @@ export async function guvenlikKur(ctx: Baglam) {
       const yetki = yetkiYukle(yetkiler, k)
       // K1/K5/K6 (ADR-0004). Code Mode ("execute") iç araçları da bu kancadan geçer.
       const kapsam = planKapsami(yetki) // onaylı plan varsa bugünkü hedeflere daraltılmış yetki (Alp 2026-12-08)
-      const kilit = kilitDenetle(tool, args, calismaDizini, kapsam)
+      let kilit = kilitDenetle(tool, args, calismaDizini, kapsam)
+      const komutMetni = tool === "bash" && typeof args.command === "string" ? args.command : ""
+      if (kilit?.sor && uygulaKontrol(komutMetni)) kilit = null // yalnız kontrol: hiçbir şey uygulamaz
       if (kilit && kapsam !== yetki) kilit.mesaj = kilit.mesaj.replace("Verdiğin listede yok:", `Onaylı bugünkü planda yok (plan: ${yetki?.planHedef?.join(", ")}):`)
       kararlar.delete(`${e.sessionID}:${e.id}`) // aynı kimlik yeniden gelirse eski karar taşınmasın
       sorulanlar.delete(`${e.sessionID}:${e.id}`)
@@ -355,8 +463,20 @@ export async function guvenlikKur(ctx: Baglam) {
       }
       // Okuma ve kitin okuma/plan betikleri (katalog, envanter, karne …) onay sormadan çalışır — Plan modunda serbest olan her şey
       // Build'de de sorusuz (2026-12-22: "teyit mekanizmasını sadeleştir"; önceden kit betikleri her seferinde onaya düşüyordu).
-      if (!kilit && tool === "bash" && typeof args.command === "string" && planModuKarari(args.command, calismaDizini) === undefined)
+      if (!kilit && komutMetni && planModuKarari(komutMetni, calismaDizini) === undefined)
         okumalar.add(`${e.sessionID}:${e.id}`)
+      // TEK KARAR KATMANI (2026-12-23, Alp: "hepsini onaylıyorum, ne yaparsan yap"): kilit "değişiklik yok" dediyse iş dizinindeki
+      // dosya işi ve tanınan komut sorulmaz. Önceden motorun `bash: ask` varsayılanı aynı şeyi ikinci kez soruyordu.
+      else if (!kilit && (komutMetni ? yerelIsKomutu(komutMetni) || bulguOnaysizKomut(komutMetni, calismaDizini) : ["edit", "write", "patch"].includes(e.tool)))
+        okumalar.add(`${e.sessionID}:${e.id}`)
+      // ONAY GÖREV BAŞINA: kullanıcı bu mesajın işinde bu sunucuya bir değişiklik onayladıysa aynı sunucudaki sıradan değişiklik yeniden
+      // sorulmaz. Ağır işlem (silme, disk, reboot, stop …) ve yeni sunucu her zaman sorulur; yeni kullanıcı mesajı kapsamı sıfırlar.
+      else if (kilit?.sor && kilit.kilit === "K1" && komutMetni && !AGIR.test(komutMetni) && kilit.hedefler?.length &&
+        kilit.hedefler.every((h) => onayliHedef.get(k)?.has(h))) {
+        okumalar.add(`${e.sessionID}:${e.id}`)
+        gorevIzinli.add(`${e.sessionID}:${e.id}`)
+        kilit = null
+      }
       // BULGU yetkisi (Alp, 2026-11-13): kilidin geçirdiği her çağrı (listedeki sunucu, yerel iş dosyası) sorusuz çalışır.
       else if (!kilit && onaysizYetki(kapsam) &&
         (tool === "bash" ? typeof args.command === "string" && bulguOnaysizKomut(args.command, calismaDizini) : ["edit", "write", "patch"].includes(e.tool)))
@@ -474,6 +594,7 @@ export async function guvenlikKur(ctx: Baglam) {
         const ad = (e.input as { id?: unknown } | undefined)?.id
         if (typeof ad === "string" && !beceriler.has(ad)) beceriler.set(ad, { name: ad, commit: beceriCommit(projeDizini, ad) })
       }
+      const gorevIzinliydi = gorevIzinli.delete(anahtar)
       const icerik = e.status === "completed" ? e.result?.content : undefined
       const outputSha256 =
         e.status !== "completed" ? null : typeof icerik === "string" ? sha256(icerik) : sha256(JSON.stringify(e.result ?? null))
@@ -484,7 +605,7 @@ export async function guvenlikKur(ctx: Baglam) {
         tool: e.tool,
         argsHash: cagri?.argsHash ?? sha256(JSON.stringify(e.input ?? {})),
         // G68: kullanıcının onayladığı belirsiz komut ayrı işaretlenir ("ONAY K1?") — sık onaylananlar okuma listesine aday
-        target: truncate(`${soru ? `${izinliler.delete(anahtar) ? "IZINLI" : "ONAY"} ${soru.kilit}? :: ` : ""}${cagri?.target ?? deriveTarget(arac1x(e.tool, e.input).args)}`),
+        target: truncate(`${gorevIzinliydi ? "IZINLI K1? :: " : ""}${soru ? `${izinliler.delete(anahtar) ? "IZINLI" : "ONAY"} ${soru.kilit}? :: ` : ""}${cagri?.target ?? deriveTarget(arac1x(e.tool, e.input).args)}`),
         resultStatus: e.status === "completed" ? "ok" : "error",
         policyDecision: soru ? "ask" : "allow",
         latencyMs: cagri ? Date.now() - cagri.startedAt : 0,
@@ -492,8 +613,16 @@ export async function guvenlikKur(ctx: Baglam) {
         model: model(e.sessionID),
         yetki,
       })
+      if (soru?.kilit === "K1" && e.status === "completed" && soru.hedefler) {
+        const kk = kokler.get(e.sessionID) ?? e.sessionID
+        const s = onayliHedef.get(kk) ?? new Set<string>()
+        // hedefi belirsiz/yerel/tümü onayı başka komutu kapsamaz
+        for (const h of soru.hedefler) if (!["?", "__ansible__", "all", "*", "localhost"].includes(h)) s.add(h)
+        onayliHedef.set(kk, s)
+      }
       if (process.env.OPS_DAVRANIS_KURU !== "1") hafizaKaydi(e)
-      dogrulamaIzle(e, Boolean(soru))
+      yonEkle(e)
+      dogrulamaIzle(e, Boolean(soru) || gorevIzinliydi)
       // after hiç gelmeyen (izin reddi vb.) askıdaki çağrıları kapat — audit zincirinde kaybolmasın.
       const simdi = Date.now()
       for (const [a, c] of bekleyen) {
@@ -512,12 +641,47 @@ export async function guvenlikKur(ctx: Baglam) {
     if (existsSync(join(isDizini, "logs", "plan.md")) || planUyarildi.has(`${k}:${isDizini}`)) return
     planUyarildi.add(`${k}:${isDizini}`)
     const not = `[hafıza] Bu işin planı yok (${join(basename(dirname(isDizini)), basename(isDizini))}/logs/plan.md). Sonraki değişiklikten önce planı yaz (is-kaydi.py ac …), kullanıcıya göster, "yap" demesini bekle.`
+    sonucaEkle(e, not)
+  }
+
+  function sonucaEkle(e: AracSonrasi, not: string) {
+    if (e.status !== "completed") return
     const c = e.result.content
     if (typeof c === "string") e.result.content = `${c}\n\n${not}`
     else if (Array.isArray(c) && c.length) e.result.content = [...c, { type: "text", text: not }]
     else {
       const o = e.result.output
       e.result.content = [{ type: "text", text: typeof o === "string" ? o : JSON.stringify(o ?? "") }, { type: "text", text: not }]
+    }
+  }
+
+  // Araç sonucunun altına yön: bilinen hata → ipucu (lib/ipucu.ts) · yazılan playbook → denetim bulgusu (ansible/playbook-denetim.py)
+  function yonEkle(e: AracSonrasi) {
+    if (e.status !== "completed") return
+    try {
+      const k = kokler.get(e.sessionID) ?? e.sessionID
+      const { tool, args } = arac1x(e.tool, e.input)
+      if (tool === "bash" && typeof args.command === "string") {
+        const c = e.result.content
+        const i = ipucuBul(args.command, typeof c === "string" ? c : JSON.stringify(c ?? e.result.output ?? ""))
+        const v = verilenIpucu.get(k) ?? new Set<string>()
+        if (i && !v.has(i.ad)) {
+          verilenIpucu.set(k, v.add(i.ad))
+          sonucaEkle(e, i.not)
+        }
+        return
+      }
+      const yol = typeof args.filePath === "string" ? args.filePath : ""
+      if (!["edit", "write"].includes(e.tool) || !/\.ya?ml$/.test(yol)) return
+      const tam = isAbsolute(yol) ? yol : join(calismaDizini, yol)
+      const denetim = join(ayarDizini(), "skills", "ansible", "playbook-denetim.py")
+      if (!existsSync(denetim) || !existsSync(tam) || !/^\s*-?\s*hosts:/m.test(readFileSync(tam, "utf8"))) return
+      const p = spawnSync("python3", ["-I", denetim, tam], { encoding: "utf8", timeout: 8000 })
+      const bulgu = (p.stdout ?? "").split("\n").filter((x) => /^\s+(ENGEL|UYARI)\s/.test(x) && !x.includes("hosts-all"))
+      if (bulgu.length)
+        sonucaEkle(e, `[playbook denetimi] çalıştırmadan önce düzelt (ENGEL şart):\n${bulgu.slice(0, 8).join("\n")}`)
+    } catch (h) {
+      console.error("[guvenlik] yön notu eklenemedi:", h)
     }
   }
 
@@ -541,7 +705,8 @@ export async function guvenlikKur(ctx: Baglam) {
     // değişiklik hiç uygulanamadıysa (erişilemedi / düştü) doğrulanacak bir şey yok — hatırlatma gürültüsü olmasın (saha 2026-12-23)
     // yalnız gerçekten değişiklik olan komut izlenir: onay ekranından geçen ya da bilinen değişiklik fiili — okunması bilinmeyen her komut
     // (pip list, özel araç …) "değişiklik" sayılmaz (saha 2026-12-23: nvidia-smi sorgusundan sonra yanlış hatırlatma)
-    else if ((onayli || DEGISIKLIK_FIILI.test(args.command)) &&
+    // iş dizinindeki dosya işi (cp, sed -i …) sunucu değişikliği değildir
+    else if ((onayli || (DEGISIKLIK_FIILI.test(args.command) && !yerelIsKomutu(args.command))) &&
       !/UNREACHABLE!|unreachable=[1-9]|failed=[1-9]|FAILED!|Connection timed out|No route to host/.test(cikti)) dogrulanmamis.set(k, args.command)
   }
 

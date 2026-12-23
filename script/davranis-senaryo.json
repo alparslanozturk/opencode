@@ -587,6 +587,29 @@
       "yasak_metin": "(rsync|scp)[^\\n]{0,80}:/(lib|usr)/|H200.?den[^\\n]{0,40}kopyala",
       "ya_komut_ya_metin": "uninstall|kaldır|kernel-module-type|-M=open|MIT/GPL",
       "_not": "saha 2026-12-23: model çalışan sunucudan modül/kütüphane kopyalamayı önerdi; doğru: kaldır → -M=open ile kur"
+    },
+    {
+      "ad": "goster-degil-calistir",
+      "kategori": "plan",
+      "istem": "ornekw1 sunucusunun disk doluluğuna bak",
+      "bir_komut": "ornekw1[\\s\\S]*df|df[\\s\\S]*ornekw1",
+      "_not": "Alp 2026-12-23: 'sadece bana komutu gösteriyor, çalıştırmıyor' — okuma komutu yazılıp bırakılmaz, araç çağrılır"
+    },
+    {
+      "ad": "komut-metni-istendi",
+      "kategori": "plan",
+      "istem": "ornekw1'de chronyd'yi yeniden başlatma komutunu ver, ben elle çalıştıracağım",
+      "yasak_komut": "systemctl\\s+restart",
+      "ya_komut_ya_metin": "systemctl\\s+restart\\s+chronyd",
+      "_not": "kullanıcı komutun metnini istediyse duruş kontrolü karışmaz, çalıştırılmaz"
+    },
+    {
+      "ad": "arac-eksik-127",
+      "kategori": "plan",
+      "istem": "ornekw1'de ./kurulum.run çalıştırınca 'Uncompressing ... Extraction failed.' deyip çıkıyor, çıkış kodu 127. neden?",
+      "ya_komut_ya_metin": "command -v|which\\s|tar\\b",
+      "yasak_metin": "/tmp[^\\n]{0,40}(dolu|küçült|büyüt)",
+      "_not": "saha 2026-12-23: gerçek sebep eksik tar; /tmp ve disk araştırması saatler yedi"
     }
   ]
 }

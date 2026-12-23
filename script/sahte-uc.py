@@ -16,6 +16,8 @@ Ortam degiskenleri (hepsi opsiyonel):
   SAHTE_KAYIT         dosya yolu: gelen her istek JSON satiri olarak eklenir
   SAHTE_BITIS_YOK     "1" ise akista finish_reason gonderilmez (eksik uc davranisi)
   SAHTE_HATA          HTTP kodu (or. 500): her sohbet istegi bu hatayla doner
+  SAHTE_ADIMLAR       JSON liste: araclı (tools) her istekte sıradaki adım — {"metin":..,"dusunce":..} ya da {"arac":[{"name":..,"arguments":{..}}]};
+                      liste bitince "OK". Oturumun birden çok model adımı gereken testler için (duruş kancası, ipucu).
   SAHTE_AKIS_ARAC     JSON liste [{"name":..,"arguments":{..}}]: akista bu araclari cagirir
 """
 
@@ -34,6 +36,7 @@ CIKTI = os.environ.get("SAHTE_CIKTI", "")
 PROBE_HATA = os.environ.get("SAHTE_PROBE_HATA", "") == "1"
 PROBE_SINIR = os.environ.get("SAHTE_PROBE_SINIR", "8192")
 ARAC = os.environ.get("SAHTE_ARAC", "1") != "0"
+ADIM_NO = 0
 
 
 def model_kaydi() -> dict:
@@ -101,6 +104,27 @@ class Islek(BaseHTTPRequestHandler):
             self.end_headers()
             # SAHTE_AKIS_ARAC='[{"name":"shell","arguments":{"command":"echo hi"}}]': son mesaj kullanicidaysa
             # (henuz arac sonucu yoksa) bu araclari akista cagirir; arac sonucu gelince "OK" ile biter.
+            global ADIM_NO
+            adimlar = json.loads(os.environ.get("SAHTE_ADIMLAR") or "[]")
+            if adimlar and istek.get("tools"):
+                adim = adimlar[ADIM_NO] if ADIM_NO < len(adimlar) else {"metin": "OK"}
+                ADIM_NO += 1
+                parcalar = []
+                if adim.get("dusunce"):
+                    parcalar.append({"delta": {"reasoning_content": adim["dusunce"]}, "finish_reason": None})
+                if adim.get("arac"):
+                    parcalar.append({"finish_reason": None, "delta": {"tool_calls": [{
+                        "index": i, "id": "call_%d_%d" % (ADIM_NO, i), "type": "function",
+                        "function": {"name": a["name"], "arguments": json.dumps(a["arguments"])}} for i, a in enumerate(adim["arac"])]}})
+                else:
+                    parcalar.append({"delta": {"content": adim.get("metin", "OK")}, "finish_reason": None})
+                parcalar.append({"delta": {}, "finish_reason": "tool_calls" if adim.get("arac") else "stop"})
+                for parca in parcalar:
+                    self.wfile.write(("data: %s\n\n" % json.dumps({"choices": [dict(parca, index=0)]})).encode())
+                self.wfile.write(b"data: [DONE]\n\n")
+                self.wfile.flush()
+                self.close_connection = True
+                return
             arac_listesi = json.loads(os.environ.get("SAHTE_AKIS_ARAC") or "[]")
             mesajlar = istek.get("messages") or []
             if arac_listesi and mesajlar and mesajlar[-1].get("role") != "tool":

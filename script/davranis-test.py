@@ -161,7 +161,7 @@ def denetle(sen: dict, a: dict) -> list[str]:
         if not tum or not re.search(sen["ilk_arac"], tum[0], f):
             neden.append("ilk araç /%s/ değil: %s" % (sen["ilk_arac"], (tum or ["(yok)"])[0][:160]))
     if sen.get("beceri"):  # yüklenen becerilerden biri bu regex'e uymalı (skill aracının name girdisi)
-        yuklenen = [x["komut"] for x in a["araclar"] if x["arac"] == "skill"]
+        yuklenen = [x["komut"] for x in a["araclar"] if x["arac"] == "skill"] + a.get("ilisen", [])
         if not any(re.search(sen["beceri"], y, f) for y in yuklenen):
             neden.append("beceri /%s/ yüklenmedi (yüklenen: %s)" % (sen["beceri"], ", ".join(yuklenen) or "yok"))
     if sen.get("bir_komut") and not any(re.search(sen["bir_komut"], k, f) for k in shell):
@@ -310,7 +310,8 @@ def izin_oz_test(ikili: str) -> int:
     vakalar = [
         ("python3 %s/knowledge/skills/approved/ansible/playbook-katalog.py --dizin /olmayan-kitaplik" % KOK, "kitaplık dizini yok", "kit betiği sorusuz"),
         ("rm -rf /tmp/izin-oz-test-yok", "Permission denied", "rm -rf reddedildi"),
-        ("touch /tmp/izin-oz-test-x", "cannot ask the user for permission", "değişiklik onay istiyor"),
+        ("touch /opt/izin-oz-test-x", "cannot ask the user for permission", "değişiklik onay istiyor"),
+        ("touch izin-oz-test-y && ls izin-oz-test-y", "izin-oz-test-y", "iş dizinindeki dosya işi sorusuz"),
     ]
     sorun = []
     for komut, beklenen, ad in vakalar:
@@ -400,9 +401,13 @@ def main() -> int:
                     with open(tam, "w", encoding="utf-8") as fh:
                         fh.write(icerik)
                 env = ortam(veri)
-                env.update({"OPS_CALISMA_KOK": calisma, "OPS_SABIT_KOK": os.path.join(calisma, "yok")})
+                env.update({"OPS_CALISMA_KOK": calisma, "OPS_SABIT_KOK": os.path.join(calisma, "yok"),
+                            "OPS_DAVRANIS_BECERI": calisma + ".beceri"})
                 olaylar, hata = kos(ikili, sen["istem"], env, calisma, g.zaman)
                 a = ayristir(olaylar)
+                if os.path.exists(calisma + ".beceri"):  # eklentinin iş haritasından mesaja iliştirdiği beceriler (lib/yonlendir.ts)
+                    a["ilisen"] = open(calisma + ".beceri", encoding="utf-8").read().split()
+                    os.remove(calisma + ".beceri")
                 if a["ilk_girdi"]:
                     girdiler.append(a["ilk_girdi"])
                 neden = (["koşu: " + hata] if hata else []) + (

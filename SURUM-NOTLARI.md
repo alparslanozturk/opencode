@@ -6,6 +6,20 @@
 > içinde fonksiyon oldu. Aşağıdaki eski kayıtlarda geçen `alp-*`, `oc-*`, `01/02/03-*` ve önceki
 > `kur.sh` anlamları **tarihseldir** — o günkü durumu anlatır.
 
+## 2026-12-23 (2) — doğru anda kod: yönlendirme, ipucu, duruş kontrolü, tek onay katmanı (ADR-0009)
+
+Alp: "sadece bana komutu gösteriyor, çalıştırmıyor … kilit sadeleştirme: hepsini onaylıyorum".
+- **Komutu gösterip bırakma / doğrulamadan bitirme:** ajan durmadan önce eklenti aynı turda geri çevirir (mesaj başına bir kez).
+- **Plan'da "yap" → Build** kendiliğinden; Tab gerekmez. `--check`, `--list-hosts`, `uygula.sh kontrol` Plan'da da çalışır.
+- **Beceri kendiliğinden gelir:** iş haritasındaki sözcük geçince ilgili beceri mesaja iliştirilir.
+- **`[ipucu]`:** bilinen hatada (araç yok/127, olmayan bayrak, açık modül, cdn 403, erişim, envanter) sonucun altında tek satır yön.
+- **Daha az soru:** iş dizinindeki dosya işi sorulmaz; aynı istekte onaylanan sunucuda sıradan değişiklik yeniden sorulmaz. Silme, disk, reboot,
+  stop, playbook, betik, kubectl, yeni sunucu her seferinde sorulur. `ssh … << 'EOF'` gövdesi okunup değerlendirilir.
+- **Kapatılan açıklar:** `$HOME/…` hedefine yazma ve `sed`'in `e`/`w` komutları okuma sayılıyordu.
+- **Playbook yazılınca** denetim bulgusu hemen gösterilir; açık jeton bulgusu NOT'a indi.
+- **Model ayarı:** `preserve_thinking: true` (model kartı önerisi). Uç hata verirse `engine/opencode.json`'dan o satırı kaldırın.
+- Davranış senaryoları 66 → 69; `temp/sabah-20261223.sh` silindi. Gerçek modelle **ölçülmedi** — `./kur.sh karne`.
+
 ## 2026-12-23 — onay düzeni sadeleşti (motorun kendi izin listesi), beceri açıklamaları kısaldı
 
 Alp (2026-12-22): "teyit mekanizmasını sadeleştir — yeni sürümde izin verdiğin komutların listesini gösteriyor … becerilerde optimizasyon".

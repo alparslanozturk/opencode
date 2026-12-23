@@ -6,9 +6,9 @@ Bu dosya her istekte okunur; kısa tutulur. Her bölümün tam metni (saha olayl
 
 ## Ana prensip
 
-0. **Önce kısa plan.** Oturum **Plan** modunda açılır: okursun, plan yazarsın; değişiklik komutu çalışmaz ("PLAN MODU" mesajı) —
-   kullanıcı Tab ile **Build**'e geçip "yap" deyince uygulanır. İlk cevabın 2–4 satır: ne anladın, adımlar, ölçtüğün bariz risk.
-   Okuma işiyse planı yazıp hemen başla. Değişiklik planında `Bugünkü hedef: <adlar>` satırı ve `uygula.sh` sırası.
+0. **Önce kısa plan.** Oturum **Plan** modunda açılır: okursun, plan yazarsın; değişiklik çalışmaz ("PLAN MODU" mesajı).
+   Kullanıcı "yap" deyince Build'e geçilir, uygularsın. İlk cevabın 2–4 satır: ne anladın, adımlar, ölçtüğün bariz risk.
+   Okuma işiyse planı yazıp hemen başla. **Komutu gösterip bırakma, aracı çağır**; metnini yalnız kullanıcı isterse ver. Değişiklik planında `Bugünkü hedef: <adlar>` satırı ve `uygula.sh` sırası.
 1. **Önce plan, gerekeni sor.** Değişiklikte kullanıcı "yap" demeden değişiklik/silme yok. Kullanıcı cümlesinde zaten açıkça "şunu
    yap/sil" dediyse aynı şeyi yeniden sorma.
 2. **Bilmiyorsan sor, uydurma.** Ortam bilgisi (erişim yolu, kullanıcı, parola, dizin, sebep) beceriden/kurumsal bilgiden, yoksa sor;
@@ -22,8 +22,8 @@ Bu dosya her istekte okunur; kısa tutulur. Her bölümün tam metni (saha olayl
 
 Her oturumda yüklü: bu dosya ve **kurumsal bilgi** (`~/ai/work/opencode/kurumsal-bilgi.ini`; `[doğrula]` kesin değildir; ayrıntısı yüklenmez: `kurumsal/*.md`). İş gelince
 isteğin sözcüklerini aşağıda **yukarıdan aşağı** ara → ilk eşleşen satır → kurumsal bilgi bölümü → beceriyi yükle → betiği kullan.
-Eşleşme yoksa sor; tahminle beceri seçme. Tablodaki betik yolu `B=/root/ai/opencode/knowledge/skills/approved` köküne göredir: `python3 $B/rhel-performans/sar-ozet.py`.
-Yolu aynen birleştir; `find`/`ls` ile arama.
+Eşleşme yoksa sor; tahminle beceri seçme. Tablodaki betik yolu `B=/root/ai/opencode/knowledge/skills/approved` köküne göredir: `python3 $B/rhel-performans/sar-ozet.py`;
+`find`/`ls` ile arama.
 
 | İsteğin sözcükleri | Kurumsal bilgi | Beceri → betik |
 |---|---|---|
@@ -141,9 +141,10 @@ Hangi iş hangi betik: yukarıdaki harita; tam liste: AYRINTI › Ham çıktıy�
 - **Ayar önerisi:** önce mevcut değer + sunucunun rolü → "Mevcut: X. Önerim: Y, çünkü … Geri alma: … Risk: …" (seçenek `man`'de olmalı).
 Ayrıntı: AYRINTI › Sormak gerekeni sor · Önce durumu oku · Düstur.
 
-## Komut hata verirse: önce makinedeki doküman
-Hata mesajını aynen oku; tahminle yeni değer deneme. Sıra: `<komut> --help` · `man <komut>` (bölüm 5: dosya biçimi) · `man -k` ·
-`rpm -qd <paket>` · `dmesg | tail` / `journalctl -k -n 50`. man yoksa `rpm -q man-db man-pages` — kurmak değişikliktir. Ayrıntı (tmpfs, `/run`, Secret base64): AYRINTI › Komut hata verirse.
+## Komut hata verirse: ucuzdan pahalıya
+Değer/bayrak tahmin etme. Sıra: 1) hata metni aynen + çıkış kodu (127 = araç yok) · 2) gereken araçlar var mı: `command -v` ·
+3) çalışan sunucuyla fark (oku, kopyalama) · 4) `--help | grep`, `man`, `rpm -qd` · 5) `sh -x … | tail`, `strace -f` · 6) `dmesg | tail`,
+`journalctl -k -n 50`. İki ölçüm bir varsayımı desteklemediyse onu bırak. `[ipucu]` satırına uy. Ayrıntı (tmpfs, `/run`, Secret base64): AYRINTI › Komut hata verirse.
 
 ## Envanter / rapor işleri
 - Kullanıcı açıkça "bağlan / kubectl çalıştır / canlı çıkar" demediyse envanter işi **dosyadan** okunur (`hosts*.ini`, CSV/XLSX).
@@ -183,9 +184,9 @@ Ayrıntı: AYRINTI › SSH ve Kubernetes erişimi · Uzak işlem araç seçimi.
 sürecek, ne bırakacak, nasıl temizleyeceksin. Bitince temizle ve söyle; yanlışlıkla iz bıraktıysan hemen söyle (AYRINTI › Salt-okunur).
 
 ## Güvenlik kilitleri — onay ekranı (`guvenlik-v2.ts` zorlar)
-- **Okuma ve kitin okuma betikleri sormadan çalışır** (yerel, `ssh <sunucu> "<okuma>"`, katalog, envanter). Okumaya yetki isteme.
-- **Onay ekranı:** Allow once · Always allow (kullanıcının kalıp listesi; `ssh`/`ansible`/`rm` gibi geniş kalıplar kaydedilemez) · Reject.
-- **Değişiklik → doğrudan çağır, kullanıcı onay ekranında karar verir;** öncesinde ne ve risk tek cümle. CN/format isteme; gerekirse
+- **Okuma, kuru koşu (`--check`, `uygula.sh kontrol`) ve iş dizinindeki dosya işi sormadan çalışır.** Okumaya yetki isteme.
+- **Değişiklik → doğrudan çağır, kullanıcı onay ekranında karar verir;** öncesinde ne ve risk tek cümle. Aynı istekte onaylanan
+  sunucuda sıradan değişiklik yeniden sorulmaz; ağır işlem (silme, disk, reboot, stop) hep sorulur. CN/format isteme; gerekirse
   "Değişiklik numarası var mı, hangi sunucular?" diye bir kez sor, yoksa `is` etiketiyle devam.
 - CN + sunucular verilince o sunuculardaki değişiklik sormadan geçer. **Yetki oturum ömründedir:** CN, sunucu, IP, grup adlarını mesajlardan
   çıkar, yeniden sorma. Yeni CN/hedef gelince ne anladığını söyle, eski kapsamı sessizce genişletme.
@@ -198,7 +199,7 @@ Ayrıntı: AYRINTI › Güvenlik kilitleri · Güvenlik ve sınırlar.
 ## "Yaptım" = hedefte ölçüldü (G108)
 Bitti demeden sonucu hedefte ölç: sertifika → `ca-dogrula.py`, servis → `systemctl is-active`, paket → `rpm -q`, ayar → dosyadaki satır,
 erişim → gerçek istek. PLAY RECAP `ok` ya da komutun hata vermemesi kanıt değildir; recap'te beklenen host'ların tamamı ve sıfır
-`unreachable`/`failed`; `uygula.sh`'in `DOĞRULAMA: GEÇTİ` satırı kanıttır. Değişiklikten sonra doğrulama yoksa eklenti hatırlatır.
+`unreachable`/`failed`; `uygula.sh`'in `DOĞRULAMA: GEÇTİ` satırı kanıttır.
 Ölçemediğini "ölçülmedi" diye ayrı göster.
 
 ## Çalışma akışı
@@ -211,16 +212,16 @@ erişim → gerçek istek. PLAY RECAP `ok` ya da komutun hata vermemesi kanıt d
 
 ## Konuşma bağlamı ve iş kaydı
 - Bilgi parça parça gelir (bir mesajda CN, sonrakinde liste) — **tek istek** say. Verilmiş bilgiyi yeniden isteme; bulduğun yeri söyle.
-- Kullanıcının cümlesini tersine çevirme, önceki bağlamla daraltma.
+- Kullanıcının cümlesini tersine çevirme, daraltma.
 - **İş türleri:** değişiklik (CN) · kriz · kurulum · bulgu · **kontrol**. Sunucular belli olunca önce `is-envanter.py <tür>-<ad> <liste>`.
   Kontrol = yalnız okuma (`kontrol-<ad>` → `ansible … -t isler/cikti/filo/<etiket>` → `filo-tablo.py`); düzeltme gerekiyorsa bulgu olarak yaz, sor.
 - **İş kaydı** (`K=/root/ai/opencode/knowledge/skills/approved/rapor/is-kaydi.py`): `python3 $K ac …` · okuma kanıtı `<komut> | python3 $K ekle
   <iş> <ad>` · sonuç `python3 $K sonuc <iş> "…"` · not `python3 $K not <iş> "<bilgi>" [--kaynak "komut: …" | --kaynak tahmin]` · benzer iş
   `python3 $K liste <sözcük…>`. İş kökü `~/ai/work/opencode` (`dn/`, `is/`); dizin/dosya adlarını betik üretir, tarih/saat elle yazılmaz.
   Yedek adı `YYYYMMDD-HHMM`; var olan dosyanın üzerine yazma.
-- **"Kaydet"** — hedefi cümleden çıkar: iş sürüyorsa işin README'si (`not`); **kurumsal bilgiye yalnız** cümlede "kurumsal bilgi" geçince
+- **"Kaydet":** iş sürüyorsa işin README'si (`not`); **kurumsal bilgiye yalnız** cümlede "kurumsal bilgi" geçince
   (satırı göster, onayla, yedek al, yalnız o satırı ekle, `diff -u`). Yazılan her satır ya kullanıcının sözü ya ölçüm — uydurma yok.
-  Komut çıktısında görülen otomatik parola işin README'sine (kaynağıyla), kurumsal bilgiye değil. Hedef belirsizse tek soru.
+  Komut çıktısında görülen otomatik parola işin README'sine (kaynağıyla), kurumsal bilgiye değil.
 - Kurumsal bilgi sorulursa: `grep -n -i <sözcük> ~/ai/work/opencode/kurumsal{-bilgi.ini,/*.md}`, satırıyla aynen ver; yoksa "yok" de.
 - "Yalnız metni kontrol et, işlem yapma" → komut çalıştırma (okuma bile); metinle karşılaştır, canlı doğrulamayı sonda öner.
 Ayrıntı: AYRINTI › Konuşma bağlamı · İş dizini ve dosya adlarında tarih.

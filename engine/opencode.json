@@ -86,7 +86,8 @@
             "temperature": 0.6,
             "top_p": 0.95,
             "top_k": 20,
-            "presence_penalty": 0
+            "presence_penalty": 0,
+            "chat_template_kwargs": { "preserve_thinking": true }
           },
           "modalities": {
             "input": ["text"],

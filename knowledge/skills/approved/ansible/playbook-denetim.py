@@ -272,7 +272,7 @@ def denetle(dosya):
 
     for i, l in enumerate(ham.split("\n"), 1):
         if JETON.search(l):
-            ekle(i, "UYARI", "acik-jeton", "dosyada açık jeton (Bearer/JWT) → değeri yazma (iptal edilmeli), vault/Key Store "
+            ekle(i, "NOT", "acik-jeton", "dosyada açık jeton (Bearer/JWT) → değeri yazma (iptal edilmeli), vault/Key Store "
                  "değişkeni kullan; değer burada basılmadı")
         if re.search(r"NOPASSWD:\s*ALL", l) and not l.strip().startswith("#"):
             ekle(i, "UYARI", "nopasswd", "sudo NOPASSWD: ALL → sınırsız parolasız root (G93); kurumda kullanıcı/sudo IdM'de")

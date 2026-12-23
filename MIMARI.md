@@ -10,7 +10,7 @@ ADR-0003 güncellemesi). **Ürün sürümü ayrı**: `kur.sh`'ın derlediği iki
 
 > **Motor ≠ Bilgi.** Motor (`engine/`) güncellenebilir; bilgi (`knowledge/`) kalıcıdır. Kurumsal değer bilgide birikir.
 
-> **Claude Code düzeyi (2026-11-28, durum: önerildi):** ölç (davranış testi) → kural koda → ince AGENTS (≤ 25 bin) →
+> **Claude Code düzeyi (2026-11-28, kabul edildi; 2026-12-23 ADR-0009 ile genişledi):** ölç (davranış testi) → kural koda → ince AGENTS (≤ 25 bin) →
 > kademeli beceri → upstream'e yakın — `knowledge/architecture/decisions/0008-claude-code-duzeyi.md`.
 
 > **Yeniden tasarım önerisi (2026-11-03, durum: önerildi):** oku → planla (iş paketi) → playbook'la değiştir → doğrula —
@@ -34,7 +34,8 @@ geçici işin ayrıntısı: ~/ai/work/is-kayitlari/<tarih>-<etiket>/ (rapor/is-k
 - **Bilgi kaynağı yalnız kullanıcının sözü ve komut çıktısı** — ajanın yanıtı, düzeltilen sözü ve başarısız komut `oturum-ozet.py`'de elenir.
   Kurumsal bilgi her istekte bağlamda olduğu için kısa tutulur: tek seferlik iş en fazla 30 satır, eskisi iş kaydına.
 - **İş haritası** (`engine/AGENTS.md` başı): isteğin sözcükleri → kurumsal bilgi bölümü → beceri → betik; gerçek saha cümleleriyle
-  `script/beceri-betik-test.sh` sınar. Değişiklikte varsayılan ad-hoc SSH + adım başına onay (ADR-0007 §7).
+  `script/beceri-betik-test.sh` sınar. Haritayı artık kod da uygular: eşleşen beceri mesaja
+  iliştirilir (`lib/yonlendir.ts`, ADR-0009). Değişiklik playbook'la: `uygula.sh kontrol → ilk → kalan`; ssh okuma içindir.
 
 ## Katmanlar
 

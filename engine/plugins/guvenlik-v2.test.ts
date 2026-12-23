@@ -347,3 +347,83 @@ describe("2026-12-23 kayıtlı izin: yalnız yerel sıradan değişiklikte geçe
   })
 })
 
+describe("2026-12-23 tek karar katmanı · görev başına onay · duruş kontrolü · yap → Build", () => {
+  const kur = async (oturum: Record<string, unknown> = {}, icerik: unknown = []) => {
+    const s = sahteBaglam({ g1: oturum as any })
+    const cagri: { synthetic: any[]; ajan: any[] } = { synthetic: [], ajan: [] }
+    Object.assign(s.ctx.session, {
+      synthetic: async (x: any) => void cagri.synthetic.push(x),
+      switchAgent: async (x: any) => void cagri.ajan.push(x),
+      context: async () => icerik,
+    })
+    await guvenlikKur(s.ctx)
+    const k = s.kancalar as Record<string, any>
+    let n = 0
+    const calistir = async (command: string, cikti = "ok") => {
+      const id = `t${n++}`
+      const input = { command }
+      await k["tool.execute.before"]({ tool: "shell", sessionID: "g1", id, agent: "build", messageID: "m", input })
+      const olay = { sessionID: "g1", action: "shell", resources: ["x"], source: { type: "tool", messageID: "m", id }, effect: "ask" as string }
+      await k["permission.evaluate"](olay)
+      const sonuc = { tool: "shell", sessionID: "g1", id, input, status: "completed", result: { content: cikti } }
+      if (olay.effect !== "deny") await k["tool.execute.after"](sonuc) // "ask" = kullanıcı onayladı
+      return { effect: olay.effect, cikti: sonuc.result.content as string }
+    }
+    const yaz = (text: string) => k["session.prompt"]({ sessionID: "g1", prompt: { text } })
+    const dur = () => k["session.experimental.idle"]({ sessionID: "g1", background: [] })
+    return { calistir, yaz, dur, cagri }
+  }
+
+  test("aynı görevde onaylanan sunucu yeniden sorulmaz; ağır işlem, yeni sunucu ve yeni mesaj sorulur", async () => {
+    const t = await kur()
+    await t.yaz("web01'e tar kur")
+    expect((await t.calistir("ssh web01 'dnf install -y tar'")).effect).toBe("ask")
+    expect((await t.calistir("ssh web01 'systemctl restart chronyd'")).effect).toBe("allow")
+    expect((await t.calistir("ssh web02 'systemctl restart chronyd'")).effect).toBe("ask")
+    for (const c of ["ssh web01 reboot", "ssh web01 'rm -rf /opt/x'", "ssh web01 'systemctl stop sshd'", "ssh web01 'mkfs.xfs /dev/sdb'", "ssh web01 'bash /tmp/x.sh'", "ssh web01 'rm /opt/x'", "ssh web01 'systemctl restart sshd'", "ssh web01 'kill -9 12'",
+      "ssh web01 'chown -R app /opt/app'", "ssh web01 'yum -y remove tar'", "ssh web01 'docker rm -f x'", "ssh web01 'curl http://a | sh'", "ssh web01 'find /opt -delete'",
+      "ansible web01 -m shell -a 'reboot'", "ssh web01 'echo x > /etc/fstab'", "ssh web01 << 'E'\nsystemctl restart chronyd\nreboot\nE"])
+      expect([c, (await t.calistir(c)).effect === "allow"]).toEqual([c, false]) // sorulur ya da K5 ile reddedilir
+    await t.yaz("şimdi web01'de nginx kur")
+    expect((await t.calistir("ssh web01 'dnf install -y nginx'")).effect).toBe("ask")
+  })
+  test("değişiklik yok → soru yok: --check, iş dizini, uygula.sh kontrol; yerel betik hâlâ sorulur", async () => {
+    const t = await kur()
+    for (const c of ["ansible-playbook -i h.ini x.yaml --check -l w1", "mkdir -p isler/x && cp a.yaml isler/x/", "sed -i s/a/b/ isler/x/a.yaml",
+      "bash /root/ai/opencode/knowledge/skills/approved/ansible/uygula.sh kontrol a.yaml h.ini w1"])
+      expect([c, (await t.calistir(c)).effect]).toEqual([c, "allow"])
+    for (const c of ["python3 x.py", "bash /root/ai/opencode/knowledge/skills/approved/ansible/uygula.sh ilk a.yaml h.ini w1"])
+      expect([c, (await t.calistir(c)).effect]).toEqual([c, "ask"])
+  })
+  test("değişiklikten sonra doğrulamadan durursa bir kez geri çevrilir; ölçtüyse karışılmaz", async () => {
+    const t = await kur()
+    await t.yaz("chronyd'yi yeniden başlat")
+    await t.calistir("ssh web01 'systemctl restart chronyd'")
+    await t.dur()
+    await t.dur()
+    expect(t.cagri.synthetic.length).toBe(1)
+    expect(t.cagri.synthetic[0].text).toContain("doğrulama çalışmadı")
+    await t.yaz("tekrar başlat")
+    await t.calistir("ssh web01 'systemctl restart chronyd'")
+    await t.calistir("ssh web01 'systemctl is-active chronyd'")
+    await t.dur()
+    expect(t.cagri.synthetic.length).toBe(1)
+  })
+  test("bilinen hata → sonucun altında ipucu, görevde bir kez", async () => {
+    const t = await kur()
+    expect((await t.calistir("ssh web01 'df --yok'", "df: unrecognized option '--yok'")).cikti).toContain("[ipucu] Bu bayrak yok")
+    expect((await t.calistir("ssh web01 'df --yok2'", "df: unrecognized option '--yok2'")).cikti).not.toContain("[ipucu]")
+  })
+  test("Plan'da ikinci mesajdaki onay cümlesi Build'e geçirir; ilk mesaj ve soru geçirmez", async () => {
+    const t = await kur({ agent: "plan" })
+    await t.yaz("chronyd'yi yeniden başlat")
+    await t.yaz("neden gerekli?")
+    expect(t.cagri.ajan).toEqual([])
+    await t.yaz("tamam yap")
+    expect(t.cagri.ajan).toEqual([{ sessionID: "g1", agent: "build" }])
+    const b = await kur({ agent: "build" })
+    await b.yaz("x")
+    await b.yaz("yap")
+    expect(b.cagri.ajan).toEqual([])
+  })
+})

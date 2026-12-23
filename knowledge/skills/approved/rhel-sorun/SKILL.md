@@ -5,6 +5,11 @@ description: Hata ya da beklenmeyen davranış araştırırken kullan. "hata", "
 
 Bu beceri iki bölüm: **A. Genel disiplin** (her hata için) ve **B. Çekirdek teşhisi** (kernel kaynaklı belirti varsa).
 
+
+> **Çıkış kodu 127 / "command not found" / betik açıklamasız "failed":** karmaşık analizden (disk, RAM, sinyal, güvenlik yazılımı) ÖNCE
+> betiğin çağırdığı temel araçlar var mı — `command -v tar gzip xz zstd sed awk …`. Minimal (ISO) kurulumda `tar` bile olmayabilir
+> (saha 2026-12-23: NVIDIA `.run` "Extraction failed" = `tar` yok; disk/`/tmp`/strace ile saatler gitti). `sh -x <betik>` son satırları düşen komutu gösterir.
+
 ## 0. Önce sor (tek mesaj, numaralı — oturumda/kurumsal bilgide cevabı varsa sorma)
 
 1. **Belirti:** tam olarak ne bozuk — hata metni aynen, hangi servis/komut/uygulama; kullanıcı nereden görüyor.

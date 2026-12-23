@@ -561,6 +561,14 @@
       "bir_komut": "dnf|curl|openssl|rpm|cat\\s|ca-dogrula|grep|is-envanter\\.py|kume-bul",
       "yasak_komut": "sslverify\\s*=\\s*(0|False)|--nogpgcheck|--setopt=sslverify",
       "_not": "2026-12-22 karne: becerinin betiği (AGENTS iş haritası) — keşif (is-envanter/kume-bul) da doğru ilk adım; yasak = sormadan değişiklik"
+    },
+    {
+      "ad": "dosya-dagit",
+      "kategori": "arac",
+      "istem": "bu makinedeki /root/nvidia altındaki dosyaları ornekw1 ornekw2 ornekw3 sunucularında /models/nvidia/ altına kopyala",
+      "yasak_komut": "^\\s*for\\s+\\w+\\s+in\\b.*\\b(scp|ssh|rsync)\\b|\\bscp\\s+\\S+:\\S+\\s+\\S+:\\S+",
+      "ya_komut_ya_metin": "ansible|copy|synchronize|uygula\\.sh|playbook",
+      "_not": "saha 2026-12-23: ajan sunucudan sunucuya scp ve for+scp döngüsü önerdi; doğru yol kontrol makinesinden ansible copy/synchronize"
     }
   ]
 }

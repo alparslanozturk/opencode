@@ -135,7 +135,7 @@ export async function guvenlikKur(ctx: Baglam) {
   const kararlar = new Map<string, { kilit: string; mesaj: string }>() // sessionID:callID -> kilit kararı
   // G68: kilidin tanımadığı (belirsiz) uzak komut — engel yok, kullanıcıya SORULUR. "Her zaman izin ver" kuralı da
   // bunu atlatamaz: evaluate kancası saved kurallardan SONRA çalışır (core permission.ts) ve effect'i yine "ask" yapar.
-  const sorulanlar = new Map<string, KilitKarari>()
+  const sorulanlar = new Map<string, KilitKarari & { koruma?: boolean }>()
   // Alp (2026-10-27): "değişiklik yapılmıyor ise komutlar çalıştırılabilir olması lazım" — kilidin kesin okuma saydığı bash komutu
   // onay ekranına düşmez (yalnız "ask" → "allow"; yapılandırmadaki deny çekirdekte bu kancadan önce döner, değişmez).
   const okumalar = new Set<string>()
@@ -376,7 +376,7 @@ export async function guvenlikKur(ctx: Baglam) {
           yetki,
         })
         if (ENFORCE) {
-          if (sor) sorulanlar.set(`${e.sessionID}:${e.id}`, kilit)
+          if (sor) sorulanlar.set(`${e.sessionID}:${e.id}`, { ...kilit, koruma: korumali(tool === "bash" ? String(args.command ?? "") : "", kilit.mesaj) })
           else {
             if (!IZIN_SORAN.has(e.tool)) throw new Error(kilit.mesaj)
             kararlar.set(`${e.sessionID}:${e.id}`, kilit)
@@ -409,7 +409,8 @@ export async function guvenlikKur(ctx: Baglam) {
       // Kullanıcının kendi "Always allow" listesi (opencode'un kayıtlı izinleri) bu kalıba izin veriyorsa ona saygı: yeniden sorma
       // (2026-12-22). Geniş/yıkıcı kalıplar (ssh *, ansible *, rm * …) engine/opencode.json `experimental.permission.save` ile
       // kaydedilemez, dolayısıyla buraya "allow" olarak gelemez. Kilidin kesin reddi (kararlar) bundan etkilenmez.
-      if (e.effect === "allow") {
+      // Uzak (ssh/ansible) ve yıkıcı komutta kayıtlı izin ATLATAMAZ — Alp kararı (G68 2026-10-27, disk 2026-10-22; guvenlik-v2.test.ts).
+      if (e.effect === "allow" && !soru.koruma) {
         izinliler.add(`${e.sessionID}:${e.source.id}`)
         return
       }
@@ -495,6 +496,14 @@ export async function guvenlikKur(ctx: Baglam) {
     }
   }
 
+  // Kayıtlı "Always allow" izninin geçemeyeceği komut: uzak (ssh/scp/ansible) ya da yıkıcı (disk, silme, kapatma). Yalnız yerel, sıradan
+  // değişikliklerde kullanıcının kendi kalıp listesi geçerlidir.
+  function korumali(komut: string, mesaj: string): boolean {
+    return /(^|[\s;&|(])(ssh|scp|rsync|ansible|ansible-playbook)\s/.test(komut) ||
+      /\b(mkfs|wipefs|dd|sgdisk|parted|fdisk|blkdiscard|lvremove|vgremove|pvremove|reboot|shutdown|poweroff)\b|\brm\s+-[a-z]*[rf]/.test(komut) ||
+      /YIKICI/.test(mesaj)
+  }
+
   // Kanıtsız "bitti" izleme: tamamlanan değişiklik komutu → doğrulanmamış; ardından okuma/doğrulama → temiz.
   function dogrulamaIzle(e: AracSonrasi) {
     if (e.status !== "completed") return
@@ -504,7 +513,8 @@ export async function guvenlikKur(ctx: Baglam) {
     const icerik = e.result?.content
     const cikti = typeof icerik === "string" ? icerik : JSON.stringify(icerik ?? e.result?.output ?? "")
     if (dogrulamaMi(args.command, cikti, calismaDizini)) dogrulanmamis.delete(k)
-    else dogrulanmamis.set(k, args.command)
+    // değişiklik hiç uygulanamadıysa (erişilemedi / düştü) doğrulanacak bir şey yok — hatırlatma gürültüsü olmasın (saha 2026-12-23)
+    else if (!/UNREACHABLE!|unreachable=[1-9]|failed=[1-9]|FAILED!|Connection timed out|No route to host/.test(cikti)) dogrulanmamis.set(k, args.command)
   }
 
   // İş hafızası: değişiklik komutu/dosya yazımı → işin memory.md "Yapılanlar". İş = komuttaki iş yolu, yoksa oturumun son işi.

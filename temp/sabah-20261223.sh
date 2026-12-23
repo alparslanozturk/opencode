@@ -13,7 +13,7 @@ KOK="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 BAS="${1:-1}"
 TOPLAM=8
 
-adim() { [ "$1" -ge "$BAS" ] || return 1; clear 2> /dev/null || true; printf '=== ADIM %s / %s — %s ===   (%s)\n\n' "$1" "$TOPLAM" "$2" "$(date '+%F %H:%M')"; }
+adim() { [ "$1" -ge "$BAS" ] || return 1; printf "\n\n%.0s" 1; printf '=== ADIM %s / %s — %s ===   (%s)\n\n' "$1" "$TOPLAM" "$2" "$(date '+%F %H:%M')"; }
 bekle() { printf '\n>>> Ekran görüntüsünü al, sonra Enter (çıkmak: Ctrl+C) '; read -r _; }
 
 if adim 1 "Kurulum: ./kur.sh (yeni motor 2.6.7 derlenir — birkaç dakika)"; then
@@ -111,7 +111,7 @@ M
   bekle
 fi
 
-if adim 8 "Karne (tam): davranış testi dahil — UZUN (senaryo başına ~1-4 dk, 63 senaryo)"; then
+if adim 8 "Karne (tam): davranış testi dahil — UZUN (senaryo başına ~1-4 dk, 64 senaryo)"; then
   printf 'Başlatılsın mı? [e/H] '
   read -r c
   if [ "$c" = "e" ] || [ "$c" = "E" ]; then
@@ -122,5 +122,5 @@ if adim 8 "Karne (tam): davranış testi dahil — UZUN (senaryo başına ~1-4 d
   bekle
 fi
 
-clear 2> /dev/null || true
+printf "\n"
 echo "Bitti. Fotoğrafları gönderin (adım numarasıyla). Tekrar: bash temp/sabah-20261223.sh <adım>"

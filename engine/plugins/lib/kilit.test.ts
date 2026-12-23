@@ -1569,3 +1569,15 @@ describe("İş envanteri (hosts.ini) elle düzenleme onaylı (saha 2026-12-08: a
     expect(kilitDenetle("write", { filePath: "is/20261208-x/README.md", content: "not" }, workdir, undefined)).toBeNull()
   })
 })
+
+describe("kilit karnesi 2026-12-23 — sık onaylanan okumalar", () => {
+  const D = "/root/ai/work/opencode"
+  test("uzakta export + kubectl get okuma", () => {
+    expect(kesinOkuma(`ssh m1 "export KUBECONFIG=/etc/rancher/rke2/rke2.yaml; /var/lib/rancher/rke2/bin/kubectl get nodes"`, D)).toBe(true)
+  })
+  test("export ile komut çalıştırma okuma sayılmaz", () => {
+    expect(kesinOkuma(`ssh m1 "export X=\$(rm -rf /tmp/a); kubectl get nodes"`, D)).toBe(false)
+    expect(kesinOkuma(`ssh m1 "export -f fonk"`, D)).toBe(false)
+  })
+})
+

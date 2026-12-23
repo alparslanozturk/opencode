@@ -329,3 +329,21 @@ describe("döngü kesici (Alp 2026-12-08): kullanıcı yazmadan 15'ten fazla kom
     expect(satirlar().some((s) => String(s.target).startsWith("DONGU"))).toBe(true)
   })
 })
+
+describe("2026-12-23 kayıtlı izin: yalnız yerel sıradan değişiklikte geçerli", () => {
+  test("yerel K1? + saved allow → allow (audit IZINLI); uzak ve yıkıcı → ask", async () => {
+    const s = sahteBaglam()
+    await guvenlikKur(s.ctx)
+    const k = s.kancalar
+    const dene = async (id: string, command: string) => {
+      await k["tool.execute.before"]({ tool: "shell", sessionID: "s9", id, agent: "build", messageID: "m1", input: { command } })
+      const olay = { sessionID: "s9", action: "shell", resources: ["x"], source: { type: "tool", messageID: "m1", id }, effect: "allow" as string, message: undefined as string | undefined }
+      await k["permission.evaluate"](olay)
+      return olay.effect
+    }
+    expect(await dene("y1", "systemctl restart chronyd")).toBe("allow")
+    expect(await dene("y2", "ssh web01 'systemctl restart chronyd'")).toBe("ask")
+    expect(await dene("y3", "sed -i s/a/b/ /etc/chrony.conf")).toBe("allow")
+  })
+})
+

@@ -1004,6 +1004,10 @@ export function saltOkunur(argv: string[]): boolean {
   // `./betik --help` sayılmaz (yerel betik bayrağı yok sayıp çalışabilir); `-h` sayılmaz (`shutdown -h`).
   if (a.length > 0 && !(argv[0] ?? "").includes("/") && a.every((x) => x === "--help" || x === "--version")) return true
   switch (p) {
+    // `export KUBECONFIG=…` yalnız o kabuk oturumunun ortamı — kalıcı değişiklik değil; $() içi ayrıca denetlenir (kilit karnesi 2026-12-23:
+    // `ssh m1 "export KUBECONFIG=…; kubectl get …"` 11 kez onaya düşmüştü)
+    case "export":
+      return a.every((x) => x === "-p" || /^[A-Za-z_][A-Za-z0-9_]*=/.test(x))
     case "date":
       return !has("-s", "--set") && !a.some((x) => x.startsWith("--set="))
     case "hostname":

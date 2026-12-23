@@ -34,6 +34,15 @@
 - `group_vars/`/`host_vars/` uyarısı → o değişkenler iş envanterine gelmez; ana envanteri `-i` ile, hedefi `--limit` ile ver.
 - Ana envanterde düzeltme gerekiyorsa (yanlış IP, eksik host) bu ayrı bir iştir: kullanıcıya söyle, onayla düzelt.
 
+### Büyük / ikili dosya dağıtma (sürücü `.run`, rpm, arşiv) — saha 2026-12-23
+
+Dosya **kontrol makinesinde** (ajanın çalıştığı makine) durur, sunuculara oradan gider. **Sunucudan sunucuya `scp a:x b:y` yok** — sunucular
+arası ssh varsayılmaz (AGENTS "Uzak erişim"); dosya başka sunucudaysa önce `fetch`/`scp` ile kontrol makinesine al. `for h in …; do scp …`
+yok: tekrar çalıştırılamaz, sağlama yok. Yol: `ansible.builtin.copy` (`src: <yerel dizin>/`, `dest:`, `mode:`; sağlama toplamıyla karşılaştırır,
+ikinci koşuda göndermez) — çok büyük ve çok dosyada `ansible.posix.synchronize` (rsync; iki uçta `rsync` kurulu olmalı — `rpm -q rsync`,
+koleksiyon kurulu mu `ansible-galaxy collection list ansible.posix`). Uygulama `uygula.sh` (kontrol → ilk → kalan); doğrulama sunucuda
+`sha256sum` = kontrol makinesindeki `sha256sum` (`--dogrula 'sha256sum /models/nvidia/*'`).
+
 ### Dosya dağıtma — içerik playbook'a gömülü (`copy content:`) — saha G101
 
 Sertifika, ayar, repo dosyası gibi **metin** dosyayı sunuculara dağıtırken içeriği playbook'a gömersin (Alp: "dosya olarak

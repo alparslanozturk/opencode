@@ -7,6 +7,8 @@ const IPUCLARI: Ipucu[] = [
     not: "Kapalı modül kurulmuş; bu GPU yalnız açık modülle çalışır. Kaldır (--uninstall) → reboot → --kernel-module-type=open ile kur (rhel-gpu-surucu/run-kurulum.md)." },
   { ad: "nvidia-aygit-yok", desen: /No devices were found/i, komut: /nvidia-smi/,
     not: "Sıradaki ölçüm: `dmesg | grep -i nvrm | tail -5; modinfo nvidia | grep -i license` (kapalı/açık modül ayrımı)." },
+  { ad: "pause-imaji", desen: /failed to get sandbox image/i,
+    not: "Node pause imajını çekemiyor; GPU'lu GPU'suz bütün pod'lar bundan düşer, operator'ı kurcalama. Hatadaki SÜRÜMÜN AYNISI node'a offline yüklenir (3.10 ≠ 3.10.1); kalıcısı config şablonunda pinned_images satırı (rke2-gpu-kurulum §7)." },
   { ad: "arac-yok", desen: /command not found|exit(?:ed)?(?: with)?(?: code| status)?:? ?127\b|Extraction failed/i,
     not: "Büyük olasılıkla eksik bir araç. Disk/RAM/sinyal araştırmadan ÖNCE: betiğin kullandığı araçlar var mı — `command -v tar gzip xz zstd bzip2 awk sed`; hangi satırda düştüğü: `sh -x <betik> 2>&1 | tail -20`." },
   { ad: "bayrak-yok", desen: /unrecognized option|unknown option|invalid option|unknown flag|no such option|unrecognized arguments/i,

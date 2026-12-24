@@ -194,8 +194,11 @@ C="/var/lib/rancher/rke2/bin/ctr -a /run/k3s/containerd/containerd.sock -n k8s.i
 $C images import /root/pause-<sürüm>.tar && $C images ls -q | grep pause     # hatadaki ad aynen görünmeli; değilse: $C images tag <çıkan> <beklenen>
 mkdir -p /var/lib/rancher/rke2/agent/images && cp /root/pause-<sürüm>.tar /var/lib/rancher/rke2/agent/images/   # her RKE2 açılışında yeniden yüklenir
 ```
+**Tar yoksa:** node'da RKE2'nin kendi pause'u çoğu zaman zaten vardır (`$C images ls -q | grep mirrored-pause`; saha 2026-12-24) → beklenen adla
+etiketle: `$C images tag <kurum registry>/rancher/mirrored-pause:<v> registry.k8s.io/pause:<hatadaki sürüm>` (sahada henüz denenmedi).
+
 **Kalıcı:** şablonda `[plugins.'io.containerd.cri.v1.images'.pinned_images]` altında `sandbox = "<kurum registry>/rancher/mirrored-pause:<v>"`
-(`version = 3`; tablo zaten varsa ikinci kez yazma) ya da `{{ template "base" . }}` kullanan şablonda RKE2 kendisi yazar (`pause-image` ile değişir).
+(`<v>` = o node'daki `mirrored-pause` sürümü; başka kümenin şablonundan alma. `version = 3`; tablo zaten varsa ikinci kez yazma) ya da `{{ template "base" . }}` kullanan şablonda RKE2 kendisi yazar (`pause-image` ile değişir).
 **Firewall izni çözüm değil:** registry.k8s.io uçları ve IP'leri haber verilmeden değişir; proje IP/alan adı izni yerine **aynalamayı** önerir
 (github.com/kubernetes/registry.k8s.io README). Aynada imaj yoksa containerd en son gerçek adrese gider, hata yalnız onu gösterir (RKE2 *Private Registry*).
 

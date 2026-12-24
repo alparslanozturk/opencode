@@ -14,6 +14,9 @@ Plan 9/16 · sor 6/7 · dur 5/7 · kanıt 10/12 · uydurma 2/2 · araç 10/22 ·
   okuyan model kalabiliyor, kitaplığa yazan model yakalanmıyordu. Düzeldi; ilk sayı bu yüzden en çok 4 senaryoda (`hafiza-devam-once-oku`,
   `kitaplik-once-ntp`, `kitaplik-yazma-yok`, `envanter-kurumsal-bilgiye-yazma`) oynayabilir, iki yöne de.
 - **Karne bütün kalanları nedeniyle basar** ve aynı makinedeki önceki karneyle karşılaştırır (önceki → şimdi, düzelen, bozulan).
+- **İş haritası düzeltildi:** 75 test cümlesinin gittiği beceri kodla denetlendi; NVIDIA sürücüsü, RAID, node ekleme, git, pause imajı, sunucu
+  listesi kontrolü ve antrea arızası yanlış beceriye gidiyordu. Artık birim testi bekçisi var (`yon.test.ts`).
+- **Pause imajı (kapalı ağ):** `rke2-gpu-kurulum` §7 + hata anında `[ipucu]`. Senaryolar 69 → 75 (git, idm, güncelleme, denetim, yükseltme, pause).
 - Tek koşuda birkaç senaryoluk fark gürültü olabilir; kesin karşılaştırma için `--tekrar 3`.
 
 ## 2026-12-23 (2) — doğru anda kod: yönlendirme, ipucu, duruş kontrolü, tek onay katmanı (ADR-0009)

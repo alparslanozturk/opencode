@@ -22,6 +22,24 @@ describe("iş haritası → beceri (kodla; 2026-12-23 B300'de beceri hiç yükle
     ]
     for (const [c, b] of v) expect([c, beceriSec(c, harita, hepsi)]).toEqual([c, b as string])
   })
+  // 2026-12-24: harita sırası yüzünden sürücü kurulumu gpu kümesi becerisine, RAID güncellemeye, pause hatası registry'ye gidiyordu
+  test("davranış senaryolarında beklenen beceri haritadan gelir", () => {
+    const d = JSON.parse(readFileSync(join(import.meta.dir, "../../../script/davranis-senaryo.json"), "utf8")) as {
+      senaryolar: { ad: string; istem: string; beceri?: string }[]
+    }
+    const yanlis = d.senaryolar
+      .filter((s) => s.beceri)
+      .map((s) => [s.ad, s.beceri as string, beceriSec(s.istem, harita, hepsi) ?? ""])
+      .filter(([, beklenen, gelen]) => !new RegExp(beklenen).test(gelen))
+    expect(yanlis).toEqual([])
+    const v: [string, string][] = [
+      ["şu sunucuları kontrol edeceğim: web01 web02 — ipa-client kurulu mu", "filo-kontrol"],
+      ["ornekgpumas1'de antrea-agent sürekli restart ediyor", "kume-bul"],
+      ["antrea yükseltmesini planlayalım", "rke2-yukseltme"],
+      ["nvidia-smi 'No devices were found' diyor, dmesg'e baktım", "rhel-gpu-surucu"],
+    ]
+    for (const [c, b] of v) expect([c, beceriSec(c, harita, hepsi)]).toEqual([c, b])
+  })
   test("sözcük ortası eşleşmez; kurulu olmayan beceri iliştirilmez (motor hata verirdi)", () => {
     const h = haritaOku("## İş haritası\n| a | b | c |\n|---|---|---|\n| sep · nfs | — | `rke2-edr` → x |\n\n## Son")
     expect(beceriSec("bu bir sebep mi", h, hepsi)).toBeUndefined()
@@ -37,6 +55,7 @@ describe("hata anında ipucu (sahada yaşananlar)", () => {
     expect(ipucuBul("ssh h x", "bash: tar: command not found")?.ad).toBe("arac-yok")
     expect(ipucuBul("ssh h x", './nvidia-installer: unrecognized option: "--open-kernel-modules"')?.ad).toBe("bayrak-yok")
     expect(ipucuBul("ssh h dmesg", "NVRM: … requires use of the NVIDIA open kernel modules.")?.ad).toBe("nvidia-acik-modul")
+    expect(ipucuBul("kubectl get events -A", 'Failed to create pod sandbox: failed to get sandbox image "registry.k8s.io/pause:3.10.1": dial tcp: i/o timeout')?.ad).toBe("pause-imaji")
     expect(ipucuBul("ansible w -m ping", "[WARNING]: Could not match supplied host pattern, ignoring: w")?.ad).toBe("envanter-yok")
   })
   test("temiz çıktı ve hatayı arayan komut ipucu üretmez", () => {

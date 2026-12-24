@@ -58,9 +58,17 @@ describe("durmadan önce kontrol", () => {
       expect(d({ kullanici: k, cevap })).toBeUndefined()
   })
   test("araç çağrıldıysa ya da cevapta komut yoksa not yok; yer tutuculu komut sayılmaz", () => {
-    expect(d({ kullanici: "bak", cevap: "```\nssh web01 df -h\n```", arac: 1 })).toBeUndefined()
+    expect(d({ kullanici: "bak", cevap: "```\nssh web01 df -h\n```", arac: 1, calisan: ["ssh web01  df -h"] })).toBeUndefined()
     expect(d({ kullanici: "bak", cevap: "Disk dolu." })).toBeUndefined()
     expect(gosterilenKomutlar("```bash\nssh <sunucu> df -h\n# not\n```")).toEqual([])
+  })
+  test("önce ölçüp sonra okuma komutunu yazıp duran cevap geri çevrilir (saha 2026-12-24)", () => {
+    const dongu = "for h in w1 w2; do\n  echo \"== $h\"\n  ssh $h 'cat /var/lib/rancher/rke2/agent/etc/containerd/config.toml' 2>&1\n  echo\ndone"
+    const cevap = "İki sunucuda da var.\n\nGösterelim:\n\n```bash\n" + dongu + "\n```\n"
+    expect(d({ kullanici: "toml dosyası olayı nedir", cevap, arac: 2, calisan: ["ls x"] })?.etiket).toContain("okuma komutu")
+    expect(d({ kullanici: "toml dosyası olayı nedir", cevap, arac: 2, calisan: [dongu] })).toBeUndefined() // zaten çalıştırdı
+    expect(d({ kullanici: "bak", cevap: cevap + "\nSonuç: ikisi farklı.", arac: 2 })).toBeUndefined() // özet içinde
+    expect(d({ kullanici: "bak", cevap: "Öneri:\n```bash\nssh w1 systemctl restart rke2-agent\n```", arac: 2 })).toBeUndefined() // değişiklik önerisi
   })
   test("onay cümlesi", () => {
     for (const c of ["yap", "tamam uygula", "evet devam et", "peki o playbook ekle ve o playbook çalıştır tekrar.", "onaylıyorum"]) expect(onayCumlesi(c)).toBe(true)
@@ -89,6 +97,11 @@ describe("kilit: tek karar katmanı", () => {
   test("sed: e/w okuma değil, sıradan okumalar okuma", () => {
     for (const c of ["sed '1e reboot' x", "ssh h \"sed -n '1e reboot' /etc/hosts\"", "sed 's/a/b/w /etc/x' y", "sed -f b.sed x"]) expect([c, kesinOkuma(c, D)]).toEqual([c, false])
     for (const c of ["sed -n '1,5p' x", "sed -n '/a/,/b/p' x", "sed 's/e/w/g' x", "ssh h \"sed -n '10,40p' /etc/hosts\"", "sed 's/ .*//' where", "sed -n '/^\\[web/,/^$/p' h.ini"]) expect([c, kesinOkuma(c, D)]).toEqual([c, true])
+  })
+  test("çok satırlı döngü: okuma sorulmaz, içinde değişiklik varsa sorulur", () => {
+    expect(kesinOkuma("for h in a b; do\n  echo $h\n  ssh $h 'cat /etc/hosts' 2>&1\ndone", D)).toBe(true)
+    expect(kesinOkuma("if true; then\n  uptime\nelse\n  date\nfi", D)).toBe(true)
+    for (const c of ["for h in a b; do\n  ssh $h 'systemctl restart x'\ndone", "for h in a b; do\n  rm x\ndone", "echo do\nrm x"]) expect([c, kesinOkuma(c, D)]).toEqual([c, false])
   })
   test("sistem yoluna yerel yazma hâlâ K1", () => {
     for (const c of ["cp a /etc/x", "tar xf a.tgz -C /etc", "sed -i s/a/b/ /etc/chrony.conf"]) expect(kilitDenetle("bash", { command: c }, D, undefined)?.kilit).toBe("K1")

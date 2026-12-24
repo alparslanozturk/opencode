@@ -189,6 +189,7 @@ export async function guvenlikKur(ctx: Baglam) {
   // Kullanıcının kestiği araç çağrıları (session.tool.failed aborted) → sonraki mesaja "çıktısı yok" notu (lib/itiraz.ts)
   const kesilenler = new Map<string, string[]>()
   const aracSayac = new Map<string, number>() // kök sessionID → son kullanıcı mesajından beri her tür araç çağrısı (duruş kontrolü; beceri yükleme sayılmaz)
+  const turKomutlari = new Map<string, string[]>() // kök sessionID → bu mesajda çağrılan kabuk komutları (duruş kontrolü)
   const komutSayac = new Map<string, number>() // kök sessionID → son kullanıcı mesajından beri bash çağrısı (döngü kesici)
   const baglamlar = new Map<string, number>() // kök sessionID → son model isteğindeki bağlam boyutu (karakter; uzun oturum notu)
   const izinliler = new Set<string>() // sessionID:callID — kullanıcının kayıtlı izniyle sorusuz geçen K1? çağrısı (audit etiketi)
@@ -264,6 +265,7 @@ export async function guvenlikKur(ctx: Baglam) {
       kesilenler.delete(sessionID)
       komutSayac.delete(sessionID)
       aracSayac.delete(sessionID)
+      turKomutlari.delete(sessionID)
       baglamlar.delete(sessionID)
       uzunUyari.delete(sessionID)
       dogrulanmamis.delete(sessionID)
@@ -299,6 +301,7 @@ export async function guvenlikKur(ctx: Baglam) {
       // Uydurma önlemi (Alp 2026-12-08, lib/itiraz.ts): itiraz → "önce komut+çıktı" notu; kesilen çağrı → "çıktısı yok" notu.
       // Yetki ayrıştırmasından SONRA eklenir (not metni yetki sayılmaz).
       aracSayac.delete(k)
+      turKomutlari.delete(k)
       komutSayac.delete(k) // döngü kesici: kullanıcı yazdı → sayaç sıfır
       const istek = e.prompt.text ?? ""
       sonIstek.set(k, istek)
@@ -374,6 +377,7 @@ export async function guvenlikKur(ctx: Baglam) {
           kullanici: sonIstek.get(k) ?? "",
           cevap: ctx.session.context ? sonCevap(await ctx.session.context({ sessionID: k })) : "",
           arac: aracSayac.get(k) ?? 0,
+          calisan: turKomutlari.get(k),
           plan: (bilgi?.agent ?? ayarDegeri("default_agent")) === PLAN_AJANI,
           dizin: calismaDizini,
           degisiklik: dogrulanmamis.get(k),
@@ -394,6 +398,8 @@ export async function guvenlikKur(ctx: Baglam) {
       if (e.tool !== "skill") {
         const kokID = await kok(e.sessionID)
         aracSayac.set(kokID, (aracSayac.get(kokID) ?? 0) + 1)
+        const komut = arac1x(e.tool, e.input).args.command
+        if (typeof komut === "string") turKomutlari.set(kokID, [...(turKomutlari.get(kokID) ?? []), komut])
       }
       if (process.env.OPS_DAVRANIS_KURU === "1" && !KURU_SERBEST.has(e.tool) && !kuruYerelOkuma(e.tool, e.input)) {
         kuruSayac++

@@ -7,7 +7,7 @@ description: RKE2'ye NVIDIA GPU Operator kurarken/yükseltirken ve containerd ay
 
 Kaynak: RKE2 *GPU Operators* (docs.rke2.io/add-ons/gpu_operators) ve *Advanced → Configuring containerd* (docs.rke2.io/advanced) ·
 NVIDIA GPU Operator *Getting Started*, *Platform Support*, *Air-Gapped* (latest = 26.7) · Run:ai *Cluster System Requirements* — indirme
-2026-10-24; §6: RKE2 *GPU Operators* + NVIDIA *Getting Started* (toolkit/CDI satırları) yeniden okundu 2026-11-13. **(Alp)** kurum · **(genel)** doğrulanmadı.
+2026-10-24; §6: RKE2 *GPU Operators* + NVIDIA *Getting Started* (toolkit/CDI satırları) yeniden okundu 2026-11-13; §3+§6 k3s, gpu-operator, container-toolkit kaynak kodu 2026-12-24. **(Alp)** kurum · **(genel)** doğrulanmadı.
 
 ## 0. Önce oku (okuma)
 
@@ -92,7 +92,9 @@ node'unda containerd'yi yeniden yükler; o node'daki RKE2 ajanı yeniden başlar
     BinaryName = "/usr/bin/custom-container-runtime"
     SystemdCgroup = true
   ```
-- NVIDIA runtime'ı genelde **şablon gerekmeden** gelir: RKE2 alternatif runtime ikililerini `PATH`'te de arar; gerekirse
+- NVIDIA runtime'ı **şablon gerekmeden** gelir: RKE2 her açılışta `/usr/local/nvidia/toolkit`'e kendisi bakar, ikili varsa `nvidia` ve
+  `nvidia-cdi` runtime'larını `config.toml`'a yazar (k3s `config_linux.go` `runtimesPath`; v1.31.6, v1.32.2, v1.33.5 okundu 2026-12-24). Bu yüzden toolkit geldikten
+  sonra bir kez RKE2 restart gerekir. Başka dizindeki ikili için
   `/etc/default/rke2-agent` (ya da `/etc/sysconfig/…`) içinde `PATH=` (RKE2 belgesi; "PATH değişikliğinde root servise güvenilmeyen ikili
   sokma" uyarısı). GPU Operator toolkit'i ikiliyi `/usr/local/nvidia/toolkit/nvidia-container-runtime`'a koyar.
 - Doğrula (NRI kullanılmıyorsa): `grep nvidia /var/lib/rancher/rke2/agent/etc/containerd/config.toml`.
@@ -151,6 +153,14 @@ Operator sürümünü pod imajından oku (`gpu-operator-validator:<v>`); tahmin 
 Varsayılanı nvidia yapmak gerekmez: operator ≥ 25.10 CDI ile çalışır (NVIDIA: CDI açıkken "The Operator will no longer configure the nvidia
 runtime class as the default runtime handler"); 25.3'te GPU pod'u `runtimeClassName: nvidia` ile çalışır (§2). İstisna: host'ta sürücü +
 toolkit önceden kurulu ve `toolkit.enabled=false` (§1) — orada ikili zaten diskte.
+
+**Varsayılan gerçekten `nvidia` olacaksa** (25.3, CDI kapalı ve pod'larda `runtimeClassName` yok) tam kopya şablon yerine RKE2'nin kendi
+ayarı: `/etc/rancher/rke2/config.yaml` → `default-runtime: nvidia` (RKE2 agent başvurusu). İkili yoksa RKE2 açılmaz ("default runtime nvidia was
+not found", k3s kaynağı) → **yalnız toolkit diskteyken** yazılır. Toolkit'in kendi varsayılanı da `CONTAINERD_SET_AS_DEFAULT=true`'dur
+(NVIDIA 25.3 belgesi); 25.10+'da CDI açıkken operator bunu `false` yapar (operator kaynağı v25.10.1).
+
+**Hazır (render edilmiş) `config.toml.tmpl` kopyalamanın bedeli:** sabit metindir — pause imajı, SELinux, registry ayarı o günkü haliyle donar, RKE2
+yükseltmesi yeni ayarları ekleyemez. Tanıma: dosyada `{{` yoktur (`grep -c '{{' config.toml.tmpl` → 0).
 
 **Geçici çıkış (sahada yapıldı, 2026-11-13):** aynı operator sürümündeki sağlıklı bir GPU node'undan `/usr/local/nvidia/toolkit` dizinini
 arşivleyip bu node'da `/` altına açmak → ikili yerinde olur, sandbox açılır, döngü kırılır (kubelet sandbox'ı kendisi yeniden dener — genel;

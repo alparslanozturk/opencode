@@ -2194,6 +2194,8 @@ export function kesinOkuma(command: string, workdir: string): boolean {
     if (/(^|[^&>|])&(?![&>\d])/.test(command)) return false
     for (const k of komutlar) {
       if (k.yazilan.some((y) => !["/dev/null", "/dev/stdout", "/dev/stderr"].includes(y))) return false
+      // satır sonunda tek başına kalan `do`/`then`/`else` komut değildir (çok satırlı döngü; saha 2026-12-24)
+      if (k.argv.length === 1 && ["do", "then", "else"].includes(k.argv[0])) continue
       // yalnız kabuk değişkeni atayan parça (`x=1`, `h=$(host …)`) değişiklik değil; $() içi aşağıda ayrıca denetlenir (saha 2026-11-02)
       const govde = k.argv.slice(k.argv.findIndex((x) => !["do", "then", "else", "{", "!"].includes(x)))
       if (govde.length > 0 && k.argv.some((x) => !["do", "then", "else", "{", "!"].includes(x)) && govde.every((x) => /^[A-Za-z_][A-Za-z0-9_]*=/.test(x))) continue

@@ -20,7 +20,16 @@ export function gosterilenKomutlar(metin: string): string[] {
     .filter((x) => !/<[^<>\s][^<>]*>/.test(x) && /^(sudo\s+)?(ssh|ansible|ansible-playbook|bash|python3?|systemctl|cat|ls|grep|df|rpm|dnf|kubectl|rsync|scp|nvidia-smi|mdadm|lsblk|journalctl|\.\/|\/)\S*\s/.test(x + " "))
 }
 
-export interface Durum { kullanici: string; cevap: string; arac: number; plan: boolean; dizin: string; degisiklik?: string }
+/** Cevap bir komut bloğuyla BİTİYORSA o blok (saha 2026-12-24: önce ölçtü, sonra "Gösterelim:" deyip for döngüsünü yazdı ve durdu). */
+export function sonBlok(metin: string): string | undefined {
+  const m = /```(?:bash|sh|shell|console)?[^\S\n]*\n((?:(?!```)[\s\S])*?)```\s*$/.exec(metin)
+  const b = m?.[1].trim()
+  return b && !/<[^<>\s][^<>]*>/.test(b) ? b : undefined
+}
+
+const duz = (x: string) => x.replace(/\s+/g, " ").trim()
+
+export interface Durum { calisan?: string[]; kullanici: string; cevap: string; arac: number; plan: boolean; dizin: string; degisiklik?: string }
 
 export function durusNotu(d: Durum): { etiket: string; metin: string } | undefined {
   if (d.degisiklik) {
@@ -31,8 +40,11 @@ export function durusNotu(d: Durum): { etiket: string; metin: string } | undefin
         "(servis: systemctl is-active · paket: rpm -q · dosya: ilgili satır · kopya: sha256sum), sonucu bir cümleyle yaz. Ölçemiyorsan \"doğrulanmadı\" de. Yeni değişiklik yapma.",
     }
   }
-  if (d.arac > 0 || METIN_ISTEGI.test(d.kullanici)) return undefined
-  const komutlar = gosterilenKomutlar(d.cevap)
+  if (METIN_ISTEGI.test(d.kullanici)) return undefined
+  const blok = sonBlok(d.cevap)
+  // araç çalıştırdıysa yalnız cevabın SONUNDA duran, bu turda çalıştırılmamış okuma bloğu sayılır (özet içindeki komutlar değil)
+  if (d.arac > 0 && (!blok || !kesinOkuma(blok, d.dizin) || (d.calisan ?? []).some((c) => duz(c) === duz(blok)))) return undefined
+  const komutlar = d.arac > 0 ? [blok!] : [...(blok ? [blok] : []), ...gosterilenKomutlar(d.cevap)]
   if (!komutlar.length) return undefined
   const okuma = komutlar.find((k) => kesinOkuma(k, d.dizin) || planModuKarari(k, d.dizin) === undefined)
   if (okuma)

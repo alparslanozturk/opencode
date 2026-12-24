@@ -140,6 +140,14 @@ ssh root@<node> 'cd /var/lib/rancher/rke2/agent/etc/containerd && ls -la && grep
 | varsayılan runc/yok + ikili yok | normal ilk kurulum aşaması: CNI Ready olunca toolkit DaemonSet ikiliyi koyar |
 | `default_runtime_name` yalnız `config.toml`'da, şablonda yok | ayarı toolkit yazmış olabilir (tahmin) — operator `toolkit.env` değerlerine bak (`CONTAINERD_SET_AS_DEFAULT`) |
 
+| Node'da **GPU'suz pod'lar da** düşüyor (node-exporter, ingress, kube-proxy, defender …) | sorun GPU/operator değil, node'da konteyner başlatma (containerd/runtime) — operator'ı kurcalama, önce aşağıdaki "neden başlamıyor" |
+| `nvidia-operator-validator`'da yalnız `cuda-validation plugin-validation` eksik | sıra driver → toolkit → cuda → plugin; ilk ikisi **geçmiş**, sürücü ve toolkit görülüyor (operator v25.3.4 manifesti) |
+
+**Neden başlamıyor (okuma; 1. master):** pod adı + son çıkış nedeni + mesaj — tek ekranda ortak hata görünür:
+```bash
+kubectl get pods -A --field-selector spec.nodeName=<node> -o jsonpath='{range .items[*]}{.metadata.name}{"  "}{range .status.containerStatuses[*]}{.state.waiting.reason}{" | "}{.lastState.terminated.reason}{" "}{.lastState.terminated.exitCode}{" "}{.lastState.terminated.message}{" "}{end}{"\n"}{end}' | cut -c1-300
+```
+
 Operator sürümünü pod imajından oku (`gpu-operator-validator:<v>`); tahmin etme.
 
 **Kalıcı çözüm — değişiklik (CN + onay, node başına; RKE2 ajanı yeniden başlar, node'daki pod'lar yeniden kurulur):**
@@ -160,7 +168,9 @@ not found", k3s kaynağı) → **yalnız toolkit diskteyken** yazılır. Toolkit
 (NVIDIA 25.3 belgesi); 25.10+'da CDI açıkken operator bunu `false` yapar (operator kaynağı v25.10.1).
 
 **Hazır (render edilmiş) `config.toml.tmpl` kopyalamanın bedeli:** sabit metindir — pause imajı, SELinux, registry ayarı o günkü haliyle donar, RKE2
-yükseltmesi yeni ayarları ekleyemez. Tanıma: dosyada `{{` yoktur (`grep -c '{{' config.toml.tmpl` → 0).
+yükseltmesi yeni ayarları ekleyemez. **Silmeden önce:** şablon registry adresi/parolası da
+taşıyabilir (saha 2026-12-24) — kaldırılacaksa bunlar önce `/etc/rancher/rke2/registries.yaml`'da olmalı; RKE2 `config.toml`'a kendisi yazar
+(k3s `templates.go` `registry.configs.*.auth`; RKE2 *Private Registry*). Başka kümenin şablonunu taşıma: registry ve pause adresi o kümenindir. Tanıma: dosyada `{{` yoktur (`grep -c '{{' config.toml.tmpl` → 0).
 
 **Geçici çıkış (sahada yapıldı, 2026-11-13):** aynı operator sürümündeki sağlıklı bir GPU node'undan `/usr/local/nvidia/toolkit` dizinini
 arşivleyip bu node'da `/` altına açmak → ikili yerinde olur, sandbox açılır, döngü kırılır (kubelet sandbox'ı kendisi yeniden dener — genel;

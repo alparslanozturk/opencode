@@ -1,6 +1,6 @@
 ---
 name: rke2-gpu-kurulum
-description: RKE2'ye NVIDIA GPU Operator kurarken/yükseltirken ve containerd ayarını (config-v3.toml.tmpl, nvidia runtime, CDI, NRI) yaparken kullan. "gpu operator kur", "containerd nvidia", "runtimeclass", "cdi", "nri", "FailedCreatePodSandBox", "GPU node'unda pod açılmıyor" isteklerinde tetiklenir. Host sürücüsü `rhel-gpu-surucu`; denetim `rke2-gpu`; Run:ai `rke2-runai`.
+description: RKE2'ye NVIDIA GPU Operator kurarken/yükseltirken ve containerd ayarını (config-v3.toml.tmpl, nvidia runtime, CDI, NRI) yaparken kullan. "gpu operator kur", "containerd nvidia", "runtimeclass", "cdi", "nri", "FailedCreatePodSandBox", "GPU node'unda pod açılmıyor", "pause imajı" isteklerinde tetiklenir. Host sürücüsü `rhel-gpu-surucu`; denetim `rke2-gpu`; Run:ai `rke2-runai`.
 ---
 
 # GPU Operator + containerd — RKE2
@@ -181,6 +181,23 @@ varsayılanı nvidia yapıyorsa dizin silinince ya da yeni node'da aynı kilit t
 **Sıra kuralı (önleme):** yeni GPU node'u kümeye **nvidia'sız** katılır (şablon yok ya da yalnız base) → CNI Ready → GPU Operator toolkit
 ikiliyi koyar → containerd ayarı ancak bundan sonra, gerekiyorsa değişir; değiştirmeden önce `ls /usr/local/nvidia/toolkit/nvidia-container-runtime`
 ile ikilinin varlığını kanıtla. Aynı kural `rke2-node-ekle` (GPU worker) için de geçerli.
+
+## 7. Sorun: `failed to get sandbox image "registry.k8s.io/pause:…"` — kapalı ağ (saha 2026-12-24)
+
+**Belirti:** `kube-proxy` ContainerCreating, `FailedCreatePodSandBox … dial tcp …:443: i/o timeout`; node'da GPU'lu GPU'suz pod'lar düşer.
+**Sebep:** `config.toml`'da `pinned_images` → `sandbox` satırı yok → containerd kendi varsayılanına gider (2.0/2.1: `pause:3.10`, 2.2:
+`pause:3.10.1` — containerd kaynağı). RKE2 bu satırı normalde kendisi yazar; hazır şablon bu satırı taşımıyorsa kaybolur.
+
+**Acil (değişiklik, node başına; restart yok)** — hatadaki **sürümün aynısı** (3.10 ≠ 3.10.1):
+```bash
+C="/var/lib/rancher/rke2/bin/ctr -a /run/k3s/containerd/containerd.sock -n k8s.io"
+$C images import /root/pause-<sürüm>.tar && $C images ls -q | grep pause     # hatadaki ad aynen görünmeli; değilse: $C images tag <çıkan> <beklenen>
+mkdir -p /var/lib/rancher/rke2/agent/images && cp /root/pause-<sürüm>.tar /var/lib/rancher/rke2/agent/images/   # her RKE2 açılışında yeniden yüklenir
+```
+**Kalıcı:** şablonda `[plugins.'io.containerd.cri.v1.images'.pinned_images]` altında `sandbox = "<kurum registry>/rancher/mirrored-pause:<v>"`
+(`version = 3`; tablo zaten varsa ikinci kez yazma) ya da `{{ template "base" . }}` kullanan şablonda RKE2 kendisi yazar (`pause-image` ile değişir).
+**Firewall izni çözüm değil:** registry.k8s.io uçları ve IP'leri haber verilmeden değişir; proje IP/alan adı izni yerine **aynalamayı** önerir
+(github.com/kubernetes/registry.k8s.io README). Aynada imaj yoksa containerd en son gerçek adrese gider, hata yalnız onu gösterir (RKE2 *Private Registry*).
 
 ## Yapmayacakların
 

@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test"
+import { execFileSync } from "child_process"
 import { readFileSync } from "fs"
 import { join } from "path"
 import { durusNotu, gosterilenKomutlar, onayCumlesi } from "./durus"
@@ -46,6 +47,16 @@ describe("iş haritası → beceri (kodla; 2026-12-23 B300'de beceri hiç yükle
     expect(beceriSec("eksep çalışmıyor", h, hepsi)).toBeUndefined()
     expect(beceriSec("sep'i kapat", h, hepsi)).toBe("rke2-edr")
     expect(beceriSec("sep'i kapat", h, () => false)).toBeUndefined()
+  })
+})
+
+describe("kitin ölçüm betikleri", () => {
+  test("bastıkları ansible komutu okuma sayılır (onay sorulmaz)", () => {
+    const B = join(import.meta.dir, "../../../knowledge/skills/approved")
+    for (const b of ["rke2-gpu-kurulum/gpu-hazir.py", "rke2-edr/sep-saglik.py"]) {
+      const komut = execFileSync("python3", ["-I", join(B, b), "komut", "gpu", "h.ini"], { encoding: "utf8" }).split("\nsonra:")[0]
+      expect([b, kesinOkuma(komut, D)]).toEqual([b, true])
+    }
   })
 })
 

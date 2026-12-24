@@ -248,6 +248,58 @@ else
   printf '  ATLANDI  uygula.sh (ansible-playbook yok)\n'
 fi
 
+baslik "gpu-hazir.py (saha 2026-12-24: şablonda pause satırı yok → node'da bütün pod'lar düştü)"
+GH="$B/rke2-gpu-kurulum/gpu-hazir.py"
+python3 -I - "$GH" > gh-uzak.sh <<'PYG'
+import importlib.util, sys
+sp = importlib.util.spec_from_file_location("g", sys.argv[1]); m = importlib.util.module_from_spec(sp); sp.loader.exec_module(m)
+print(m.UZAK)
+PYG
+gh_kur() {  # <ad> <şablon içeriği> <config.toml içeriği> <containerd sürümü> <node'daki imajlar> → sahte kök + uzak betiğin GERÇEK çıktısı
+  local k="$CALISMA/ghk/$1" c="$CALISMA/ghk/$1/var/lib/rancher/rke2/agent/etc/containerd"
+  mkdir -p "$c" "$k/var/lib/rancher/rke2/bin" gh
+  [ -n "$2" ] && printf '%b' "$2" > "$c/config.toml.tmpl"
+  [ -n "$3" ] && printf '%b' "$3" > "$c/config.toml"
+  printf '#!/bin/sh\necho "containerd github.com/k3s-io/containerd %s abc"\n' "$4" > "$k/var/lib/rancher/rke2/bin/containerd"
+  printf '#!/bin/sh\nprintf "%%b" "%s"\n' "$5" > "$k/var/lib/rancher/rke2/bin/ctr"
+  chmod +x "$k"/var/lib/rancher/rke2/bin/*
+  [ "$6" = ikili ] && mkdir -p "$k/usr/local/nvidia/toolkit" && printf '#!/bin/sh\n' > "$k/usr/local/nvidia/toolkit/nvidia-container-runtime" && chmod +x "$k/usr/local/nvidia/toolkit/nvidia-container-runtime"
+  sed -e "s#/var/lib/rancher#$k/var/lib/rancher#g" -e "s#/usr/local/nvidia#$k/usr/local/nvidia#g" gh-uzak.sh | sh | python3 -c 'import json,sys; print(json.dumps({"rc":0,"stdout":sys.stdin.read()}))' > "gh/$1"
+}
+P="[plugins.'io.containerd.cri.v1.images'.pinned_images]\n  sandbox = \"reg.ornek.local/rancher/mirrored-pause:3.10.2\"\n"; N="default_runtime_name = \"nvidia\"\npassword = \"GIZLI1\"\n"
+gh_kur n1 "version = 3\n$N" "version = 3\n$N" v2.2.0-k3s1 "reg.ornek.local/rancher/mirrored-pause:3.10.2\nregistry.k8s.io/pause:3.10\n" ikili   # sahadaki durum: 3.10 var, 3.10.1 yok
+gh_kur n2 "version = 3\n$N" "version = 3\n$N" v2.2.0-k3s1 "registry.k8s.io/pause:3.10.1\n" ikili                                        # import ile ayakta
+gh_kur n3 "version = 3\n$N$P" "version = 3\n$N$P" v2.2.0-k3s1 "reg.ornek.local/rancher/mirrored-pause:3.10.2\n" ikili                    # doğru
+gh_kur n4 "version = 3\n$N$P" "" v2.2.0-k3s1 "" yok                                                                                     # ikili yok (2026-11-13)
+gh_kur n5 '{{ template "base" . }}\n' "version = 3\n$P" v2.1.5-k3s1 "" yok                                                              # base şablon: pause RKE2'den
+gh_kur n6 "version = 3\n$N" "version = 3\n$N$P" v2.2.0-k3s1 "" ikili                                                                    # şablon yeni atılmış, restart'ta düşecek
+gh_kur n7 "version = 3\n$N$P" "version = 3\n$N" v2.2.0-k3s1 "" ikili                                                                    # düzeltilmiş, restart bekliyor
+echo '{"unreachable": true, "msg": "timeout"}' > gh/n8
+python3 -I "$GH" tablo gh 8 > gh.txt 2>&1; echo "rc=$?" >> gh.txt
+sed -n '/^n1 /,/^n2 /p' gh.txt > gh1.txt; sed -n '/^n2 /,/^n3 /p' gh.txt > gh2.txt; sed -n '/^n3 /,/^n4 /p' gh.txt > gh3.txt; sed -n '/^n4 /,/^n5 /p' gh.txt > gh4.txt
+sed -n '/^n5 /,/^n6 /p' gh.txt > gh5.txt; sed -n '/^n6 /,/^n7 /p' gh.txt > gh6.txt; sed -n '/^n7 /,/^n8 /p' gh.txt > gh7.txt
+icerir "gpu-hazir: pause satırı yok, 3.10 ≠ 3.10.1 → engel" gh1.txt "⛔ pause satırı yok → containerd internete gider: registry.k8s.io/pause:3.10.1"
+icerir "gpu-hazir: import ile ayakta → bak" gh2.txt "! pause satırı yok; registry.k8s.io/pause:3.10.1 import edildiği için ayakta"
+icermez "gpu-hazir: doğru şablonda engel yok" gh3.txt "    ⛔ "
+icerir "gpu-hazir: varsayılan nvidia, ikili yok → engel" gh4.txt "⛔ varsayılan runtime nvidia ama"
+icermez "gpu-hazir: base şablonda pause engeli yok" gh5.txt "    ⛔ "
+icerir "gpu-hazir: yeni şablon restart'ta düşürür" gh6.txt "config.toml.tmpl içinde pause satırı yok → RKE2 yeniden başlayınca"
+icerir "gpu-hazir: düzeltilmiş şablon restart bekliyor" gh7.txt "RKE2 restart bekliyor"
+icerir "gpu-hazir: erişilemez" gh.txt "n8  ERİŞİLEMEZ"
+icerir "gpu-hazir: engel varken çıkış 1" gh.txt "rc=1"
+icermez "gpu-hazir: registry parolası basılmaz" gh.txt "GIZLI1"
+cat gh/* > gh-ham.txt; icermez "gpu-hazir: parola ham çıktıda da yok" gh-ham.txt "GIZLI1"
+python3 -I "$GH" komut gpu h.ini > ghk.txt; icermez "gpu-hazir: komutta Jinja'ya takılacak {{ yok" ghk.txt "{{"
+if command -v ansible > /dev/null 2>&1; then
+  python3 -I - "$GH" > gha.sh <<'PYG'
+import importlib.util, sys
+sp = importlib.util.spec_from_file_location("g", sys.argv[1]); m = importlib.util.module_from_spec(sp); sp.loader.exec_module(m)
+print(m.komut("localhost,", "localhost,").replace(" -b ", " -c local ").replace("isler/cikti/filo/gpu-hazir", "gh-ans"))
+PYG
+  sh gha.sh > gha.txt 2>&1
+  python3 -I "$GH" tablo gh-ans > ghb.txt 2>&1; icerir "gpu-hazir: ansible ile uçtan uca ölçer" ghb.txt "Özet: 1 sunucu"; icermez "gpu-hazir: ansible çıktısı okunur" ghb.txt "ölçülemedi:"
+fi
+
 baslik "edr-metrik.py + sep-saglik.py (Alp 2026-12-22: ispat — zamanla ilişki, filo sağlığı)"
 E="$B/rke2-edr"
 mkdir -p cg/sdcss.slice && printf 'usage_usec 5000000\nnr_throttled 42\nthrottled_usec 900000\n' > cg/sdcss.slice/cpu.stat

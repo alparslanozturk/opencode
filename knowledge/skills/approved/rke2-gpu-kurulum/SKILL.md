@@ -33,6 +33,11 @@ destek sonu (NVIDIA *Platform Support*, 2026-10-24); yükseltme yalnız aynı ma
 
 Sorma: kurulu operator sürümü, ClusterPolicy durumu, RKE2 sürümü — §0 okur; hedef sürüm uyumu `surum-uyum`.
 
+**GPU sunucusu kümeye girmeden ve şablon atıldıktan sonra, RKE2 yeniden başlamadan ÖNCE** — tek ölçüm (okuma; pause satırı, varsayılan runtime + ikili,
+sürücü, GPU sayısı, FM; parola basmaz):
+`python3 /root/ai/opencode/knowledge/skills/approved/rke2-gpu-kurulum/gpu-hazir.py komut <grup|a,b,> <hosts.ini>` → bastığı ansible komutunu çalıştır →
+`… gpu-hazir.py tablo isler/cikti/filo/gpu-hazir 8`. ⛔ varsa restart/kümeye ekleme yok; önce o satır giderilir (§6, §7).
+
 ## 1. Sürücü nerede olacak?
 
 | Seçenek | Değer | Ne zaman |
@@ -196,6 +201,8 @@ mkdir -p /var/lib/rancher/rke2/agent/images && cp /root/pause-<sürüm>.tar /var
 ```
 **Tar yoksa:** node'da RKE2'nin kendi pause'u çoğu zaman zaten vardır (`$C images ls -q | grep mirrored-pause`; saha 2026-12-24) → beklenen adla
 etiketle: `$C images tag <kurum registry>/rancher/mirrored-pause:<v> registry.k8s.io/pause:<hatadaki sürüm>` (sahada henüz denenmedi).
+
+**Sahada çözen (Alp, 2026-12-24):** kurumun `config.toml.tmpl` dosyası atıldı + pause import edildi → node düzeldi.
 
 **Kalıcı:** şablonda `[plugins.'io.containerd.cri.v1.images'.pinned_images]` altında `sandbox = "<kurum registry>/rancher/mirrored-pause:<v>"`
 (`<v>` = o node'daki `mirrored-pause` sürümü; başka kümenin şablonundan alma. `version = 3`; tablo zaten varsa ikinci kez yazma) ya da `{{ template "base" . }}` kullanan şablonda RKE2 kendisi yazar (`pause-image` ile değişir).

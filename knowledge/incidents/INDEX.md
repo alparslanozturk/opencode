@@ -8,3 +8,4 @@
 | 2026-12-23 | B300 NVIDIA .run kurulamadı | 4 sunucuda sürücü yarım gün gecikti | `tar` yok + kapalı modül seçildi (Blackwell yalnız açık) | run-kurulum.md + sablon/nvidia-run-kurulum.yaml, kopya yasağı, 127 kuralı | `2026-12-23-b300-nvidia-run.md` |
 
 > Yeni kaydı eklerken bu tabloya bir satır ekle.
+| 2026-12-24 | B300 node'unda bütün pod'lar düştü | GPU test node'u ~10 saat kullanılamadı | containerd ayarında pause satırı yok → `registry.k8s.io`'ya çıkmaya çalıştı (kapalı ağ) | `gpu-hazir.py` ön kontrol, `rke2-gpu-kurulum` §7, `[ipucu]` pause-imaji | `2026-12-24-b300-pause-imaji.md` |

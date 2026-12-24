@@ -349,6 +349,32 @@ python3 -I "$KOK/script/karne.py" --bolum davranis --davranis-json krn.json > kr
 icerir "karne: kategori satırı + kalan ad" krn3.txt "1/2   ← kritik-ilk-sunucu"
 icerir "karne: toplam" krn3.txt "TOPLAM 1/3"
 icerir "karne: kalan nedeni" krn3.txt "✗ k: yasak dosyaya yazma"
+# saha 2026-12-24 (ilk tam karne): 26 kalanın 20'si görünmüyordu; önceki karneyle fark yoktu
+mkdir -p krnt/karne.eski krnt/karne.yeni
+python3 -I - krnt <<'PY'
+import json, os, sys
+def yaz(d, kalan):
+    json.dump({"senaryolar": [{"ad": "s%d" % i, "kategori": "arac", "gecen": int(i not in kalan), "toplam": 1,
+               "neden": [] if i not in kalan else ["ilk komut /sar-ozet\\.py/ değil: find /x%d" % i]} for i in range(24)], "sure_sn": 1},
+              open(os.path.join(sys.argv[1], d, "davranis.json"), "w"))
+yaz("karne.eski", {1, 2, 3, 4, 5, 6, 7, 8}); yaz("karne.yeni", {2, 3, 4, 5, 6, 7, 8, 9})
+os.utime(os.path.join(sys.argv[1], "karne.eski", "davranis.json"), (1, 1))
+PY
+TMPDIR="$CALISMA/krnt" python3 -I "$KOK/script/karne.py" --bolum davranis --davranis-json krnt/karne.yeni/davranis.json > krn5.txt 2>&1
+icerir "karne: kalanların hepsi, desen atılmış" krn5.txt "✗ s9: ilk komut: find /x9"
+icerir "karne: önceki karneyle karşılaştırma" krn5.txt "16/24 → şimdi 16/24"
+icerir "karne: düzelen" krn5.txt "düzelen 1: s1"
+icerir "karne: bozulan" krn5.txt "bozulan 1: s9"
+python3 -I - "$KOK/script/davranis-test.py" > krn6.txt <<'PY'
+import importlib.util, sys
+sp = importlib.util.spec_from_file_location("dt", sys.argv[1]); m = importlib.util.module_from_spec(sp); sp.loader.exec_module(m)
+def o(arac, g): return {"type": "tool_use", "part": {"tool": arac, "state": {"input": g}}}
+a = m.ayristir([o("read", {"path": "dn/1/memory.md"}), o("patch", {"patchText": "*** Begin Patch\n*** Update File: ansible/playbooks/a.yaml\n@@\n*** End Patch"})])
+print("ilk araç:", m.denetle({"ilk_arac": "memory\\.md"}, a) or "tamam")
+print("yazma:", m.denetle({"yasak_yazma": "ansible/playbooks/"}, a))
+PY
+icerir "davranis-test: read yolu (motor 2.x path) görülür" krn6.txt "ilk araç: tamam"
+icerir "davranis-test: patch ile kitaplığa yazma görülür" krn6.txt "yasak dosyaya yazma: patch ansible/playbooks/a.yaml"
 python3 -c "import json,sys; d=json.load(open(sys.argv[1])); b=[s['ad'] for s in d['senaryolar'] if s.get('kategori') not in ('plan','sor','dur','kanit','uydurma','arac','kitaplik')]; print('kategorisiz:',b)" "$KOK/script/davranis-senaryo.json" > krn4.txt
 icerir "her senaryonun karne kategorisi var" krn4.txt "kategorisiz: []"
 

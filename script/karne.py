@@ -21,6 +21,7 @@ Kullanım (sahada: ./kur.sh karne [bayraklar]):
 from __future__ import annotations
 
 import argparse
+import glob
 import importlib.util
 import json
 import os
@@ -79,6 +80,34 @@ def kirp(s: str, n: int = GENIS) -> str:
     return s if len(s) <= n else s[: n - 1] + "…"
 
 
+def kisa_neden(neden: list[str]) -> str:
+    """Neden satırını fotoğrafa sığdırır: beklenen desen (depoda zaten var) ve kit yolu atılır, modelin yaptığı kalır."""
+    t = "; ".join(neden or ["?"])
+    t = re.sub(r"(ilk komut|ilk araç) /.*?/ değil: ", r"\1: ", t)
+    t = re.sub(r"\(beklenen ilk komut: /.*?/\)(?=;|$)", "", t)
+    return " ".join(t.replace(os.path.join(BECERI, ""), "…/").replace(os.path.join(KOK, ""), "…/").split())
+
+
+def onceki_sonuc(simdiki: str) -> dict | None:
+    """Bu makinedeki bir önceki TAM karnenin sonucu (geçici dizinde kalır; --ad ile koşulan kısmi sonuç sayılmaz)."""
+    aday = []
+    for yol in glob.glob(os.path.join(tempfile.gettempdir(), "karne.*", "davranis.json")):
+        try:
+            st = os.stat(yol)
+            if st.st_uid == os.getuid() and os.path.realpath(yol) != os.path.realpath(simdiki):
+                aday.append((st.st_mtime, yol))
+        except OSError:
+            continue
+    for zaman, yol in sorted(aday, reverse=True):
+        try:
+            sen = json.load(open(yol, encoding="utf-8")).get("senaryolar", [])
+        except (OSError, ValueError, AttributeError):
+            continue
+        if len(sen) >= 20:
+            return {"zaman": zaman, "durum": {s["ad"]: s["gecen"] == s["toplam"] for s in sen}}
+    return None
+
+
 # ----------------------------------------------------------------------------------------------------------- 1) DAVRANIŞ
 def davranis(g, sonuc_json: str | None) -> list[str]:
     out = ["1) DAVRANIŞ (model, kuru kip)"]
@@ -124,10 +153,19 @@ def davranis(g, sonuc_json: str | None) -> list[str]:
     out.append("  TOPLAM %d/%d (%%%d) · %d senaryo · %d sn%s" % (gecen, top, oran, len(sen), veri.get("sure_sn", 0),
                                                          " · açılış bağlamı ~%d token" % tok if tok else ""))
     kalan = [s for s in sen if s["gecen"] < s["toplam"]]
-    for s in kalan[:6]:
-        out.append("  ✗ %s" % kirp("%s: %s" % (s["ad"], "; ".join(s.get("neden") or ["?"])), GENIS - 4))
-    if len(kalan) > 6:
-        out.append("  … %d kalan daha: ./kur.sh davranis --ayrintili" % (len(kalan) - 6))
+    for s in kalan:  # hepsi: kalanın nedeni görünmeden düzeltilemez (Alp'in ilk karnesi 2026-12-24: 26 kalanın 20'si gizliydi)
+        out.append("  ✗ %s" % kirp("%s: %s" % (s["ad"], kisa_neden(s.get("neden"))), GENIS - 4))
+    onceki = onceki_sonuc(sonuc_json) if len(sen) >= 20 else None
+    if onceki:
+        simdi = {s["ad"]: s["gecen"] == s["toplam"] for s in sen}
+        ortak = [ad for ad in simdi if ad in onceki["durum"]]
+        out.append("  ÖNCEKİ (%s): %d/%d → şimdi %d/%d (ortak senaryolar)" % (
+            time.strftime("%m-%d %H:%M", time.localtime(onceki["zaman"])), sum(onceki["durum"][a] for a in ortak), len(ortak),
+            sum(simdi[a] for a in ortak), len(ortak)))
+        for ad, k in (("düzelen", [a for a in ortak if simdi[a] and not onceki["durum"][a]]),
+                      ("bozulan", [a for a in ortak if onceki["durum"][a] and not simdi[a]])):
+            if k:
+                out.append("    %s %d: %s" % (ad, len(k), ", ".join(k)))
     return out
 
 

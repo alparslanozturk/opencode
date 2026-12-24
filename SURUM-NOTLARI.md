@@ -6,6 +6,16 @@
 > içinde fonksiyon oldu. Aşağıdaki eski kayıtlarda geçen `alp-*`, `oc-*`, `01/02/03-*` ve önceki
 > `kur.sh` anlamları **tarihseldir** — o günkü durumu anlatır.
 
+## 2026-12-24 — ilk tam karne (43/69), ölçüm düzeltmesi, karnede bütün kalanlar
+
+İlk tam karne (saha 2026-12-24 09:40, kit `ffc5bccc27`, qwen3.6-35b-a3b): **43/69 (%62)**, 575 sn, açılış bağlamı ~37.033 token.
+Plan 9/16 · sor 6/7 · dur 5/7 · kanıt 10/12 · uydurma 2/2 · araç 10/22 · kitaplık 1/3. Beceri A 13 · B 29 · C 6; kitaplık A 0 · B 10 · C 7.
+- **Ölçüm hatası:** test, dosya araçlarının yolunu eski `filePath` alanında arıyordu; motor 2.x `path` / `patchText` kullanır. Doğru dosyayı
+  okuyan model kalabiliyor, kitaplığa yazan model yakalanmıyordu. Düzeldi; ilk sayı bu yüzden en çok 4 senaryoda (`hafiza-devam-once-oku`,
+  `kitaplik-once-ntp`, `kitaplik-yazma-yok`, `envanter-kurumsal-bilgiye-yazma`) oynayabilir, iki yöne de.
+- **Karne bütün kalanları nedeniyle basar** ve aynı makinedeki önceki karneyle karşılaştırır (önceki → şimdi, düzelen, bozulan).
+- Tek koşuda birkaç senaryoluk fark gürültü olabilir; kesin karşılaştırma için `--tekrar 3`.
+
 ## 2026-12-23 (2) — doğru anda kod: yönlendirme, ipucu, duruş kontrolü, tek onay katmanı (ADR-0009)
 
 Alp: "sadece bana komutu gösteriyor, çalıştırmıyor … kilit sadeleştirme: hepsini onaylıyorum".

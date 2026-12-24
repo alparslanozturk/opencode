@@ -40,3 +40,5 @@ görev onayına girmez, her seferinde sorulur.
 ## Kabul ölçütü
 
 `./kur.sh karne` (69 senaryo) önceki sayının altına düşmemeli; iki hafta sonra `kilit-ozet.py --gun 14` onay oranı %16'dan belirgin düşük olmalı.
+
+İlk ölçüm (saha 2026-12-24, kit `ffc5bccc27`): 43/69 (%62). Bu değişiklikten önceki sürümün 69 senaryoluk sayısı yok; taban budur.

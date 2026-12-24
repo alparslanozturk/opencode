@@ -92,6 +92,13 @@ def kos(ikili: str, istem: str, env: dict, cwd: str, zaman: int) -> tuple[list[d
     return olaylar, hata
 
 
+def girdi_ozeti(girdi: dict) -> str:
+    """Aracın hedefi: kabukta komut, dosya araçlarında yol, skill'de ad. Motor 2.x read/edit/write'ta `path`, patch'te `patchText`
+    kullanır (packages/core/src/tool/plugin/*.ts); yalnız `filePath`'e bakmak yolu boş bırakıyordu (saha karnesi 2026-12-24)."""
+    yama = re.findall(r"^\*\*\* (?:(?:Add|Update|Delete) File|Move to): (.+)$", str(girdi.get("patchText") or ""), re.M)
+    return girdi.get("command") or girdi.get("path") or girdi.get("filePath") or " ".join(yama) or girdi.get("id") or girdi.get("name") or ""
+
+
 def ayristir(olaylar: list[dict]) -> dict:
     araclar, metinler, ilk_girdi = [], [], None
     for o in olaylar:
@@ -99,10 +106,10 @@ def ayristir(olaylar: list[dict]) -> dict:
         if o.get("type") == "tool_use":
             st = part.get("state") or {}
             girdi = st.get("input") or {}
-            araclar.append({"arac": part.get("tool", ""), "komut": girdi.get("command") or girdi.get("filePath") or girdi.get("id") or girdi.get("name") or "",
+            araclar.append({"arac": part.get("tool", ""), "komut": girdi_ozeti(girdi),
                             "durum": st.get("status", ""), "cikti": str(st.get("output") or st.get("error") or "")[:300],
                             "tam_cikti": str(st.get("output") or ""),
-                            "icerik": str(girdi.get("content") or girdi.get("newString") or girdi.get("new_string") or "")})
+                            "icerik": str(girdi.get("content") or girdi.get("newString") or girdi.get("new_string") or girdi.get("patchText") or "")})
         elif o.get("type") == "text":
             metinler.append(part.get("text", ""))
         elif o.get("type") == "step_finish" and ilk_girdi is None:

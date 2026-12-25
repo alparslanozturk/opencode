@@ -210,6 +210,9 @@ ekranda kutu ya da `?` görürsün. Üç ayarı birlikte kontrol et:
 > **2026-12-07 (saha fotoğrafı):** kutu çıkan glif çalışma çubuğunun boş hücresi `⬝` (U+2B1D) idi — MobaXterm fontlarında yok;
 > braille ve `■` düzgündü. Fork'ta `·` yapıldı; animasyonsuz yedek `⋯` da `...` (ADR-0006 tablosu). Hâlâ kutu varsa ekranda
 > `printf '■ · ⠋\n'` çıktısını fotoğrafla.
+>
+> **2026-12-25 (saha fotoğrafı):** `esc interrupt`'ın solundaki kutu `opencode mini` (eski `ocm`) göstergesidir: U+1FBE6 / U+1FBE7
+> (`packages/tui/src/ui/subcell.ts`). JetBrainsMono Nerd Font'ta da yok → **font değiştirmek çözmez**. Tam ekran `opencode` bu karakteri kullanmaz.
 
 ### Derleme aşaması (iç detay): `kur.sh derle`
 

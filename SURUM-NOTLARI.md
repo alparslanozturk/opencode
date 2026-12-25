@@ -6,6 +6,12 @@
 > içinde fonksiyon oldu. Aşağıdaki eski kayıtlarda geçen `alp-*`, `oc-*`, `01/02/03-*` ve önceki
 > `kur.sh` anlamları **tarihseldir** — o günkü durumu anlatır.
 
+## 2026-12-25 (3) — fare tekerleği işi bırakıldı
+
+- **Fare hep kapalı** (Alp: tekerlek çalışmıyor, "komple çıkar"). `ALP_TUI_FARE` seçeneği ve `ocm` kısayolu kaldırıldı; `./kur.sh` eski kurulumun
+  izlerini siler (`ocm`, işaret dosyaları, `mini.tools`). Kaydırma `PageUp` / `PageDown`; seçip kopyalama terminalde. Aşağıdaki eski
+  kayıtlarda geçen `ocm` ve `ALP_TUI_FARE` tarihseldir.
+
 ## 2026-12-25 (2) — kurulum belgesi gerçek sunucuda, dördüncü karne
 
 - **Belge ilk kez gerçek GPU sunucularında koştu;** iki hata düzeldi: IP yerine `169.254.x` yazılıyordu; LVM sırası farklı diye aynı disk düzeni

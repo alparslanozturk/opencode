@@ -559,30 +559,14 @@ kisayol_kur() { # <ad>
   fi
 }
 
-# `ocm` = `opencode mini`: sarmalayıcı betik (symlink değil — alt komut eklemek gerekir). Tek sahibi burasıdır;
-# bizim yazmadığımız bir `ocm` varsa yedeklenir.
-# İkilide `mini` alt komutu yoksa (2.1.4 öncesi kaynaktan derlenmiş eski ikili) kısayol KURULMAZ: `ocm` sessizce
-# genel yardım ekranını basardı. MINI_VAR=1 yalnız kısayol kurulduysa (son özet satırı buna bakar).
-MINI_VAR=0
-mini_kisayol_kur() {
-  local baglanti="$HEDEF_DIZIN/ocm" isaret="# kur.sh: ocm" yedek
-  if ! "$BENIM" mini --help 2>/dev/null | grep -q 'opencode mini'; then
-    if [ -f "$baglanti" ] && grep -qF "$isaret" "$baglanti" 2>/dev/null; then rm -f "$baglanti"; fi
-    sari "  ! bu ikilide 'mini' arayüzü yok — ocm kısayolu kurulmadı (ikili eski: ./kur.sh derle)"
-    return 0
+# Eski kurulumun `ocm` kısayolunu siler (fare tekerleği işi 2026-12-25'te bırakıldı — Alp). Yalnız bizim yazdığımız dosya
+# (işaret satırı); başka bir `ocm` varsa dokunulmaz.
+eski_ocm_sil() {
+  local baglanti="$HEDEF_DIZIN/ocm"
+  if [ -f "$baglanti" ] && grep -qF "# kur.sh: ocm" "$baglanti" 2>/dev/null; then
+    rm -f "$baglanti"
+    yesil "  eski kısayol silindi: $baglanti (fare tekerleği işi bırakıldı)"
   fi
-  if [ -e "$baglanti" ] || [ -L "$baglanti" ]; then
-    if ! grep -qF "$isaret" "$baglanti" 2>/dev/null; then
-      yedek="$baglanti.bak-$(date +%Y%m%d-%H%M%S)"
-      mv "$baglanti" "$yedek"
-      sari "  'ocm' başka bir dosyaydı → yedeklendi: $yedek"
-    fi
-  fi
-  printf '%s\n' '#!/bin/sh' "$isaret (opencode mini — çıktı terminalin kaydırma arabelleğinde; tekerlek ve seçim terminalde)" \
-    "exec \"$BENIM\" mini \"\$@\"" > "$baglanti"
-  chmod 755 "$baglanti"
-  MINI_VAR=1
-  yesil "  kısayol kuruldu: $baglanti → $BENIM mini"
 }
 
 # `ock` = iş kökünde opencode (Alp, 2026-12-09: "başka dizinde açarsam ne değişir?"). Oturum listesi dizine bağlı (proje kimliği
@@ -1087,16 +1071,18 @@ os.chmod(dst, 0o600)
 PY
   yesil "  config: $HOME/.config/opencode/opencode.json (izin: 600)"
 
-  # Fare: 2026-12-22 açıldı, 2026-12-23 sahada çalışmadı (Alp) → varsayılan KAPALI; ALP_TUI_FARE=1 ile kalıcı açılır. Upstream varsayılanı mouse:true (packages/tui/src/config/index.tsx
-  # `input.mouse ?? true`); A22 (2026-09-26) MobaXterm seç-kopyala için false yazıyordu. Artık varsayılan AÇIK: tekerlekle
-  # kaydırma TUI'de, kopyalama TUI'nin kendi seçimiyle (sürükle-bırak → panoya) ya da Shift+sürükle (terminalin seçimi).
-  # Kapatmak kalıcıdır: ALP_TUI_FARE=0 ./kur.sh → mouse:false + işaret dosyası (sonraki düz ./kur.sh açmaz);
-  # yeniden açmak: ALP_TUI_FARE=1 ./kur.sh (işareti siler).
+  # Fare KAPALI, seçenek yok (Alp, 2026-12-25: tekerlek sahada çalışmadı, "komple çıkar"). mouse:false yazılmak ZORUNDA: yazılmazsa
+  # upstream varsayılanı açıktır (packages/tui/src/config/index.tsx `input.mouse ?? true`) ve MobaXterm'in seç-kopyalası bozulur.
+  # Eski kurulumun izleri de temizlenir: .fare-acik/.fare-kapali işaretleri ve ocm için yazdığımız mini.tools (başka mini ayarı kalır).
   local tui_sonuc
-  tui_sonuc="$("$PY" - "$HOME/.config/opencode/cli.json" "${ALP_TUI_FARE:-}" << 'PY' 2> /dev/null
+  tui_sonuc="$("$PY" - "$HOME/.config/opencode/cli.json" << 'PY' 2> /dev/null
 import json, os, sys
-yol, secim = sys.argv[1], sys.argv[2]
-isaret = os.path.join(os.path.dirname(yol), ".fare-kapali")
+yol = sys.argv[1]
+dizin = os.path.dirname(yol)
+os.makedirs(dizin, exist_ok=True)
+for ad in (".fare-acik", ".fare-kapali"):
+    if os.path.exists(os.path.join(dizin, ad)):
+        os.remove(os.path.join(dizin, ad))
 d = {}
 if os.path.exists(yol):
     try:
@@ -1105,59 +1091,17 @@ if os.path.exists(yol):
         print("bozuk"); sys.exit(0)
     if not isinstance(d, dict):
         print("bozuk"); sys.exit(0)
-os.makedirs(os.path.dirname(yol), exist_ok=True)
-if secim == "0":
-    open(isaret, "w").close()
-elif secim == "1" and os.path.exists(isaret):
-    os.remove(isaret)
-# 2026-12-23 (Alp: "mouse çalışmadı, vazgeçtim"): varsayılan yine KAPALI (MobaXterm seç-kopyala); açmak yalnız ALP_TUI_FARE=1
-acik_isaret = os.path.join(os.path.dirname(yol), ".fare-acik")
-if secim == "1":
-    open(acik_isaret, "w").close()
-elif secim == "0" and os.path.exists(acik_isaret):
-    os.remove(acik_isaret)
-istenen = os.path.exists(acik_isaret) and not os.path.exists(isaret)
-if d.get("mouse") is istenen:
-    print("korundu:%s" % ("acik" if istenen else "kapali")); sys.exit(0)
-d["mouse"] = istenen
-json.dump(d, open(yol, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
-print("yazildi:%s" % ("acik" if istenen else "kapali"))
+yeni = dict(d, mouse=False)
+if yeni.get("mini") == {"tools": "show"}:
+    del yeni["mini"]
+if yeni != d:
+    json.dump(yeni, open(yol, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+print("tamam")
 PY
 )"
   case "$tui_sonuc" in
-    yazildi:acik | korundu:acik) yesil "  tui: fare açık (tekerlekle kaydırma; kopya: sürükle-bırak ya da Shift+sürükle) — kapatmak: ALP_TUI_FARE=0 ./kur.sh" ;;
-    yazildi:kapali | korundu:kapali) yesil "  tui: fare kapalı (varsayılan; seçim/kopya MobaXterm'de) — açmak: ALP_TUI_FARE=1 ./kur.sh" ;;
-    bozuk) sari "  ! cli.json okunamadı (yorumlu/bozuk JSON?) — mouse ayarı yazılmadı" ;;
-  esac
-
-  # Fare tekerleği (Alp isteği 2026-11-10): `ocm` = `opencode mini` — upstream'in ana ekrana yazan arayüzü
-  # (packages/tui/src/mini/runtime.lifecycle.ts: screenMode "split-footer", useMouse false). Çıktı terminalin
-  # kendi kaydırma arabelleğine düşer → tekerlek ve seçim/kopyalama terminalde (Claude Code gibi). Fork yaması
-  # yok. mini varsayılanı araç çağrılarını gizler (mini/verbosity.ts "default": tools hide); komutlar görünsün
-  # diye yalnız "mini" anahtarı HİÇ yoksa tools:show yazılır — kullanıcı ayarı ezilmez.
-  local mini_sonuc
-  mini_sonuc="$("$PY" - "$HOME/.config/opencode/cli.json" << 'PY' 2> /dev/null
-import json, os, sys
-yol = sys.argv[1]
-d = {}
-if os.path.exists(yol):
-    try:
-        d = json.load(open(yol, encoding="utf-8"))
-    except Exception:
-        print("bozuk"); sys.exit(0)
-    if not isinstance(d, dict):
-        print("bozuk"); sys.exit(0)
-if "mini" in d:
-    print("korundu"); sys.exit(0)
-d["mini"] = {"tools": "show"}
-json.dump(d, open(yol, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
-print("yazildi")
-PY
-)"
-  case "$mini_sonuc" in
-    yazildi) yesil "  mini: ~/.config/opencode/cli.json → mini.tools: show (ocm araç çağrılarını gösterir)" ;;
-    korundu) yesil "  mini: cli.json'da mini ayarı var — dokunulmadı" ;;
-    *) sari "  ! cli.json okunamadı — mini ayarı yazılmadı" ;;
+    tamam) yesil "  tui: fare kapalı (seçim/kopya terminalde; kaydırma PageUp/PageDown)" ;;
+    *) sari "  ! cli.json okunamadı (yorumlu/bozuk JSON?) — mouse ayarı yazılmadı" ;;
   esac
 
   # T3 künyesi: değerin NEREDEN geldiği (uç alanı / probe / env / varsayılan).
@@ -1244,7 +1188,7 @@ PY
 
   kisayol_kur opencode
   kisayol_kur oc
-  mini_kisayol_kur
+  eski_ocm_sil
   ock_kisayol_kur
   calisma_alani_kur
 
@@ -1271,9 +1215,6 @@ PY
   yesil "  kuruldu  : $HOME/.opencode/bin/opencode · ayar $HOME/.config/opencode/ · kısayol $HEDEF_DIZIN/opencode (oc)"
   echo  "  çalıştır : cd <veri/proje dizini> && opencode     (kısa ad: oc)"
   echo  "  iş kökü  : ock   (nerede olursan ol ~/ai/work/opencode'da açar — aynı oturum listesi, aynı yazma alanı)"
-  if [ "$MINI_VAR" -eq 1 ]; then
-    echo  "  tekerlek : cd <veri/proje dizini> && ocm          (fare tekerleğiyle kaydırma + terminalde seçim; = opencode mini)"
-  fi
   echo  "  Model otomatik seçili: kurum / Qwen3.6-35B-A3B-FP8 (/models ile değiştirilebilir)."
   sari "  NOT: opencode'u VERİNİN OLDUĞU dizinde aç (iş kökü: cd ~/ai/work/opencode && opencode) — dışarı çıkmak izin kapısı açar."
 
@@ -1671,13 +1612,10 @@ kontrol_kurulum() {
     satir "AGENTS" hata "AGENTS.md kurulu degil (kurum kurallari yuklenmez) — ./kur.sh"
     sorun_kaydet "AGENTS.md kurulu degil — ./kur.sh calistir"
   fi
-  # Fare: varsayılan açık (2026-12-22); kapalıysa kullanıcının ALP_TUI_FARE=0 seçimi.
-  if grep -Eq '"mouse"[[:space:]]*:[[:space:]]*true' "$ayar_dizin/cli.json" 2> /dev/null; then
-    satir "fare" ok "acik (ALP_TUI_FARE=1 secimi) — kapatmak: ALP_TUI_FARE=0 ./kur.sh"
-  elif grep -Eq '"mouse"[[:space:]]*:[[:space:]]*false' "$ayar_dizin/cli.json" 2> /dev/null; then
-    satir "fare" ok "kapali (varsayilan) — secim/kopya terminalde; acmak: ALP_TUI_FARE=1 ./kur.sh"
+  if grep -Eq '"mouse"[[:space:]]*:[[:space:]]*false' "$ayar_dizin/cli.json" 2> /dev/null; then
+    satir "fare" ok "kapali — secim/kopya terminalde; kaydirma PageUp/PageDown"
   else
-    satir "fare" ok "cli.json'da mouse ayari yok — upstream varsayilani (acik)"
+    satir "fare" uyar "cli.json'da mouse:false yok — fare acik, terminalde secim/kopya bozulur; duzeltmek: ./kur.sh"
   fi
   # Güvenlik kilitleri + audit (ADR-0004/0005): eklenti ve içe aktardığı lib/ dosyaları yerinde mi? Biri eksikse
   # opencode eklentiyi YÜKLEYEMEZ ve kilitler SESSİZCE devre dışı kalır — bu yüzden hata satırı.

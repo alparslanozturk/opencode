@@ -55,6 +55,8 @@ MobaXterm'in bu terminal pano isteğini (OSC 52) destekleyip desteklemediği **�
 (çoğu terminalde uygulamanın fare yakalamasını aşar — MobaXterm'de ölçülmedi). Biri çalışırsa A22 kaldırılır, fare açık gelir.
 **2026-12-22 (Alp: "kaydırma bizde olsun"):** fare varsayılan açık yapıldı (`kur.sh` artık `mouse:false` yazmıyor); kapatma kalıcı
 `ALP_TUI_FARE=0 ./kur.sh`. Kopyalama MobaXterm'de sahada ölçülecek. Faz 1 ölçüsü: `./kur.sh karne` (davranış kategorileri + beceri + kitaplık).
+**2026-12-25 — KAPANDI (Alp: "komple çıkar"):** tekerlek sahada çalışmadı. Fare hep kapalı; `ALP_TUI_FARE` seçeneği ve `ocm` kısayolu kaldırıldı.
+Yukarıdaki test artık yapılmaz.
 
 ## Yol haritası
 
@@ -64,7 +66,7 @@ MobaXterm'in bu terminal pano isteğini (OSC 52) destekleyip desteklemediği **�
 | 1 ◐ | Beceri standardı: şablon + denetimde açıklama ≤ 400 uyarısı; 5 büyük beceri ek dosyalara bölünür | açıklama toplamı < 18 bin; davranış sayısı düşmez — 2026-11-30: 42 açıklama kısaltıldı, toplam **17 bin**, 0 beceri > 400 (bölme sırada); sahada sayı bekleniyor |
 | 2 ◐ | AGENTS.md sadeleştirme (60 → ≤ 25 bin) | davranış sayısı düşmez, açılış bağlamı ölçülür — 2026-11-30: **21 bin**; eski tam metin `knowledge/policy/SAHA-KURALLARI-AYRINTI.md` (aynen, kural kaybı yok); en başta "önce kısa plan" (Alp); sahada sayı bekleniyor |
 | 3 | Kuralları eklentiye taşı (döngü, envanter ipucu) | ilgili senaryolar metinden bağımsız geçer |
-| 4 | Upstream 2.4.x + fare testi sonucu | davranış testi yeşil; ADR-0006 tablosu güncel |
+| 4 | Upstream 2.4.x (fare testi 2026-12-25'te kapandı) | davranış testi yeşil; ADR-0006 tablosu güncel |
 
 ## Alternatifler
 

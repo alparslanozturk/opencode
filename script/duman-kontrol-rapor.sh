@@ -8,7 +8,7 @@
 #        raporda "uctan alinamadi" diye görünür (sessizce sabit kalmaz)
 #    T4  ikili ↔ sürüm ↔ commit tutarsızlığı uyarı satırı basar, tutarlıysa basmaz
 #    T5  log hatası bugüne ait değilse tarihiyle basılır
-#    T6  ocm kısayolu yalnız ikilide `mini` alt komutu varsa kurulur
+#    T6  fare kapalı yazılır; eski kurulumun fare/ocm izleri silinir, kullanıcının kendi dosyası/ayarı kalır
 #    T7  uç sağlıklıyken sonuç satırı: log temiz / tarihli log alıntısı (güncel derleme çıktısı varsa koşar)
 #
 #  Kurum ağı YOKTUR: uç, script/sahte-uc.py ile taklit edilir (loopback).
@@ -357,12 +357,12 @@ fi
 rm -f "$LOGD/test.log"
 
 # ---------------------------------------------------------------------------
-#  T6 — ocm kisayolu yalniz ikilide `mini` alt komutu varsa kurulur (eski ikilide `ocm` genel yardimi basardi).
-#  Eldeki her ikili denenir: bin/opencode ve (varsa) son derleme ciktisi.
+#  T6 — fare KAPALI (Alp, 2026-12-25: tekerlek isi birakildi). Eski kurulumun izleri (acik fare, isaret dosyalari, ocm,
+#  mini.tools) silinir; kullanicinin kendi ocm'si ve kendi mini ayari kalir. Eldeki her ikili denenir.
 # ---------------------------------------------------------------------------
-baslik "T6 — ocm kisayolu (opencode mini)"
-ocm_durumu() { # <ad> <ikili>
-  local ad="$1" ikili="$2" kum port surum
+baslik "T6 — fare kapali, ocm yok"
+fare_durumu() { # <ad> <ikili> <bizim|yabanci>
+  local ad="$1" ikili="$2" tur="$3" kum port surum ayar mini
   kum="$(kum_hazirla "$ad")"
   KUM_SON="$kum"; SURUM_SON=""
   ln -sf "$ikili" "$kum/bin/opencode"
@@ -371,31 +371,39 @@ ocm_durumu() { # <ad> <ikili>
   if [ -z "$port" ]; then kaldi "$ad: sahte uc baslamadi"; return; fi
   kum_env "$kum" "http://127.0.0.1:$port/v1"
   SURUM_SON="$surum"
-  SAHTE_SURUM="$surum" kos "$kum" kur --zaman-asimi 8 > "$CALISMA/$ad.log" 2>&1
-  if "$ikili" mini --help 2> /dev/null | grep -q 'opencode mini'; then
-    if [ -x "$kum/kisayol/ocm" ] && grep -q ' mini "\$@"' "$kum/kisayol/ocm" && grep -q 'tekerlek : ' "$CALISMA/$ad.log"; then
-      gecti "$ad (surum $surum, mini var): ocm kuruldu, 'opencode mini' cagiriyor"
-    else
-      kaldi "$ad (surum $surum, mini var): ocm kurulmadi ($CALISMA/$ad.log)"
-    fi
-    if python3 -c 'import json,sys; sys.exit(0 if json.load(open(sys.argv[1]))["mini"]["tools"]=="show" else 1)' \
-        "$kum/home/.config/opencode/cli.json" 2> /dev/null; then
-      gecti "$ad: cli.json mini.tools = show"
-    else
-      kaldi "$ad: cli.json mini.tools yazilmamis ($kum/home/.config/opencode/cli.json)"
-    fi
+  ayar="$kum/home/.config/opencode"
+  mkdir -p "$ayar" "$kum/kisayol"
+  : > "$ayar/.fare-acik"
+  if [ "$tur" = bizim ]; then
+    mini='{"tools":"show"}'
+    printf '#!/bin/sh\n# kur.sh: ocm (opencode mini)\n' > "$kum/kisayol/ocm"
   else
-    if [ ! -e "$kum/kisayol/ocm" ] && grep -q "ocm kısayolu kurulmadı" "$CALISMA/$ad.log" && ! grep -q 'tekerlek : ' "$CALISMA/$ad.log"; then
-      gecti "$ad (surum $surum, mini yok): ocm kurulmadi, uyari basildi"
-    else
-      kaldi "$ad (surum $surum, mini yok): ocm kurulmus ya da uyari yok ($CALISMA/$ad.log)"
-    fi
+    mini='{"tools":"hide"}'
+    printf '#!/bin/sh\necho baska\n' > "$kum/kisayol/ocm"
+  fi
+  printf '{"mouse":true,"theme":"t","mini":%s}' "$mini" > "$ayar/cli.json"
+  SAHTE_SURUM="$surum" ALP_TUI_FARE=1 kos "$kum" kur --zaman-asimi 8 > "$CALISMA/$ad.log" 2>&1
+  if python3 -c 'import json,sys
+d=json.load(open(sys.argv[1])); beklenen={"mouse":False,"theme":"t"}
+if sys.argv[2]=="yabanci": beklenen["mini"]={"tools":"hide"}
+sys.exit(0 if d==beklenen else 1)' "$ayar/cli.json" "$tur" 2> /dev/null && [ ! -e "$ayar/.fare-acik" ]; then
+    gecti "$ad (surum $surum): fare kapali yazildi, isaret silindi, diger ayarlar korundu"
+  else
+    kaldi "$ad: cli.json beklenen degil: $(tr -d '\n' < "$ayar/cli.json") ($CALISMA/$ad.log)"
+  fi
+  if [ "$tur" = bizim ] && [ ! -e "$kum/kisayol/ocm" ]; then
+    gecti "$ad: eski ocm kisayolu silindi"
+  elif [ "$tur" = yabanci ] && grep -q 'echo baska' "$kum/kisayol/ocm" 2> /dev/null; then
+    gecti "$ad: kullanicinin kendi ocm dosyasina dokunulmadi"
+  else
+    kaldi "$ad: ocm durumu beklenen degil ($CALISMA/$ad.log)"
   fi
 }
-ocm_durumu t6-bin "$KOK/bin/opencode"
+fare_durumu t6-yabanci "$KOK/bin/opencode" yabanci
+fare_durumu t6-bin "$KOK/bin/opencode" bizim
 SON_DERLEME="$KOK/packages/cli/dist/cli-linux-x64/bin/opencode"
 if [ -x "$SON_DERLEME" ]; then
-  ocm_durumu t6-derleme "$SON_DERLEME"
+  fare_durumu t6-derleme "$SON_DERLEME" bizim
 
   # T7 — sonuc satiri. Guncel ikili gerekir: bin/opencode eskiyse (1.x motor) sonuc "kilitler devre disi" olur,
   # "uc saglikli" yoluna hic girilmez; bu yuzden son derlemenin kum havuzunda bakilir.

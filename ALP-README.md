@@ -60,15 +60,10 @@ Kaynak: `packages/tui/src/config/keybind.ts` (lider tuşu `ctrl+x`) ve `packages
   (ya da `/exit`, `/quit`) + Enter, veya `ctrl+x` sonra `q`.
 - **Oturum sekmesini kapat:** `ctrl+x` sonra `w` · **yeni oturum:** `ctrl+x` sonra `n`.
 - **Oturum sil:** `ctrl+x` sonra `l` (oturum listesi) → oturumu seç → `ctrl+d`. Komut paleti `ctrl+p` → "Switch session" de olur.
-- **Mesajlarda kaydırma** (opencode varsayılanı — opencode.ai/docs/keybinds; fare kapalı olduğu için tekerlek çalışmaz):
+- **Mesajlarda kaydırma** (opencode varsayılanı — opencode.ai/docs/keybinds; fare kapalıdır, tekerlek çalışmaz):
   satır satır `ctrl+alt+y` (yukarı) / `ctrl+alt+e` (aşağı) · yarım sayfa `ctrl+alt+u` / `ctrl+alt+d` · sayfa `PageUp` / `PageDown`
   · en başa `Home` · en sona `End`. `shift+↑/↓` istem kutusunda seçim yapar, kaydırmaz.
-- **Fare tekerleğiyle kaydırma:** `opencode` yerine **`ocm`** aç (= `opencode mini`). Çıktı terminalin kendi kaydırma
-  arabelleğine yazılır; tekerlek ve seçip kopyalama terminalde çalışır. Kenar çubuğu/sekme yok; menü `ctrl+p`, komutlar `/`.
-  MobaXterm'de açıldı, tekerlekle kaydırma çalıştı (Alp, saha 2026-11-11: "Güzelce scroll etti"); seçip kopyalama sonucu bildirilmedi.
-  **Eski oturumlar `ocm`'de:** menüde oturum listesi yok (yalnız "New session"). Oturumlar `opencode` ile ortaktır:
-  `ocm -c` = bu dizinin son oturumu (geçmiş ekrana yeniden yazılır, en yeni 200 mesaj) · `opencode session list` = bu dizinin
-  oturumları (kimlik + başlık + zaman) · `ocm -s <kimlik>` = seçilen oturum. Listeden seçmek için `opencode` (tam ekran).
+- **Oturum listesi terminalden:** `opencode session list` (bu dizinin oturumları) · `opencode -c` = son oturum.
   Listede "New session - 2026-…Z" görünen satır, başlığı henüz üretilmemiş oturumdur (oluşturulma zamanı, UTC).
 
 ## Kurum git'i (Azure DevOps) — giriş: `./git-giris.sh`

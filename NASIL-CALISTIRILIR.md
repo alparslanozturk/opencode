@@ -212,7 +212,9 @@ ekranda kutu ya da `?` görürsün. Üç ayarı birlikte kontrol et:
 > `printf '■ · ⠋\n'` çıktısını fotoğrafla.
 >
 > **2026-12-25 (saha fotoğrafı):** `esc interrupt`'ın solundaki kutu `opencode mini` (eski `ocm`) göstergesidir: U+1FBE6 / U+1FBE7
-> (`packages/tui/src/ui/subcell.ts`). JetBrainsMono Nerd Font'ta da yok → **font değiştirmek çözmez**. Tam ekran `opencode` bu karakteri kullanmaz.
+> (`packages/tui/src/ui/subcell.ts`). Tam ekran `opencode` bu karakteri kullanmaz.
+> Font dosyalarında ölçüldü: **var** — Cascadia Mono/Code 2407.24, Iosevka 34.9.2, JuliaMono 0.63.2; **yok** — JetBrainsMono 2.304
+> (Nerd Font 3.5.1 sürümü dahil; onda yalnız braille var), DejaVu Sans Mono 2.37, Maple Mono 7.9. MobaXterm'in bu karakteri çizdiği ölçülmedi.
 
 ### Derleme aşaması (iç detay): `kur.sh derle`
 

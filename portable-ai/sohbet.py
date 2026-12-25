@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Terminalde sohbet ve hız ölçümü (ai.sh çağırır). Yalnız verilen yerel adrese bağlanır; konuşmayı diske yazmaz."""
 import json
+import os
 import sys
 import urllib.request
 
@@ -11,7 +12,7 @@ AC = urllib.request.build_opener(urllib.request.ProxyHandler({}))  # kurum proxy
 def sor(mesajlar, **ek):
     """Cevabı geldikçe basar → (cevap, süreler)."""
     govde = dict({"messages": mesajlar, "stream": True, "timings_per_token": True}, **ek)
-    ist = urllib.request.Request(UC + "/v1/chat/completions", json.dumps(govde).encode(), {"Content-Type": "application/json"})
+    ist = urllib.request.Request(UC + "/v1/chat/completions", json.dumps(govde).encode(), {"Content-Type": "application/json", "Authorization": "Bearer " + os.environ.get("PORTABLE_AI_ANAHTAR", "yerel")})
     cevap, sure, dusunuyor = [], {}, False
     with AC.open(ist, timeout=3600) as r:
         for ham in r:

@@ -1,21 +1,26 @@
 #!/usr/bin/env bash
 # portable-ai — Qwen4-35B-A3B'yi yalnız CPU'da çalıştırır (llama.cpp b13712, RHEL 9 için derlendi; ek paket kurmaz).
 #   bash ai.sh indir     modeli GitHub'dan indirir (35,2 GB; yarıda kalırsa kaldığı yerden sürer)
-#   bash ai.sh baslat    modeli başlatır — yalnız 127.0.0.1'i dinler, CPU/bellek sınırlı
+#   bash ai.sh baslat    modeli başlatır (OpenAI uyumlu API) — yalnız 127.0.0.1'i dinler, CPU/bellek sınırlı
+#                        port izni alındıysa: DINLE=<bu sunucunun IP'si> bash ai.sh baslat (anahtar zorunlu olur)
 #   bash ai.sh sohbet    terminalde sohbet (port ya da tünel gerekmez)
 #   bash ai.sh hiz       hızı ölçer
 #   bash ai.sh durum     çalışıyor mu, ne kadar kaynak kullanıyor
 #   bash ai.sh durdur    kapatır, geride süreç bırakmaz
-# Ayar (isteğe bağlı): PORT=18080 CEKIRDEK=32 DUGUM=1 BAGLAM=32768 BELLEK=64G DUSUNME=low  → ör. CEKIRDEK=16 bash ai.sh baslat
+#   bash ai.sh api       opencode'a yazılacak adres, model adı ve anahtar
+# Ayar (isteğe bağlı): PORT=18080 CEKIRDEK=32 DUGUM=1 BAGLAM=131072 BELLEK=64G DUSUNME=low  → ör. CEKIRDEK=16 bash ai.sh baslat
 set -u
 KOK="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BIN="$KOK/bin"; MDIR="$KOK/model"; BIRIM=portable-ai
-PORT="${PORT:-18080}"; BAGLAM="${BAGLAM:-32768}"; BELLEK="${BELLEK:-64G}"; DUSUNME="${DUSUNME:-low}"
+PORT="${PORT:-18080}"; BAGLAM="${BAGLAM:-131072}"; BELLEK="${BELLEK:-64G}"; DUSUNME="${DUSUNME:-low}"
 AD=Qwen4-35B-A3B-UD-Q4_K_M
 MODEL="${MODEL:-$MDIR/$AD-00001-of-00002.gguf}"
 ADRES="${ADRES:-https://github.com/alparslanozturk/opencode/releases/download/model-qwen4-35b-a3b-q4km}"
 PARCA=2000000000
-UC="http://127.0.0.1:$PORT"
+ADRES_D="$KOK/.dinle"; ANAHTAR_D="$KOK/.api-anahtari"
+[ "${1:-}" = baslat ] || DINLE="${DINLE:-$(cat "$ADRES_D" 2> /dev/null)}"  # öteki komutlar son başlatılan adresi kullanır
+DINLE="${DINLE:-127.0.0.1}"
+UC="http://$DINLE:$PORT"
 dur() { echo "HATA: $*" >&2; exit 1; }
 saglikli() { curl -sf --noproxy '*' --max-time 3 "$UC/health" > /dev/null 2>&1; }
 
@@ -57,7 +62,13 @@ baslat() {
     [ "$(stat -c %s "$MODEL")" = 23664328800 ] && [ "$(stat -c %s "$MDIR/$AD-00002-of-00002.gguf" 2> /dev/null)" = 11520258240 ] || dur "model dosyaları eksik kopyalanmış — iki .gguf dosyasının boyutuna bakın"
     bos="$(awk '/MemAvailable/ {print int($2 / 1048576)}' /proc/meminfo)"; [ "$bos" -ge 64 ] || dur "boş bellek $bos GB, en az 64 GB gerekir"
   fi
-  if (exec 3<> "/dev/tcp/127.0.0.1/$PORT") 2> /dev/null; then dur "$PORT portu dolu — başka port verin: PORT=18090 bash ai.sh baslat"; fi
+  case "$DINLE" in
+    127.0.0.1) ;;
+    0.0.0.0 | ::) dur "bütün ağlara açılmaz — izin alınan IP'yi yazın: DINLE=<IP>" ;;
+    *) ip -o addr show 2> /dev/null | grep -qF " $DINLE/" || dur "$DINLE bu sunucunun adresi değil" ;;
+  esac
+  if [ "$DINLE" != 127.0.0.1 ] && [ ! -s "$ANAHTAR_D" ]; then (umask 077; python3 -c 'import secrets; print(secrets.token_urlsafe(32))' > "$ANAHTAR_D") || dur "anahtar üretilemedi"; fi
+  if (exec 3<> "/dev/tcp/$DINLE/$PORT") 2> /dev/null; then dur "$PORT portu dolu — başka port verin: PORT=18090 bash ai.sh baslat"; fi
   chmod +x "$BIN"/llama-* 2> /dev/null
   "$BIN/llama-server" --version > /dev/null 2>&1 || dur "program açılmadı: $("$BIN/llama-server" --version 2>&1 | head -2)"
   # Tek işlemci (NUMA düğümü), çekirdek başına tek iş parçacığı → öteki işlemci tamamen boşta kalır
@@ -68,8 +79,10 @@ baslat() {
   [ -n "$cpular" ] || dur "NUMA düğümü $dugum bulunamadı (lscpu)"
   n="$(echo "$cpular" | tr ',' '\n' | wc -l)"
   [ "$kume" = 1 ] && echo "UYARI: bu sunucu Kubernetes kümesinde. Zamanlayıcı bu programı görmez; iş yoğunken durdurun."
-  set -- "$BIN/llama-server" -m "$MODEL" --host 127.0.0.1 --port "$PORT" --offline -a qwen4 -c "$BAGLAM" -np 1 -t "$n" -tb "$n" --prio -1 --poll 0 \
+  set -- "$BIN/llama-server" -m "$MODEL" --host "$DINLE" --port "$PORT" --offline -a qwen4 -c "$BAGLAM" -np 1 -t "$n" -tb "$n" --prio -1 --poll 0 \
     --load-mode mmap --lazy-mode on --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0.0 --reasoning-effort "$DUSUNME" --no-slots --cors-origins localhost
+  [ "$DINLE" = 127.0.0.1 ] || set -- "$@" --api-key-file "$ANAHTAR_D" --no-ui
+  echo "$DINLE" > "$ADRES_D"
   if [ "$(id -u)" = 0 ] && [ -d /run/systemd/system ]; then
     systemctl reset-failed "$BIRIM" 2> /dev/null
     systemd-run --quiet --unit="$BIRIM" --description="portable-ai (CPU)" -p AllowedCPUs="$cpular" -p AllowedMemoryNodes="$dugum" -p CPUWeight=1 -p IOWeight=1 \
@@ -81,7 +94,7 @@ baslat() {
   fi
   echo "Model yükleniyor ($n çekirdek, NUMA $dugum, bellek ≤ $BELLEK)…"
   for _ in $(seq 900); do
-    saglikli && { echo "HAZIR: $UC — terminalde: bash ai.sh sohbet · kapatmak: bash ai.sh durdur"; return 0; }
+    saglikli && { echo "HAZIR: $UC — opencode için: bash ai.sh api · kapatmak: bash ai.sh durdur"; return 0; }
     calisiyor || { kayit; dur "açılırken kapandı, son satırlar yukarıda"; }
     sleep 1
   done
@@ -100,13 +113,18 @@ durdur() {
   [ -f "$KOK/sunucu.pid" ] && kill "$(cat "$KOK/sunucu.pid")" 2> /dev/null
   for _ in $(seq 20); do calisiyor || break; sleep 1; done
   calisiyor && dur "kapanmadı"
-  rm -f "${KOK:?}/sunucu.pid" "${KOK:?}/sunucu.log"
+  rm -f "${KOK:?}/sunucu.pid" "${KOK:?}/sunucu.log" "${KOK:?}/.dinle"
   echo "kapalı"
 }
-istemci() { saglikli || dur "model çalışmıyor — önce: bash ai.sh baslat"; python3 -I "$KOK/sohbet.py" "$UC" "$@"; }
+istemci() { saglikli || dur "model çalışmıyor — önce: bash ai.sh baslat"; PORTABLE_AI_ANAHTAR="$(anahtar)" python3 -I "$KOK/sohbet.py" "$UC" "$@"; }
+anahtar() { if [ "$DINLE" = 127.0.0.1 ]; then echo yerel; else cat "$ANAHTAR_D"; fi; }
+api() {
+  saglikli || dur "model çalışmıyor — önce: bash ai.sh baslat"
+  printf '%s\n' "opencode env dosyasına:" "KURUM_URL=\"$UC/v1\"" "KURUM_KEY=\"$(anahtar)\"" "MODEL_ID=\"qwen4\""
+}
 
 case "${1:-}" in
   indir) indir ;; baslat) baslat ;; durum) durum ;; durdur) durdur ;;
-  sohbet) istemci ;; hiz) istemci --hiz ;;
-  *) sed -n "2,9p" "$0" | sed 's/^# \{0,1\}//' ;;
+  sohbet) istemci ;; hiz) istemci --hiz ;; api) api ;;
+  *) sed -n "2,11p" "$0" | sed 's/^# \{0,1\}//' ;;
 esac

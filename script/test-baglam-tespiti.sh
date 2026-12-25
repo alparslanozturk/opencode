@@ -74,6 +74,15 @@ else
   kaldi "name eşleştirme: beklenen 20000, alınan '${baglam:-boş}'"
 fi
 
+# llama.cpp (portable-ai) hem "models" hem "data" listesi döner; pencere data[].meta.n_ctx içindedir (n_ctx_train değil)
+LLAMA='{"models":[{"name":"qwen4","model":"qwen4"}],"object":"list","data":[{"id":"qwen4","meta":{"n_ctx":131072,"n_ctx_train":1048576}}]}'
+baglam="$(baglam_al "qwen4" "$LLAMA")"
+if [ "$baglam" = "131072" ]; then
+  gecti "llama.cpp: çalışan pencere n_ctx'ten okunuyor"
+else
+  kaldi "llama.cpp: beklenen 131072, alınan '${baglam:-boş}'"
+fi
+
 echo
 echo "$GECEN gecti, $KALAN kaldi"
 [ "$KALAN" -eq 0 ]

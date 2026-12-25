@@ -6,6 +6,11 @@
 > içinde fonksiyon oldu. Aşağıdaki eski kayıtlarda geçen `alp-*`, `oc-*`, `01/02/03-*` ve önceki
 > `kur.sh` anlamları **tarihseldir** — o günkü durumu anlatır.
 
+## 2026-12-26 — `portable-ai` opencode'a API sunar
+
+- Amaç sohbet değil opencode (Alp). `ai.sh api` opencode ayarını basar; pencere 131.072. `DINLE=<IP>` ile izinli porttan sunulur: anahtar zorunlu (dosyada, 600),
+  tarayıcı arayüzü kapalı, 0.0.0.0 reddedilir. `kur.sh` llama.cpp'nin pencere bilgisini (`n_ctx`) okur. `env.kurum` (ayar yedeği) git'e girmez.
+
 ## 2026-12-25 (6) — `portable-ai/`: modeli sunucu CPU'sunda çalıştırma (denemelik)
 
 - Klasör: llama.cpp b13712 (RHEL 9 için derlendi; resmî ikili `GLIBCXX_3.4.30` istediği için RHEL 9'da açılmıyor, llamafile 0.10.7 Qwen4'ü tanımıyor), `ai.sh`

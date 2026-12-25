@@ -625,7 +625,7 @@ uc_alanlari() { # <model-id> <models-govdesi>
 import json, sys
 
 mid = sys.argv[1]
-BAGLAM = ("max_model_len", "context_length", "max_context_length", "context_window", "max_seq_len")
+BAGLAM = ("max_model_len", "context_length", "max_context_length", "context_window", "max_seq_len", "n_ctx")  # n_ctx: llama.cpp (meta altında)
 CIKTI = ("max_output_tokens", "max_completion_tokens", "max_output_len",
          "max_generated_tokens", "max_tokens", "output_limit")
 try:
@@ -1302,7 +1302,7 @@ def models(data):
         return data.get("data") or data.get("models") or []
     return data if isinstance(data, list) else []
 
-PENCERE_ALANLARI = ("max_model_len", "context_length", "max_context_length", "context_window", "max_seq_len")
+PENCERE_ALANLARI = ("max_model_len", "context_length", "max_context_length", "context_window", "max_seq_len", "n_ctx")
 
 if mod == "model-listesi":
     for item in models(data):

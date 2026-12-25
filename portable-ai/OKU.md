@@ -1,6 +1,6 @@
 # portable-ai — modeli sunucunun CPU'sunda çalıştırma
 
-Qwen4-35B-A3B modelini **yalnız CPU'da** çalıştırır. GPU'ya dokunmaz, paket kurmaz, dışarıya port açmaz.
+Qwen4-35B-A3B modelini **yalnız CPU'da** çalıştırır. opencode'un kullanabileceği bir API sunar. GPU'ya dokunmaz, paket kurmaz.
 Her şey bu klasördedir; klasörü silince geride bir şey kalmaz.
 
 > Üretimde ya da Kubernetes kümesindeki bir sunucuda çalıştırmadan önce sunucunun sorumlusundan onay alın.
@@ -23,28 +23,45 @@ cd portable-ai && bash ai.sh indir
 scp -r ~/ai/opencode/portable-ai root@<sunucu>:/models/
 ```
 
-## 3. Sunucuda çalıştırın
+## 3. Sunucuda başlatın
 
 ```bash
 cd /models/portable-ai
 bash ai.sh baslat      # HAZIR yazana kadar bekler
-bash ai.sh hiz         # kaç token/sn
-bash ai.sh sohbet      # terminalde konuşma — port ya da tünel gerekmez
+bash ai.sh hiz         # önce hızı görün: okuma ve yazma token/sn
 bash ai.sh durdur      # işiniz bitince
 ```
 
-## 4. İsterseniz SSH tüneliyle tarayıcıdan
+## 4. opencode'u bağlayın
 
-Model yalnız sunucunun kendi içini (`127.0.0.1:18080`) dinler. Kendi makinenizde:
+Model OpenAI uyumlu bir API sunar (`/v1`, araç çağrısı dahil). opencode'un çalıştığı makineden iki yolla erişilir:
+
+**A) SSH tüneli — yeni port izni istemez.** Zaten açık olan 22'den geçer, trafik şifrelidir:
 
 ```bash
-ssh -N -L 18080:127.0.0.1:18080 root@<sunucu>
+ssh -N -L 127.0.0.1:18080:127.0.0.1:18080 root@<sunucu>     # açık kalsın
 ```
 
-Pencere açık kalsın, tarayıcıda `http://127.0.0.1:18080` açın. MobaXterm'de aynısı: **Tunneling → New SSH tunnel → Local port forwarding**
-(yerel port 18080, uzak sunucu `127.0.0.1`, uzak port 18080, SSH sunucusu `<sunucu>`).
+**B) Port izniyle.** Güvenlik ekibinden kural isteyin: *kaynak = opencode makinesinin IP'si, hedef = sunucunun IP'si, TCP 18080, tek yön.* Sonra:
 
-Tünel açılmazsa sunucuda ya da PSM'de port yönlendirme kapalıdır; bu bir güvenlik kuralıdır, zorlamayın — `bash ai.sh sohbet` yeter.
+```bash
+DINLE=<sunucunun IP'si> bash ai.sh baslat
+```
+
+Bu yolda anahtar zorunludur (betik üretir). Trafik şifresizdir (http); şifreli olması gerekiyorsa A yolunu kullanın.
+
+**Ayar:** `bash ai.sh api` üç satır basar. opencode makinesinde, eski ayarı saklayarak `~/ai/opencode/env` içine yazın:
+
+```bash
+cd ~/ai/opencode && cp -p env env.kurum     # geri dönmek için
+# env içinde KURUM_URL, KURUM_KEY, MODEL_ID satırlarını değiştirin, sonra:
+./kur.sh
+```
+
+Kurum modeline dönüş: `cp -p env.kurum env && ./kur.sh`
+
+> opencode uzun metin gönderir; CPU'da en çok **okuma** hızı hissedilir. `hiz` çıktısında okuma 500 token/sn ise 50.000 token'lık ilk mesaj yaklaşık
+> 100 saniye bekletir (örnek hesap, ölçüm değil).
 
 ## Sunucuyu nasıl korur
 
@@ -52,7 +69,7 @@ Tünel açılmazsa sunucuda ya da PSM'de port yönlendirme kapalıdır; bu bir g
 |---|---|
 | CPU | tek işlemcide 32 çekirdek (Kubernetes varsa 16), en düşük öncelik |
 | Bellek | en çok 64 GB; aşarsa yalnız bu program kapanır |
-| Ağ | yalnız 127.0.0.1; internete çıkmaz |
+| Ağ | yalnız 127.0.0.1 (siz `DINLE` vermedikçe); internete çıkmaz |
 | Açılış | sunucu yeniden başlayınca kendiliğinden açılmaz |
 
 Kubernetes bu programı **görmez**, çekirdekleri boş sanır. Küme yoğunken `bash ai.sh durdur`.

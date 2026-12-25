@@ -68,8 +68,8 @@ Kaynak: `packages/tui/src/config/keybind.ts` (lider tuşu `ctrl+x`) ve `packages
 
 ## Taşınabilir yapay zekâ — `portable-ai/`
 
-Qwen4-35B-A3B'yi bir sunucunun yalnız CPU'sunda çalıştırır: paket kurmaz, dışarıya port açmaz, klasör silinince iz kalmaz.
-Kullanım: `portable-ai/OKU.md` (indir → scp → `bash ai.sh baslat` → `bash ai.sh sohbet` ya da SSH tüneli).
+Qwen4-35B-A3B'yi bir sunucunun yalnız CPU'sunda çalıştırır ve opencode'a API sunar: paket kurmaz, klasör silinince iz kalmaz.
+Kullanım: `portable-ai/OKU.md` (indir → scp → `bash ai.sh baslat` → SSH tüneli ya da izinli port → `bash ai.sh api`).
 
 ## Kurum git'i (Azure DevOps) — giriş: `./git-giris.sh`
 

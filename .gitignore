@@ -47,6 +47,7 @@ tsconfig.tsbuildinfo
 /bin/opencode.derleme
 /env
 /env.local
+/env.kurum
 /notlar/
 *.log
 # Node header'lari: ARSIV (node-vX.Y.Z-headers.tar.gz) IZLENIR — sahada ag yok.

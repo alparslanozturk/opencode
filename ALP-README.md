@@ -66,6 +66,11 @@ Kaynak: `packages/tui/src/config/keybind.ts` (lider tuşu `ctrl+x`) ve `packages
 - **Oturum listesi terminalden:** `opencode session list` (bu dizinin oturumları) · `opencode -c` = son oturum.
   Listede "New session - 2026-…Z" görünen satır, başlığı henüz üretilmemiş oturumdur (oluşturulma zamanı, UTC).
 
+## Taşınabilir yapay zekâ — `portable-ai/`
+
+Qwen4-35B-A3B'yi bir sunucunun yalnız CPU'sunda çalıştırır: paket kurmaz, dışarıya port açmaz, klasör silinince iz kalmaz.
+Kullanım: `portable-ai/OKU.md` (indir → scp → `bash ai.sh baslat` → `bash ai.sh sohbet` ya da SSH tüneli).
+
 ## Kurum git'i (Azure DevOps) — giriş: `./git-giris.sh`
 
 Herkes kendi terminalinde, kendi PAT'iyle (Azure DevOps → profil → Personal access tokens):

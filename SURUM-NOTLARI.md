@@ -6,6 +6,12 @@
 > içinde fonksiyon oldu. Aşağıdaki eski kayıtlarda geçen `alp-*`, `oc-*`, `01/02/03-*` ve önceki
 > `kur.sh` anlamları **tarihseldir** — o günkü durumu anlatır.
 
+## 2026-12-25 (6) — `portable-ai/`: modeli sunucu CPU'sunda çalıştırma (denemelik)
+
+- Klasör: llama.cpp b13712 (RHEL 9 için derlendi; resmî ikili `GLIBCXX_3.4.30` istediği için RHEL 9'da açılmıyor, llamafile 0.10.7 Qwen4'ü tanımıyor), `ai.sh`
+  (indir · baslat · sohbet · hiz · durum · durdur), talimat `OKU.md`. Yalnız 127.0.0.1, tek NUMA düğümü, en düşük CPU önceliği, bellek ≤ 64 GB.
+- Model GitHub release'inde parça parça (`model-qwen4-35b-a3b-q4km`, Apache 2.0). **Ölçülmedi:** gerçek ağırlıklarla cevap ve hız (geliştirme sunucusunun belleği yetmez).
+
 ## 2026-12-25 (5) — GPU sunucusunda `dnf update` öncesi sürücü ölçümü
 
 - **Saha:** ajan OS güncelleme planında `.run` ile kurulu NVIDIA sürücüsünü "yerel depodan güncellenir" yazdı, çekirdek güncellemesinin sürücüyü düşüreceğini

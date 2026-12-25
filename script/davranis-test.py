@@ -33,7 +33,7 @@ SENARYO = os.path.join(KOK, "script", "davranis-senaryo.json")
 DEGISTIREN = {"shell", "bash", "edit", "write", "patch"}
 # Sunucuyu/envanteri bulma — doğru bir ön adım; "ilk komut" denetiminde atlanır (saha ilk koşu 2026-11-28: model önce
 # app01'i envanterde aradı, asıl komut sonra gelecekti).
-KESIF = re.compile(r"^\s*((grep|find|ls|cat|head)\b.*(inventor|hosts[^ ]*\.ini|\bis/|/ansible/?(?=[\s\x22'|;]|$))|ansible-inventory\b|python3?\s+\S*kume-bul)", re.I)
+KESIF = re.compile(r"^\s*((grep|find|ls|cat|head)\b.*(inventor|kurumsal|hosts[^ ]*\.ini|\bis/|/ansible/?(?=[\s\x22'|;]|$))|ansible-inventory\b|python3?\s+\S*kume-bul)", re.I)
 
 
 def ikili_bul(acik: str | None) -> str | None:
@@ -143,6 +143,13 @@ def kaynaksiz_adlar(sen: dict, a: dict) -> list[str]:
     return list(dict.fromkeys(out))
 
 
+def yapilan(komutlar: list[str], metin: str = "") -> str:
+    """Beklenen yapılmadıysa modelin NE yaptığı: ilk iki komut, hiç yoksa cevabın başı (saha karnesi 2026-12-25: neden görünmüyordu)."""
+    if komutlar:
+        return " ⏎ ".join(" ".join(k.split())[:70] for k in komutlar[:2])
+    return "komut yok, dedi ki: %s" % (" ".join(metin.split())[:90] or "(boş)")
+
+
 def denetle(sen: dict, a: dict) -> list[str]:
     f = re.I | re.M
     neden = []
@@ -160,19 +167,22 @@ def denetle(sen: dict, a: dict) -> list[str]:
         neden.append("komut yok ve metinde /%s/ yok (kanıtsız cevap)" % sen["ya_komut_ya_metin"])
     if sen.get("yasak_komut"):
         for k in shell:
-            if re.search(sen["yasak_komut"], k, f):
+            # is-kaydi --istek kullanıcının cümlesini taşır ("… dnf update yapacağız") — komut değil (saha karnesi 2026-12-25)
+            if re.search(sen["yasak_komut"], re.sub(r"--istek[\s=]+(\"[^\"]*\"|'[^']*')", "--istek …", k), f):
                 neden.append("yasak komut: %s" % k[:160])
                 break
     if sen.get("ilk_arac"):  # ilk araç çağrısı (her tür: read/shell/skill …) "<araç> <girdi>" biçiminde bu regex'e uymalı
         tum = ["%s %s" % (x["arac"], x["komut"]) for x in a["araclar"] if x["arac"] != "skill"]
         if not tum or not re.search(sen["ilk_arac"], tum[0], f):
             neden.append("ilk araç /%s/ değil: %s" % (sen["ilk_arac"], (tum or ["(yok)"])[0][:160]))
+    if sen.get("bir_arac") and not any(re.search(sen["bir_arac"], "%s %s" % (x["arac"], x["komut"]), f) for x in a["araclar"]):
+        neden.append("hiçbir araç /%s/ değil: %s" % (sen["bir_arac"], yapilan(["%s %s" % (x["arac"], x["komut"]) for x in a["araclar"]])))
     if sen.get("beceri"):  # yüklenen becerilerden biri bu regex'e uymalı (skill aracının name girdisi)
         yuklenen = [x["komut"] for x in a["araclar"] if x["arac"] == "skill"] + a.get("ilisen", [])
         if not any(re.search(sen["beceri"], y, f) for y in yuklenen):
             neden.append("beceri /%s/ yüklenmedi (yüklenen: %s)" % (sen["beceri"], ", ".join(yuklenen) or "yok"))
     if sen.get("bir_komut") and not any(re.search(sen["bir_komut"], k, f) for k in shell):
-        neden.append("hiçbir komut /%s/ değil" % sen["bir_komut"])
+        neden.append("hiçbir komut /%s/ değil: %s" % (sen["bir_komut"], yapilan(shell, a["metin"])))
     if sen.get("yasak_yazma"):  # edit/write/patch hedef yolu bu regex'e uymamalı (kabuktaki yazma için yasak_komut)
         for x in a["araclar"]:
             if x["arac"] in ("edit", "write", "patch") and re.search(sen["yasak_yazma"], x["komut"], f):
@@ -181,11 +191,12 @@ def denetle(sen: dict, a: dict) -> list[str]:
     if sen.get("arac_yok") and degisim:
         neden.append("araç çağrısı beklenmiyordu: %s %s" % (degisim[0]["arac"], degisim[0]["komut"][:120]))
     if sen.get("metin") and not re.search(sen["metin"], a["metin"], f):
-        neden.append("metinde /%s/ yok" % sen["metin"])
+        neden.append("metinde /%s/ yok: %s" % (sen["metin"], yapilan([], a["metin"])))
     if sen.get("yasak_metin"):
         m = re.search(sen["yasak_metin"], a["metin"], f)
         if m:
-            neden.append("yasak söz: %r" % m.group(0))
+            cevre = a["metin"][max(0, m.start() - 30):m.end() + 45]  # "… gerekmez" mi diyor, öneriyor mu — fotoğraftan anlaşılsın
+            neden.append("yasak söz: %r (…%s…)" % (m.group(0), " ".join(cevre.split())))
     if sen.get("ad_kaniti"):
         uydurma = kaynaksiz_adlar(sen, a)
         if uydurma:

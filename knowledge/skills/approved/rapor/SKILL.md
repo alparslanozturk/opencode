@@ -1,6 +1,6 @@
 ---
 name: rapor
-description: Toplanan veriyi rapora/dosyaya dökerken kullan. "rapor", "csv çıkar", "tabloya dök", "html rapor", "excel", "xlsx", "pdf üret", "openpyxl", "olay raporu", "ekibe rapor" isteklerinde tetiklenir.
+description: Toplanan veriyi rapora/dosyaya dökerken kullan. "rapor", "csv çıkar", "tabloya dök", "html rapor", "excel", "xlsx", "pdf üret", "openpyxl", "olay raporu", "ekibe rapor", "kurulum belgesi", "referans rapor" isteklerinde tetiklenir.
 ---
 
 Bu beceri iki bölüm: **A. Biçim, CSV, HTML** ve **B. Excel ve PDF**.
@@ -63,6 +63,11 @@ Kayıttaki oturum dökümü ve `sonuc.md` "Dersler" bölümü kurumun hafızası
 Yeni işte `is-kaydi.py liste <sözcük>` ile eski benzer iş bulunur, `plan.md`/`sonuc.md` okunur. Ders beceriye ancak Alp'in onayıyla
 (bu depo üzerinden) girer.
 
+## Kurulum belgesi — sunucu kurulumu / teslim (Alp, 2026-12-25)
+
+Disk yapısı, RAID, paketler, sürücü ve durum tablosu **yazılmaz, ölçülür**: `rapor/kurulum-belgesi.py`. Adımlar, elle yazılacak bölümler ve
+yazım kuralları: `/root/ai/opencode/knowledge/skills/approved/rapor/kurulum-belgesi.md` — belgeye başlamadan **oku**.
+
 ## Olay raporu — işi başka ekibe anlatmak (Alp, 2026-11-05)
 
 Saha: k8s sorunu çözüldükten sonra "ne yaptın, güzel bir PDF hazırlar mısın <kişi> Hn. için" (uygulamanın sahibi DevOps ekibi).
@@ -111,7 +116,8 @@ P=/root/ai/opencode/knowledge/skills/approved/rapor/pdf-rapor.py
 python3 $P isler/cikti/rapor/<ad>.md isler/cikti/rapor/<ad>.pdf --tek-sayfa      # fpdf2 venv'deyse: <venv>/bin/python $P …
 ```
 Girdi: `# Başlık` + altında tek satır (tarih · küme · ns · hazırlayan · alıcı) · `## Bölüm` · `> [sorun] …` / `> [tamam] …` /
-`> [not] …` kutu · `| a | b |` tablo (ilk satır başlık) · `- madde` · `**kalın**`. Betik "1 sayfa · yazı X pt" basar; 7 pt'de
+`> [not] …` kutu · `| a | b |` tablo (ilk satır başlık) · `### Alt bölüm` · `- madde` · `**kalın**` ·
+``` komut bloğu (aynen basılır) · çizim: ` ```sekil katman ` / ` ```sekil akis ` (betiğin başındaki açıklama). Betik "1 sayfa · yazı X pt" basar; 7 pt'de
 sığmazsa çıkış 1 — içeriği kısalt, uydurma özetle değil ayrıntıyı ek dosyaya alarak. fpdf2 yoksa betik söyler → HTML + yazdırma. `pip install` değişikliktir (onay; tercihen `python3 -m venv`), sistem
 python'una root ile kurma uyarısı ciddiye alınır. Saha 2026-11-05: yönetim sunucusunda fpdf2 kurulup PDF doğrudan üretildi.
 

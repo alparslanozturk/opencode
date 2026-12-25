@@ -1284,6 +1284,78 @@ icerir "pdf-rapor: madde" pro.txt "('madde', 'madde **kalın**')"
 if python3 -c "import fpdf" 2>/dev/null; then gecti "pdf-rapor: fpdf2 var (çizim yerelde ayrıca denendi)"; else
   python3 "$B/rapor/pdf-rapor.py" pr.md pr.pdf > pr2.txt 2>&1; icerir "pdf-rapor: fpdf2 yoksa HTML yolu söylenir" pr2.txt "fpdf2 kurulu değil"; fi
 
+cat > prs.md <<'EOFP'
+# B
+### 4.1 Alt
+```bash
+sh x.run --kernel-module-type=open --silent
+```
+```sekil katman
+Diskler: nvme0n1 // 3.5T | [bekliyor] nvme1n1 // yedek
+[vurgu] md0
+```
+EOFP
+python3 - "$B/rapor/pdf-rapor.py" > prs.txt 2>&1 << 'PY2'
+import importlib.util, sys
+sp = importlib.util.spec_from_file_location("pr", sys.argv[1]); m = importlib.util.module_from_spec(sp); sp.loader.exec_module(m)
+print(m.ayristir(open("prs.md", encoding="utf-8").read()))
+PY2
+icerir "pdf-rapor: komut bloğu aynen kalır (saha 2026-12-25: -- siliniyordu)" prs.txt "('kod', ['sh x.run --kernel-module-type=open --silent'])"
+icerir "pdf-rapor: ### alt bölüm" prs.txt "('altbolum', '4.1 Alt')"
+icerir "pdf-rapor: şekil kutusu renk + alt satır" prs.txt "('bekliyor', ['nvme1n1', 'yedek'])"
+icerir "pdf-rapor: fpdf2 altı çizili işareti kapalı" "$B/rapor/pdf-rapor.py" 'MARKDOWN_UNDERLINE_MARKER = "\x03\x03"'
+
+baslik "kurulum-belgesi.py (saha 2026-12-25: belgede disk/RAID yoktu, bitmemiş sunucu TAMAMLANDI görünüyordu)"
+KB="$B/rapor/kurulum-belgesi.py"
+python3 -I - <<'PYB'
+import json, os
+os.makedirs("kbel")
+def uret(ad, n, yedek, os_i, eksik):
+    K = "5.14.0-427.13.1.el9_4"
+    lv = {"name": "vg_models-lv_models", "size": "14T", "type": "lvm", "fstype": "xfs", "mountpoints": ["/var/lib/kubelet/pods/a/b", "/models"]}
+    bd, md = [], ["/dev/md0:", " Raid Level : raid10", " Array Size : 15002423296 (13.97 TiB 15.36 TB)", " Raid Devices : %d" % n,
+                  " State : clean%s" % (", degraded" if eksik else ""), " Spare Devices : %d" % yedek, " Layout : near=2", " Chunk Size : 512K"]
+    j = 0
+    for i in range(n + yedek + 1):
+        a = "nvme%dn1" % i
+        if i == os_i:
+            bd.append({"name": a, "size": "894G", "type": "disk", "model": "Dell BOSS-N1", "children": [{"name": a + "p1", "size": "893G", "type": "part", "fstype": "xfs", "mountpoints": ["/"]}]})
+            continue
+        bd.append({"name": a, "size": "3.5T", "type": "disk", "fstype": "linux_raid_member", "mountpoints": [None], "children": [
+            {"name": "md0", "size": "14T", "type": "raid10", "mountpoints": [None], "children": [lv]}]})
+        md.append(" %d 259 %d %s %s /dev/%s" % (j, j, j if j < n else "-", "active sync set-A" if j < n else "spare", a)); j += 1
+    pk = "tar=1 zstd=1 xz=1 bzip2=1 gcc=1 make=1 elfutils-libelf-devel=1 kernel-headers=1 mdadm=1 lvm2=1 xfsprogs=1 infiniband-diags=1 libibumad=1 nvidia-fabricmanager=580.82.07-1 "
+    pk += "kernel-devel=5.14.0-999.el9 " if eksik else "nvlsm=1 kernel-devel=%s " % K
+    t = dict(model="Ornek", os='"RHEL 9.4"', cekirdek=K + ".x86_64", ip="192.0.2.11 10.42.0.1", cpu="224", ram="MemTotal: 2113000000 kB", lsblk=json.dumps({"blockdevices": bd}),
+             md=";".join(md) + ";", mdconf="ARRAY /dev/md0;", fstab="UUID=x /models xfs defaults 0 0;", paket=pk, pci="8", gpu="NVIDIA B300, 288000 MiB;" * 8, pm="Enabled;" * 8,
+             surucu="NVRM version: NVIDIA UNIX Open Kernel Module for x86_64  580.82.07  Release Build", lisans="Dual MIT/GPL",
+             fabric="Fabric; State : Completed; Status : Success;", fm="active/enabled", pd="active/enabled", rke2="active/inactive", saat="Leap status : Normal", ipa="/etc/ipa/default.conf")
+    json.dump({"rc": 0, "stdout": "\n".join("%s=%s" % x for x in t.items())}, open("kbel/" + ad, "w"))
+uret("kb1", 8, 0, 0, False); uret("kb2", 8, 0, 4, False); uret("kb3", 14, 2, 2, True)
+json.dump({"unreachable": True}, open("kbel/kb4", "w"))
+PYB
+printf '## 6. Öğrenilenler\n- ek satırı\n' > kbek.md
+python3 -I "$KB" md kbel --baslik "Deneme" --ek kbek.md > kbel.md 2>&1
+icerir "kurulum-belgesi: tamam sunucu" kbel.md "> [tamam] **kb1** — 13 / 13 denetim tamam"
+icerir "kurulum-belgesi: eksik sunucu tamam sayılmaz" kbel.md "> [sorun] **kb3**"
+icerir "kurulum-belgesi: erişilemeyen belgede söylenir" kbel.md "> [sorun] **kb4** — erişilemedi"
+icerir "kurulum-belgesi: aynı düzen tek çizim (NVMe sırası farklı)" kbel.md "### kb1, kb2"
+icerir "kurulum-belgesi: ayna çiftleri" kbel.md "Ayna çiftleri: nvme1n1 // = nvme2n1 // 3.5T | nvme3n1 // = nvme4n1"
+icerir "kurulum-belgesi: yedek disk ayrı" kbel.md "[bekliyor] nvme16n1 // yedek"
+icerir "kurulum-belgesi: /models katmanı (kubelet bağlaması değil)" kbel.md "Bağlama: [tamam] /models // xfs"
+icermez "kurulum-belgesi: kubelet yolu yazılmaz" kbel.md "kubelet"
+icerir "kurulum-belgesi: OS diski" kbel.md "#### İşletim sistemi diski"
+icerir "kurulum-belgesi: eksik paket sunucu adıyla" kbel.md "| **nvlsm** | NVLink Subnet Manager (B300) | NVIDIA deposu | 1 | EKSİK — kb3 |"
+icerir "kurulum-belgesi: kernel-devel çalışan çekirdekle değilse eksik" kbel.md "5.14.0-999.el9 | EKSİK — kb3 |"
+icerir "kurulum-belgesi: degraded RAID eksik sayılır" kbel.md "EKSİK — md0 clean, degraded"
+icerir "kurulum-belgesi: sürücü komutu -- ile" kbel.md "580.82.07.run --kernel-module-type=open --no-install-compat32-libs --silent"
+icerir "kurulum-belgesi: ek bölüm" kbel.md "- ek satırı"
+python3 -I "$KB" komut gpu h.ini > kbk.txt; icermez "kurulum-belgesi: komutta Jinja'ya takılacak {{ yok" kbk.txt "{{"
+if command -v ansible > /dev/null 2>&1; then
+  python3 -I "$KB" komut localhost, localhost, | head -1 | sed -e 's/ -b / -c local /' -e 's#isler/cikti/filo/belge#kb-ans#' > kba.sh; sh kba.sh > /dev/null 2>&1
+  python3 -I "$KB" md kb-ans > kbb.txt 2>&1; icerir "kurulum-belgesi: ansible ile uçtan uca ölçer" kbb.txt "## 5. Durum"; icermez "kurulum-belgesi: ölçülemedi yok" kbb.txt "ölçülemedi"
+fi
+
 baslik "node-cpu.py (node CPU %100 tanısı; saha G127, 2026-11-23)"
 cat > nc1.txt <<'EOF2'
 #bolum kube

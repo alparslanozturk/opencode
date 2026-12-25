@@ -37,6 +37,8 @@ describe("iş haritası → beceri (kodla; 2026-12-23 B300'de beceri hiç yükle
       ["şu sunucuları kontrol edeceğim: web01 web02 — ipa-client kurulu mu", "filo-kontrol"],
       ["ornekgpumas1'de antrea-agent sürekli restart ediyor", "kume-bul"],
       ["antrea yükseltmesini planlayalım", "rke2-yukseltme"],
+      ["B300 GPU sunucu kurulum referans raporunu hazırla", "rapor"],
+      ["dün kurduğumuz sunucular için kurulum dokümanı hazırla", "rapor"],
       ["nvidia-smi 'No devices were found' diyor, dmesg'e baktım", "rhel-gpu-surucu"],
     ]
     for (const [c, b] of v) expect([c, beceriSec(c, harita, hepsi)]).toEqual([c, b])
@@ -53,7 +55,7 @@ describe("iş haritası → beceri (kodla; 2026-12-23 B300'de beceri hiç yükle
 describe("kitin ölçüm betikleri", () => {
   test("bastıkları ansible komutu okuma sayılır (onay sorulmaz)", () => {
     const B = join(import.meta.dir, "../../../knowledge/skills/approved")
-    for (const b of ["rke2-gpu-kurulum/gpu-hazir.py", "rke2-edr/sep-saglik.py"]) {
+    for (const b of ["rke2-gpu-kurulum/gpu-hazir.py", "rke2-edr/sep-saglik.py", "rapor/kurulum-belgesi.py"]) {
       const komut = execFileSync("python3", ["-I", join(B, b), "komut", "gpu", "h.ini"], { encoding: "utf8" }).split("\nsonra:")[0]
       expect([b, kesinOkuma(komut, D)]).toEqual([b, true])
     }

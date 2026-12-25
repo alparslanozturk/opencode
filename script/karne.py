@@ -83,14 +83,16 @@ def kirp(s: str, n: int = GENIS) -> str:
 def kisa_neden(neden: list[str]) -> str:
     """Neden satırını fotoğrafa sığdırır: beklenen desen (depoda zaten var) ve kit yolu atılır, modelin yaptığı kalır."""
     t = "; ".join(neden or ["?"])
-    t = re.sub(r"(ilk komut|ilk araç) /.*?/ değil: ", r"\1: ", t)
+    t = re.sub(r"(ilk komut|ilk araç|hiçbir komut|hiçbir araç) /.*?/ değil: ",
+               lambda m: {"hiçbir komut": "beklenen komut yok, yaptığı", "hiçbir araç": "beklenen araç yok, yaptığı"}.get(m.group(1), m.group(1)) + ": ", t)
+    t = re.sub(r"metinde /.*?/ yok: komut yok, dedi ki: ", "beklenen söz yok, dedi ki: ", t)
     t = re.sub(r"\(beklenen ilk komut: /.*?/\)(?=;|$)", "", t)
     return " ".join(t.replace(os.path.join(BECERI, ""), "…/").replace(os.path.join(KOK, ""), "…/").split())
 
 
-def onceki_sonuc(simdiki: str) -> dict | None:
-    """Bu makinedeki bir önceki TAM karnenin sonucu (geçici dizinde kalır; --ad ile koşulan kısmi sonuç sayılmaz)."""
-    aday = []
+def onceki_sonuclar(simdiki: str) -> list[dict]:
+    """Bu makinedeki önceki TAM karneler, yeniden eskiye (geçici dizinde kalır; --ad ile koşulan kısmi sonuç sayılmaz)."""
+    aday, out = [], []
     for yol in glob.glob(os.path.join(tempfile.gettempdir(), "karne.*", "davranis.json")):
         try:
             st = os.stat(yol)
@@ -104,8 +106,8 @@ def onceki_sonuc(simdiki: str) -> dict | None:
         except (OSError, ValueError, AttributeError):
             continue
         if len(sen) >= 20:
-            return {"zaman": zaman, "durum": {s["ad"]: s["gecen"] == s["toplam"] for s in sen}}
-    return None
+            out.append({"zaman": zaman, "durum": {s["ad"]: s["gecen"] == s["toplam"] for s in sen}})
+    return out
 
 
 # ----------------------------------------------------------------------------------------------------------- 1) DAVRANIŞ
@@ -154,8 +156,9 @@ def davranis(g, sonuc_json: str | None) -> list[str]:
                                                          " · açılış bağlamı ~%d token" % tok if tok else ""))
     kalan = [s for s in sen if s["gecen"] < s["toplam"]]
     for s in kalan:  # hepsi: kalanın nedeni görünmeden düzeltilemez (Alp'in ilk karnesi 2026-12-24: 26 kalanın 20'si gizliydi)
-        out.append("  ✗ %s" % kirp("%s: %s" % (s["ad"], kisa_neden(s.get("neden"))), GENIS - 4))
-    onceki = onceki_sonuc(sonuc_json) if len(sen) >= 20 else None
+        out.append("  ✗ %s" % kirp("%s: %s" % (s["ad"], kisa_neden(s.get("neden"))), GENIS + 50))  # saha terminali geniş; modelin yaptığı kırpılmasın
+    gecmis = onceki_sonuclar(sonuc_json) if len(sen) >= 20 else []
+    onceki = gecmis[0] if gecmis else None
     if onceki:
         simdi = {s["ad"]: s["gecen"] == s["toplam"] for s in sen}
         ortak = [ad for ad in simdi if ad in onceki["durum"]]
@@ -166,6 +169,12 @@ def davranis(g, sonuc_json: str | None) -> list[str]:
                       ("bozulan", [a for a in ortak if onceki["durum"][a] and not simdi[a]])):
             if k:
                 out.append("    %s %d: %s" % (ad, len(k), ", ".join(k)))
+        # Tek koşu oynak: aynı iş haritasıyla iki koşuda 75 senaryonun 15'i yer değiştirdi (saha 12-24 13:45 ↔ 12-25 09:27) →
+        # düzeltilecek olan, son koşuların HEPSİNDE kalanlardır.
+        son = [simdi] + [g_["durum"] for g_ in gecmis[:2]]
+        surekli = [a for a in ortak if not any(d.get(a) for d in son)]
+        if surekli:
+            out.append("  SON %d KOŞUDA DA KALAN %d (asıl liste): %s" % (len(son), len(surekli), ", ".join(surekli)))
     return out
 
 

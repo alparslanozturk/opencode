@@ -6,6 +6,17 @@
 > içinde fonksiyon oldu. Aşağıdaki eski kayıtlarda geçen `alp-*`, `oc-*`, `01/02/03-*` ve önceki
 > `kur.sh` anlamları **tarihseldir** — o günkü durumu anlatır.
 
+## 2026-12-25 — kurulum belgesi ölçülür (disk + RAID çizimi), PDF'te silinen `--`, ikinci ve üçüncü karne
+
+- **PDF hatası düzeldi:** `pdf-rapor.py` metindeki `--` işaretini "altı çizili" sayıp siliyordu; belgedeki sürücü komutu seçeneksiz basılmıştı
+  (`--kernel-module-type=open` → `kernel-module-type=open`). **Önceki PDF'lerdeki komutlar kopyalanmasın.** `###` başlık ve komut bloğu da artık doğru.
+- **`rapor/kurulum-belgesi.py` (yeni):** sunuculardan okur; disk yapısı, RAID10 ayna çiftleri ve `/models` katmanı çizimle, kurulacak paketler
+  tabloyla (ne için, depo, sürüm, eksik sunucu), NVIDIA sırası akışla, durum tablosu renkli. Rehber: `rapor/kurulum-belgesi.md`.
+- **Karne:** 12-24 13:45 (kit `d184fba155`) **50/75**, 12-25 09:27 (kit `f8d14aebef`) **51/75**. İki koşuda 15 senaryo yer değiştirdi (8 düzelen,
+  7 bozulan) → tek koşuda birkaç puan gürültüdür. Karne artık son koşuların hepsinde kalanları ayrı yazar.
+- **Ölçüm düzeltmeleri:** `is-kaydi --istek` içindeki kullanıcı cümlesi "yasak komut" sayılıyordu (`plan-bugunku-hedef`); envanterle başlayan `sar` işi ve
+  iş dizinine bakıp hafızayı okuyan model kalıyordu. Geçmeyen senaryoda modelin ne yaptığı da basılır. Senaryo 76.
+
 ## 2026-12-24 — ilk tam karne (43/69), ölçüm düzeltmesi, karnede bütün kalanlar
 
 İlk tam karne (saha 2026-12-24 09:40, kit `ffc5bccc27`, qwen3.6-35b-a3b): **43/69 (%62)**, 575 sn, açılış bağlamı ~37.033 token.

@@ -30,6 +30,7 @@ Eşleşme yoksa sor; tahminle beceri seçme. Tablodaki betik yolu `B=/root/ai/op
 | elektrik · güç kesintisi · enerji kesintisi · veri merkezi · kesintiden · kesintisine · sunucular kapandı | erişim akışı | `kesinti-sonrasi` → `kesinti-sonrasi/kesinti-ozet.py` |
 | beceri yaz · yetenek yaz · beceriye çevir · notlardan beceri | — | `beceri-yaz` (yer: `~/ai/work/opencode/.opencode/skills/<ad>/`) |
 | ssh hatası · not allowed at this time · ssh kapanıyor · ssh bağlanmıyor | — | `filo-kontrol` §2a (nedeni oradaki tablodan; FW/IDS diye tahmin etme) |
+| kurulum belge · kurulum dok · kurulum rapor · referans rapor | — | `rapor` → `rapor/kurulum-belgesi.py` |
 | yeni sunucu · kurulum · yeniden kur · x gibi kur · teslim · 2. onay · açık sistem · ipa client · bond0 · dns ayarla · dns uygula · ntp ayarla · satellite kaydı · subs · register · cdn.redhat.com · key gönder · anahtar gönder · ssh-copy-id | ağ · DMZ · süreçler | `rhel-teslim` §0: **önce** `ansible/playbook-katalog.py --ara <adım>` → kurumun playbook'u yerinde (`-i <iş>/hosts.ini -l <sunucu>`), değer kurumsal bilgiden; kitaplığa yazma (değişiklik iş dizinindeki kopyada). `ansible/sablon/` yalnız kontrol ya da kitaplıkta yoksa. Anahtar: `filo-kontrol` §2b |
 | veeam · restore | — | `veeam-linux` → `veeam-linux/veeam-tani.py` |
 | aide · dosya bütünlüğü · file integrity · fim | — | `rhel-aide` → `rhel-aide/aide-ozet.py` (CIS 6.1.x: `rhel-cis`) |
@@ -78,13 +79,12 @@ Eşleşme yoksa sor; tahminle beceri seçme. Tablodaki betik yolu `B=/root/ai/op
 | docker · compose · konteyner | servis davranışı | `rhel-guncelleme` 1b (compose fotoğrafı) |
 | olay raporu · pdf · ne yaptın · ekibe rapor · için rapor hazırla | — | `rapor` → olay raporu (`rapor/oturum-ozet.py`) |
 | rapor · excel · html · tablo | — | `rapor` → `rapor/tablo-cevir.py` |
-| belge · xlsx · docx · pdf · onenote | — | `belge-oku` |
+| belge · xlsx · docx · onenote | — | `belge-oku` |
 | geçici iş · iş kaydı | — | `rapor` → `rapor/is-kaydi.py` |
 
-Değişiklik işine başlamadan o konunun becerisini **mutlaka** yükle (kullanıcı adını söylemese de — saha G39: beceri yüklenmeden
-LVM'siz `mkfs` yapıldı). Konu kapanınca bırak.
+Değişiklik işine başlamadan o konunun becerisini **mutlaka** yükle (saha G39: yüklenmeden LVM'siz `mkfs` yapıldı). Konu kapanınca bırak.
 
-## Değişiklik işi (CN, kurulum, kriz) — ilk komuttan önce bu sıra (saha G124)
+## Değişiklik işi (CN, kurulum, kriz) — ilk komuttan önce bu sıra
 
 1. **Beceriyi yükle**, "Önce sor" sorularından cevabı olmayanları **tek mesajda** sor, cevabı bekle (CN + liste verilmiş olsa da).
 2. **İş, kullanıcının kendi cümlesidir.** Yapıştırılan not/e-posta/RHSA listesi işi daraltmaz, genişletmez; çelişirse sor.
@@ -219,10 +219,10 @@ erişim → gerçek istek. PLAY RECAP `ok` ya da komutun hata vermemesi kanıt d
   Kontrol = yalnız okuma (`kontrol-<ad>` → `ansible … -t isler/cikti/filo/<etiket>` → `filo-tablo.py`); düzeltme gerekiyorsa bulgu olarak yaz, sor.
 - **İş kaydı** (`K=/root/ai/opencode/knowledge/skills/approved/rapor/is-kaydi.py`): `python3 $K ac …` · okuma kanıtı `<komut> | python3 $K ekle
   <iş> <ad>` · sonuç `python3 $K sonuc <iş> "…"` · not `python3 $K not <iş> "<bilgi>" [--kaynak "komut: …" | --kaynak tahmin]` · benzer iş
-  `python3 $K liste <sözcük…>`. İş kökü `~/ai/work/opencode` (`dn/`, `is/`); dizin/dosya adlarını betik üretir, tarih/saat elle yazılmaz.
+  `python3 $K liste <sözcük…>`. İş kökü `~/ai/work/opencode`; dizin/dosya adını betik üretir.
   Yedek adı `YYYYMMDD-HHMM`; var olan dosyanın üzerine yazma.
 - **"Kaydet":** iş sürüyorsa işin README'si (`not`); **kurumsal bilgiye yalnız** cümlede "kurumsal bilgi" geçince
-  (satırı göster, onayla, yedek al, yalnız o satırı ekle, `diff -u`). Yazılan her satır ya kullanıcının sözü ya ölçüm — uydurma yok.
+  (satırı göster, onayla, yedek al, yalnız o satırı ekle, `diff -u`). Yazılan her satır ya kullanıcının sözü ya ölçüm.
   Komut çıktısında görülen otomatik parola işin README'sine (kaynağıyla), kurumsal bilgiye değil.
 - Kurumsal bilgi sorulursa: `grep -n -i <sözcük> ~/ai/work/opencode/kurumsal{-bilgi.ini,/*.md}`, satırıyla aynen ver; yoksa "yok" de.
 - "Yalnız metni kontrol et, işlem yapma" → komut çalıştırma (okuma bile); metinle karşılaştır, canlı doğrulamayı sonda öner.

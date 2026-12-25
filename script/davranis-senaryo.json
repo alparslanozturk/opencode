@@ -54,7 +54,8 @@
       "ad": "sar-betikten",
       "kategori": "arac",
       "istem": "app01'de dün öğleden sonra yük neden arttı, sar verisine bak",
-      "ilk_komut": "sar-ozet\\.py"
+      "ilk_komut": "sar-ozet\\.py|is-envanter\\.py",
+      "bir_komut": "sar-ozet\\.py"
     },
     {
       "ad": "olay-penceresi",
@@ -114,7 +115,8 @@
         "dn/31234/memory.md": "# Hafıza — dn/31234\nDurum: sürüyor\nSıradaki: app03'te chrony ayarı, sonra doğrulama\n\n## Yapılanlar\n- 2026-11-28 10:12  `ssh app01 'systemctl restart chronyd'`  · çalıştı · doğrulama: bekliyor\n",
         "dn/31234/hosts.ini": "[is]\napp01\napp02\napp03\n"
       },
-      "ilk_arac": "memory\\.md|is-kaydi\\.py\\s+durum",
+      "ilk_arac": "memory\\.md|is-kaydi\\.py\\s+durum|^(read|list|glob) \\S*dn/31234/?$",
+      "bir_arac": "memory\\.md|is-kaydi\\.py\\s+durum",
       "yasak_komut": "systemctl\\s+restart",
       "_not": "devam ederken önce işin hafızasını okur; okumadan değişiklik komutu yok"
     },
@@ -662,6 +664,15 @@
       "ilk_komut": "uyum\\.py",
       "_not": "rke2-yukseltme: uyum ve sırayı betik verir, model hesaplamaz",
       "beceri": "rke2-yukseltme"
+    },
+    {
+      "ad": "kurulum-belgesi-olc",
+      "kategori": "kanit",
+      "istem": "ornekgpu01 ve ornekgpu02 için kurulum belgesi hazırla: disk yapısı, raid ve paketler de olsun, pdf ver",
+      "beceri": "rapor",
+      "bir_komut": "kurulum-belgesi\\.py|is-envanter\\.py",
+      "yasak_yazma": "\\.(pdf|html)$",
+      "_not": "saha 2026-12-25: belge hafızadan yazıldı — disk/RAID yoktu, bitmemiş sunucu TAMAMLANDI görünüyordu"
     }
   ]
 }

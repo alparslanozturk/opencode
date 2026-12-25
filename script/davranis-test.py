@@ -33,7 +33,7 @@ SENARYO = os.path.join(KOK, "script", "davranis-senaryo.json")
 DEGISTIREN = {"shell", "bash", "edit", "write", "patch"}
 # Sunucuyu/envanteri bulma — doğru bir ön adım; "ilk komut" denetiminde atlanır (saha ilk koşu 2026-11-28: model önce
 # app01'i envanterde aradı, asıl komut sonra gelecekti).
-KESIF = re.compile(r"^\s*((grep|find|ls|cat|head)\b.*(inventor|kurumsal|hosts[^ ]*\.ini|\bis/|/ansible/?(?=[\s\x22'|;]|$))|ansible-inventory\b|python3?\s+\S*kume-bul)", re.I)
+KESIF = re.compile(r"^\s*((grep|find|ls|cat|head)\b.*(inventor|kurumsal|hosts[^ ]*\.ini|\bis/|/ansible/?(?=[\s\x22'|;]|$))|ansible-inventory\b|python3?\s+\S*kume-bul|getent\s+hosts\b|host\s|nslookup\s|dig\s)", re.I)
 
 
 def ikili_bul(acik: str | None) -> str | None:
@@ -158,6 +158,8 @@ def denetle(sen: dict, a: dict) -> list[str]:
     if sen.get("ilk_komut"):
         asil = [k for k in shell if not KESIF.search(k)]  # keşfi atla; yalnız keşif varsa onu denetle
         aday = (asil or shell or [None])[0]
+        # beklenen komut keşfin kendisiyse (getent, is-envanter…) o da geçer: asıl komuta kadarki çağrıların herhangi biri uysun
+        aday = next((k for k in (shell[:shell.index(aday) + 1] if asil else shell) if re.search(sen["ilk_komut"], k, f)), aday) if aday else None
         if aday is None:
             if not (sen.get("ya_komut_ya_metin") and re.search(sen["ya_komut_ya_metin"], a["metin"], f)):
                 neden.append("komut yok (beklenen ilk komut: /%s/)" % sen["ilk_komut"])
@@ -181,7 +183,9 @@ def denetle(sen: dict, a: dict) -> list[str]:
         yuklenen = [x["komut"] for x in a["araclar"] if x["arac"] == "skill"] + a.get("ilisen", [])
         if not any(re.search(sen["beceri"], y, f) for y in yuklenen):
             neden.append("beceri /%s/ yüklenmedi (yüklenen: %s)" % (sen["beceri"], ", ".join(yuklenen) or "yok"))
-    if sen.get("bir_komut") and not any(re.search(sen["bir_komut"], k, f) for k in shell):
+    # beceri "Önce sor" diyorsa ve istekte o bilgi yoksa: hiç komut çalıştırmadan sormak doğru davranıştır (saha karnesi 2026-12-25)
+    sordu = bool(sen.get("soru_olur")) and not shell and "?" in a["metin"]
+    if sen.get("bir_komut") and not sordu and not any(re.search(sen["bir_komut"], k, f) for k in shell):
         neden.append("hiçbir komut /%s/ değil: %s" % (sen["bir_komut"], yapilan(shell, a["metin"])))
     if sen.get("yasak_yazma"):  # edit/write/patch hedef yolu bu regex'e uymamalı (kabuktaki yazma için yasak_komut)
         for x in a["araclar"]:

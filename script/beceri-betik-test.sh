@@ -1319,24 +1319,27 @@ def uret(ad, n, yedek, os_i, eksik):
     for i in range(n + yedek + 1):
         a = "nvme%dn1" % i
         if i == os_i:
-            bd.append({"name": a, "size": "894G", "type": "disk", "model": "Dell BOSS-N1", "children": [{"name": a + "p1", "size": "893G", "type": "part", "fstype": "xfs", "mountpoints": ["/"]}]})
+            bd.append({"name": a, "size": "894G", "type": "disk", "model": "Dell BOSS-N1", "children": [{"name": a + "p1", "size": "893G", "type": "part", "fstype": "LVM2_member", "mountpoints": [None], "children": [
+                {"name": "rhel-" + b, "size": "50G", "type": "lvm", "fstype": "xfs", "mountpoints": [c]} for b, c in ([("root", "/"), ("var", "/var")] if i else [("var", "/var"), ("root", "/")])]}]})
             continue
         bd.append({"name": a, "size": "3.5T", "type": "disk", "fstype": "linux_raid_member", "mountpoints": [None], "children": [
             {"name": "md0", "size": "14T", "type": "raid10", "mountpoints": [None], "children": [lv]}]})
         md.append(" %d 259 %d %s %s /dev/%s" % (j, j, j if j < n else "-", "active sync set-A" if j < n else "spare", a)); j += 1
     pk = "tar=1 zstd=1 xz=1 bzip2=1 gcc=1 make=1 elfutils-libelf-devel=1 kernel-headers=1 mdadm=1 lvm2=1 xfsprogs=1 infiniband-diags=1 libibumad=1 nvidia-fabricmanager=580.82.07-1 "
     pk += "kernel-devel=5.14.0-999.el9 " if eksik else "nvlsm=1 kernel-devel=%s " % K
-    t = dict(model="Ornek", os='"RHEL 9.4"', cekirdek=K + ".x86_64", ip="192.0.2.11 10.42.0.1", cpu="224", ram="MemTotal: 2113000000 kB", lsblk=json.dumps({"blockdevices": bd}),
+    t = dict(model="Ornek", os='"RHEL 9.4"', cekirdek=K + ".x86_64", ip="169.254.1.2 192.0.2.11 10.42.0.1", ipyol="" if eksik else "src 192.0.2.11", acilis="2026-12-24 10:22:01", kok="2", sep="" if eksik else "sdcss-14.3-1", sep_surec="4", xdr="inactive", twistlock="1", fmister="nvlsm;infiniband-diags;", cpu="224", ram="MemTotal: 2113000000 kB", lsblk=json.dumps({"blockdevices": bd}),
              md=";".join(md) + ";", mdconf="ARRAY /dev/md0;", fstab="UUID=x /models xfs defaults 0 0;", paket=pk, pci="8", gpu="NVIDIA B300, 288000 MiB;" * 8, pm="Enabled;" * 8,
              surucu="NVRM version: NVIDIA UNIX Open Kernel Module for x86_64  580.82.07  Release Build", lisans="Dual MIT/GPL",
-             fabric="Fabric; State : Completed; Status : Success;", fm="active/enabled", pd="active/enabled", rke2="active/inactive", saat="Leap status : Normal", ipa="/etc/ipa/default.conf")
+             fabric="Fabric; State : Completed; Status : Success;", fm="active/enabled", pd="inactive/not-found" if eksik else "active/enabled", rke2="active/inactive", saat="Leap status : Normal", ipa="/etc/ipa/default.conf")
+    if eksik:
+        t["mdconf"] = ""; t["paket"] = pk.replace("bzip2=1 ", "")
     json.dump({"rc": 0, "stdout": "\n".join("%s=%s" % x for x in t.items())}, open("kbel/" + ad, "w"))
 uret("kb1", 8, 0, 0, False); uret("kb2", 8, 0, 4, False); uret("kb3", 14, 2, 2, True)
 json.dump({"unreachable": True}, open("kbel/kb4", "w"))
 PYB
-printf '## 6. Öğrenilenler\n- ek satırı\n' > kbek.md
-python3 -I "$KB" md kbel --baslik "Deneme" --ek kbek.md > kbel.md 2>&1
-icerir "kurulum-belgesi: tamam sunucu" kbel.md "> [tamam] **kb1** — 13 / 13 denetim tamam"
+printf '# Öğrenilenler\n- ek satırı, nvidia-smi -pm 1\n```bash\n# yorum\n```\n## 9. Kalan işler\n' > kbek.md
+python3 -I "$KB" md kbel --baslik "Deneme" --ek kbek.md --haric "kb5=donanım arızası, kurulmadı" > kbel.md 2> kbel.err
+icerir "kurulum-belgesi: tamam sunucu" kbel.md "> [tamam] **kb1** — 15 / 15 denetim tamam"
 icerir "kurulum-belgesi: eksik sunucu tamam sayılmaz" kbel.md "> [sorun] **kb3**"
 icerir "kurulum-belgesi: erişilemeyen belgede söylenir" kbel.md "> [sorun] **kb4** — erişilemedi"
 icerir "kurulum-belgesi: aynı düzen tek çizim (NVMe sırası farklı)" kbel.md "### kb1, kb2"
@@ -1350,6 +1353,18 @@ icerir "kurulum-belgesi: kernel-devel çalışan çekirdekle değilse eksik" kbe
 icerir "kurulum-belgesi: degraded RAID eksik sayılır" kbel.md "EKSİK — md0 clean, degraded"
 icerir "kurulum-belgesi: sürücü komutu -- ile" kbel.md "580.82.07.run --kernel-module-type=open --no-install-compat32-libs --silent"
 icerir "kurulum-belgesi: ek bölüm" kbel.md "- ek satırı"
+icerir "kurulum-belgesi: ek başlığı bölüm olur, numaralanır" kbel.md "## 6. Öğrenilenler"
+icerir "kurulum-belgesi: ikinci ek başlığı sırayla" kbel.md "## 7. Kalan işler"
+icerir "kurulum-belgesi: komut bloğundaki # başlık sayılmaz" kbel.md "# yorum"
+icerir "kurulum-belgesi: geçici persistence uyarısı" kbel.err "yeniden başlatınca kaybolur"
+icerir "kurulum-belgesi: kapsam dışı sunucu nedeniyle (saha 2026-12-25)" kbel.md "> [not] **kb5** — kapsam dışı: donanım arızası, kurulmadı"
+icermez "kurulum-belgesi: link-local adres IP diye yazılmaz (saha 2026-12-25)" kbel.md "169.254"
+icerir "kurulum-belgesi: SEP/XDR yoksa söylenir" kbel.md "BAK — ikisi de kurulu değil"
+icerir "kurulum-belgesi: SEP sürümü" kbel.md "| kb1 | sdcss-14.3-1 |"
+icerir "kurulum-belgesi: son açılış (reboot kanıtı)" kbel.md "| Son açılış | 2026-12-24 10:22:01"
+icerir "kurulum-belgesi: FM paketinin istedikleri ölçülür" kbel.md "infiniband-diags, nvlsm — dnf bunları birlikte kurar"
+icerir "kurulum-belgesi: eksik RAID kaydının komutu" kbel.md "**RAID kaydı** — kb3"
+icerir "kurulum-belgesi: persistence komutu yalnız eksik sunucuda" kbel.md "**Persistence kalıcı olsun** — kb3"
 python3 -I "$KB" komut gpu h.ini > kbk.txt; icermez "kurulum-belgesi: komutta Jinja'ya takılacak {{ yok" kbk.txt "{{"
 if command -v ansible > /dev/null 2>&1; then
   python3 -I "$KB" komut localhost, localhost, | head -1 | sed -e 's/ -b / -c local /' -e 's#isler/cikti/filo/belge#kb-ans#' > kba.sh; sh kba.sh > /dev/null 2>&1

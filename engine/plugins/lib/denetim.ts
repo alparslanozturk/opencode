@@ -366,6 +366,8 @@ export function sonKullaniciMetni(mesajlar: ReadonlyArray<Mesaj>): string {
 // Plan onayı: "yap", "evet", "tamam", "onaylıyorum", "devam", "başla" (ONAY_IFADESI'nden geniş — plan onayı yetki AÇMAZ, yalnız daraltır).
 export const PLAN_ONAYI = /(^|[^A-ZÇĞİÖŞÜ])(EVET|ONAYLIYORUM|ONAYLA|ONAY|TAMAM|OLUR|YAP|YAPALIM|DEVAM|BA[SŞ]LA)([^A-ZÇĞİÖŞÜ]|$)/
 const BUGUN_HEDEF = /^\s*(?:[-*•]\s*)?BUG[UÜ]NK[UÜ]\s+HEDEF(?:LER)?\s*:(.*)$/
+// Model satırı bazen "Kapsam: Bugün ornekw1, yarın ornekw2" yazar (saha karnesi 2026-12-25) — anlam aynı; yarın/ertelenen kısmı alınmaz.
+const BUGUN_YARIN = /^\s*(?:[-*•]\s*)?(?:(?:KAPSAM|HEDEF(?:LER)?)\s*:\s*)?BUG[UÜ]N\s*:?\s+(.*?)[\s,;.—–-]*(?:YARIN|ERTELENEN)(?=[\s:]).*$/
 
 // Onaylı plan = bugünkü kapsam (Alp, 2026-12-08). Kullanıcı onay verdiyse ve hemen önceki ajan mesajında "Bugünkü hedef: a, b"
 // satırı varsa, yetki o oturumda bu adlara DARALTILIR (yalnız yetkide olanlar; plan yetki genişletmez). Yetki yoksa bir şey yapmaz
@@ -379,7 +381,8 @@ export function planHedefiIsle(
 ): string | null {
   const y = yetkiler.get(sessionID)
   if (!y?.tur || !y.sunucular.length || !PLAN_ONAYI.test(buyuk(kullaniciMetni))) return null
-  const satir = asistanMetni.split("\n").map((l) => buyuk(l).replace(/[`*_]/g, "")).map((l) => BUGUN_HEDEF.exec(l)).find(Boolean)
+  const satirlar = asistanMetni.split("\n").map((l) => buyuk(l).replace(/[`*_]/g, ""))
+  const satir = satirlar.map((l) => BUGUN_HEDEF.exec(l)).find(Boolean) ?? satirlar.map((l) => BUGUN_YARIN.exec(l)).find(Boolean)
   if (!satir) return null
   const adlar = yetkiSatirlariniOku("sunucular: " + satir[1].replace(/\(.*?\)/g, " ")).sunucular ?? []
   const kapsam = y.esler ?? y.sunucular

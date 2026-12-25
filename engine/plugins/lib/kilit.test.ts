@@ -1419,6 +1419,12 @@ describe("Onaylı plan = bugünkü kapsam (Alp 2026-12-08: CN iki sunucuyu kaps�
     expect(d.planHedefiIsle(m, "s", "evet", plan)).toContain("ornekw1")
     expect(d.planHedefiIsle(m, "s", "evet", plan)).toBeNull()
   })
+  test("'Kapsam: Bugün w1, yarın w2' da daraltır; yarınki sunucu bugüne girmez; düz cümle daraltmaz", () => {
+    const m = kur()
+    expect(d.planHedefiIsle(m, "s", "yap", "## Plan: `dnf update`\n**Kapsam:** Bugün `ornekw1`, yarın `ornekw2`.\nOnaylıyor musun?")).toContain("ornekw1")
+    expect(m.get("s")!.planHedef).toEqual(["ornekw1"])
+    expect(d.planHedefiIsle(kur(), "s", "yap", "Bugün ornekw1 üzerinde çalışalım mı?")).toBeNull()
+  })
   test("ertesi gün yeni plan (w2) onaylanınca kapsam w2 olur; kullanıcının yeni listesi daraltmayı düşürür", () => {
     const m = kur()
     d.planHedefiIsle(m, "s", "yap", plan)

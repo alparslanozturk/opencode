@@ -6,6 +6,16 @@
 > içinde fonksiyon oldu. Aşağıdaki eski kayıtlarda geçen `alp-*`, `oc-*`, `01/02/03-*` ve önceki
 > `kur.sh` anlamları **tarihseldir** — o günkü durumu anlatır.
 
+## 2026-12-25 (2) — kurulum belgesi gerçek sunucuda, dördüncü karne
+
+- **Belge ilk kez gerçek GPU sunucularında koştu;** iki hata düzeldi: IP yerine `169.254.x` yazılıyordu; LVM sırası farklı diye aynı disk düzeni
+  "3 farklı düzen" sayılıyordu. Eklendi: SEP / XDR / Twistlock, kök sertifika, son açılış saati, kapsam dışı sunucu (`--haric "<sunucu>=<neden>"`),
+  ölçülen eksiğin komutu. "Kalan işler" eski rapordan kopyalanmaz.
+- **Karne** 12-25 10:08 (kit `f220bd4e48`): **44/76** (ortak senaryolarda 51 → 44). 32 kalanın 12'si envanter aramasında bitmişti: kuru kip aramaya cevap
+  vermiyor, model orada duruyordu → arama artık "bulundu" sayılır. Becerisi "önce sor" diyen üç senaryoda soran model kalıyordu → düzeldi.
+  Ölçüm değiştiği için sıradaki sayı eskilerle birebir karşılaştırılmaz.
+- **Kilit:** "Kapsam: Bugün a, yarın b" yazan plan da bugünkü hedefe daraltır. `rhel-depolama`: `mdadm.conf` için hazır cevap, `dracut` önerilmez.
+
 ## 2026-12-25 — kurulum belgesi ölçülür (disk + RAID çizimi), PDF'te silinen `--`, ikinci ve üçüncü karne
 
 - **PDF hatası düzeldi:** `pdf-rapor.py` metindeki `--` işaretini "altı çizili" sayıp siliyordu; belgedeki sürücü komutu seçeneksiz basılmıştı

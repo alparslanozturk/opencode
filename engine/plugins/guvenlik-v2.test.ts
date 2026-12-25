@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test"
 import { mkdtempSync, readFileSync, rmSync } from "fs"
 import { tmpdir } from "os"
 import { join } from "path"
-import { arac1x, guvenlikKur, kuruYerelOkuma } from "./guvenlik-v2"
+import { arac1x, guvenlikKur, kuruKesif, kuruYerelOkuma } from "./guvenlik-v2"
 import { sha256 } from "./lib/denetim"
 
 type Kanca = (e: any) => Promise<void> | void
@@ -284,6 +284,18 @@ describe("kuru kip — yalnız iş hafızası okunur (saha 2026-11-30, 9/18 geri
     expect(k("cat /etc/passwd")).toBe(false)
     expect(k("cat dn/31234/memory.md; ssh app01 uptime")).toBe(false)
     expect(k("cat dn/31234/memory.md", "edit")).toBe(false)
+  })
+})
+
+describe("kuru kip — sunucu araması 'bulundu' sayılır (saha karnesi 2026-12-25)", () => {
+  const k = (command: string) => kuruKesif("shell", { command })
+  test("envanter/ad araması keşif; asıl iş değil", () => {
+    expect(k('grep -rw "ornekw2" /root/ai/work/opencode/ansible/inventories/ 2>/dev/null | head -20')).toBe(true)
+    expect(k("getent hosts ornekapp01 2>&1")).toBe(true)
+    expect(k("ssh root@ornekw1 df -h")).toBe(false)
+    expect(k("getent hosts ornekw1; ssh root@ornekw1 df -h")).toBe(false)
+    expect(k("ls /root/ai/opencode/knowledge/skills/approved")).toBe(false)
+    expect(k("for h in a b; do host $h; done")).toBe(false)
   })
 })
 

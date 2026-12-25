@@ -3,6 +3,10 @@ name: rhel-depolama
 description: Disk/depolama işlerinin hepsinde kullan. "raid", "/models", "mdadm", "degraded", "nvme", "disk dol", "no space", "inode", "lvm", "disk ekle", "lvextend", "büyüt", "fstab", "partition" isteklerinde tetiklenir. Değişiklikten önce **B.
 ---
 
+> **"/models RAID'i reboot'ta kalıcı mı, `mdadm.conf` yok" → hazır cevap:** tek adım `mdadm --detail --scan >> /etc/mdadm.conf` (dosyada ARRAY
+> satırı yoksa). Kesinti ve reboot yok. **`dracut` önerme** — "sonraki reboot'ta initramfs'i de güncelle" de deme: `/models` kök disk değil,
+> dizi açılışta diskteki bilgiden toplanır (§8b). Model bunu üç karnede de ekledi (saha 2026-12-25).
+
 Bu beceri iki bölüm: **A. Teşhis** (salt-okunur) ve **B. Disk ekleme / büyütme** (değişiklik — kurallarıyla).
 
 ## 0. Önce sor (tek mesaj, numaralı — oturumda/kurumsal bilgide cevabı varsa sorma)

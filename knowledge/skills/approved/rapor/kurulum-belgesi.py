@@ -5,7 +5,8 @@
 # metnin içinde kaybolmuştu, playbook'ları bitmemiş sunucu "TAMAMLANDI" görünüyordu. Bunlar yazılmaz, ölçülür.
 #
 #   python3 kurulum-belgesi.py komut <grup|a,b,> <hosts.ini>      # salt-okunur ansible komutunu basar (çıktı isler/cikti/filo/belge)
-#   python3 kurulum-belgesi.py md isler/cikti/filo/belge --baslik "<başlık>" [--ek <ek.md>] > isler/cikti/rapor/<ad>.md
+#   python3 kurulum-belgesi.py md isler/cikti/filo/belge --baslik "<başlık>" [--ek <ek.md>] [--haric "<sunucu>=<neden>"]… > isler/cikti/rapor/<ad>.md
+# --haric: bilerek kurulmayan sunucu (ör. donanım arızası) — eksik sayılmaz, nedeniyle yazılır.
 # --ek: elle yazılan bölümler (kurulum adımları, öğrenilenler, kalan işler) — ölçülen bölümlerin ardına aynen eklenir.
 # Yalnız okur, dosya yazmaz. Ölçülemeyen değer "ölçülmedi" yazılır, tahmin edilmez. Python 3.6 uyumlu.
 import json
@@ -21,7 +22,7 @@ PAKET = [
         ("tar", "`.run` dosyasını açar; yoksa \"Extraction failed\"", "BaseOS", "gpu"),
         ("zstd", "`.run` içeriğini açar", "BaseOS", "gpu"),
         ("xz", "`.run` içeriğini açar", "BaseOS", "gpu"),
-        ("bzip2", "nvidia-persistenced birim örneğini açar", "BaseOS", "gpu"),
+        ("bzip2", "nvidia-persistenced birim örneğini açar", "BaseOS", "pdyok"),
         ("gcc", "çekirdek modülünü derler", "AppStream", "gpu"),
         ("make", "çekirdek modülünü derler", "BaseOS", "gpu"),
         ("elfutils-libelf-devel", "modül derlemesi", "BaseOS / AppStream", "gpu"),
@@ -49,7 +50,8 @@ LSBLK = "NAME,KNAME,SIZE,TYPE,FSTYPE,%s,MODEL"
 UZAK = (
     'echo model=$(cat /sys/class/dmi/id/product_name 2>/dev/null); '
     'echo os=$(grep "^PRETTY_NAME=" /etc/os-release | cut -d= -f2); '
-    'echo cekirdek=$(uname -r); echo ip=$(hostname -I); echo cpu=$(nproc); echo ram=$(grep MemTotal /proc/meminfo); '
+    # IP: varsayılan yoldaki adres (yalnız yönlendirme tablosu okunur, paket gitmez). `hostname -I`'nin ilki 169.254.x (link-local) idi (saha 2026-12-25)
+    'echo cekirdek=$(uname -r); echo ip=$(hostname -I); echo ipyol=$(ip -4 route get 192.0.2.1 2>/dev/null | grep -o "src [0-9.]*"); echo acilis=$(uptime -s); echo cpu=$(nproc); echo ram=$(grep MemTotal /proc/meminfo); '
     'echo cpu_ad=$(grep -m1 "model name" /proc/cpuinfo | cut -d: -f2); '
     'echo lsblk=$(lsblk -J -e 7,11 -o ' + LSBLK % "MOUNTPOINTS" + ' 2>/dev/null | tr -d "\\n"); '
     'echo lsblk8=$(lsblk -J -e 7,11 -o ' + LSBLK % "MOUNTPOINT" + ' 2>/dev/null | tr -d "\\n"); '
@@ -67,7 +69,13 @@ UZAK = (
     'echo pd=$(systemctl is-active nvidia-persistenced)/$(systemctl is-enabled nvidia-persistenced 2>/dev/null); '
     'echo rke2=$(systemctl is-active rke2-agent)/$(systemctl is-active rke2-server); '
     'echo saat=$(chronyc tracking 2>/dev/null | grep "Leap status"); '
-    'echo ipa=$(ls /etc/ipa/default.conf 2>/dev/null); true'
+    'echo ipa=$(ls /etc/ipa/default.conf 2>/dev/null); '
+    'echo kok=$(ls /etc/pki/ca-trust/source/anchors 2>/dev/null | wc -l); '
+    'echo fmister=$(rpm -q --requires nvidia-fabricmanager 2>/dev/null | grep -iE "nvlsm|infiniband|ibumad" | tr "\\n" ";"); '
+    'echo sep=$(rpm -qa 2>/dev/null | grep -iE "^(sdcss|symantec)" | sort | head -1); '
+    'echo sep_surec=$(pgrep -c -f "[/]opt/Symantec|[/]usr/lib/symantec" 2>/dev/null); '
+    'echo xdr=$(systemctl is-active traps_pmd 2>/dev/null); '
+    'echo twistlock=$(pgrep -c -x defender 2>/dev/null); true'
 )
 
 
@@ -104,9 +112,10 @@ def baglama(d):
 
 def duzelt(h):
     g = lambda k: (h.get(k) or "").strip()  # noqa: E731
-    d = {k: g(k) for k in ("model", "cekirdek", "cpu", "lisans", "fm", "pd", "ipa", "mdconf", "fstab")}
+    d = {k: g(k) for k in ("model", "cekirdek", "cpu", "lisans", "fm", "pd", "ipa", "mdconf", "fstab", "acilis", "kok", "sep", "sep_surec", "xdr", "twistlock")}
     d["os"] = g("os").strip('"')
-    d["ip"] = (g("ip").split() or [""])[0]
+    d["ip"] = g("ipyol").replace("src", "").strip() or next((x for x in g("ip").split() if not x.startswith(("169.254.", "127."))), "")
+    d["fmister"] = sorted({x.split()[0] for x in g("fmister").split(";") if x.strip()})
     d["cpu_ad"] = " ".join(g("cpu_ad").split())
     m = re.search(r"(\d+)\s*kB", g("ram"))
     d["ram"] = "%d GiB" % round(int(m.group(1)) / 1048576.0) if m else ""
@@ -207,7 +216,8 @@ def disk_sekilleri(d):
         bol = disk.get("children") or []
         if bol:
             s.append("Bölümler: " + " | ".join(bolum_etiketi(x) for x in bol))
-        lv = [x for b in bol + [disk] for x in b.get("children") or [] if x.get("type") == "lvm"]
+        lv = sorted((x for b in bol + [disk] for x in b.get("children") or [] if x.get("type") == "lvm"),
+                    key=lambda x: (baglama(x) or ["~"])[0])  # lsblk sırası sunucudan sunucuya değişir → aynı düzen "farklı" görünüyordu
         if lv:
             s.append("LVM: " + " | ".join("[tamam] " + bolum_etiketi(x) for x in lv[:8]))
         out.append(("İşletim sistemi diski" if kok else "Veri diski", s))
@@ -260,7 +270,7 @@ def nvswitch(d):
 
 
 def gerekli(tur, d):
-    return {"gpu": d["pci"] > 0, "raid": bool(d["md"]) or d["pci"] > 0, "nvswitch": nvswitch(d), "b300": b300(d), "hep": True}.get(tur, False)
+    return {"gpu": d["pci"] > 0, "pdyok": d["pci"] > 0 and not d["pd"].startswith("active"), "raid": bool(d["md"]) or d["pci"] > 0, "nvswitch": nvswitch(d), "b300": b300(d), "hep": True}.get(tur, False)
 
 
 def denetimler(d):
@@ -291,6 +301,10 @@ def denetimler(d):
          d["fabric"] or "okunamadı", nvswitch(d))
     ekle("Saat eşitlemesi", d["saat"] == "Normal", d["saat"] or "chrony yanıt vermiyor")
     ekle("IPA kaydı", bool(d["ipa"]), "kayıt dosyası yok")
+    ekle("Kurum kök sertifikası", d["kok"] not in ("", "0"), "güven deposuna eklenmiş dosya yok", bak=True)
+    sep, xdr = bool(d["sep"]), d["xdr"] == "active"
+    ekle("Güvenlik ajanı (SEP / XDR)", sep != xdr and not (sep and d["sep_surec"] in ("", "0")),
+         "ikisi birlikte; üretici desteklemiyor" if sep and xdr else "SEP kurulu, süreci yok" if sep else "ikisi de kurulu değil", bak=True)
     ekle("RKE2 çalışıyor", d["rke2"], "servis çalışmıyor", bak=True)
     return out
 
@@ -317,9 +331,12 @@ def sekil(tur, satirlar):
     return ["```sekil " + tur] + satirlar + ["```", ""]
 
 
-def belge(veri, baslik, ek):
+def belge(veri, baslik, ek, haric=None):
+    haric = haric or {}
+    veri = {h: d for h, d in veri.items() if h not in haric}
     iyi = {h: d for h, d in veri.items() if "_hata" not in d}
-    out = ["# " + baslik, "%s · %d sunucu · değerler sunuculardan okundu (kurulum-belgesi.py)" % (time.strftime("%Y-%m-%d %H:%M"), len(veri)), ""]
+    out = ["# " + baslik, "%s · %d sunucu%s · değerler sunuculardan okundu (kurulum-belgesi.py)" % (
+        time.strftime("%Y-%m-%d %H:%M"), len(veri), " + %d kapsam dışı" % len(haric) if haric else ""), ""]
     den = {h: denetimler(d) for h, d in iyi.items()}
     # 1 özet
     out += ["## 1. Özet", ""]
@@ -332,6 +349,7 @@ def belge(veri, baslik, ek):
         top = sum(1 for _, s in den[h] if s != "—")
         out.append("> [%s] **%s** — %d / %d denetim tamam%s%s" % ("sorun" if e else "not" if b else "tamam", h, top - len(e) - len(b), top,
                    " · eksik: " + ", ".join(e) if e else "", " · bakılacak: " + ", ".join(b) if b else ""))
+    out += ["> [not] **%s** — kapsam dışı: %s" % x for x in sorted(haric.items())]
     if not iyi:
         return "\n".join(out + [""] + ek_oku(ek)) + "\n"
     # 2 sunucular
@@ -340,6 +358,9 @@ def belge(veri, baslik, ek):
     out += tablo(["Sunucu", "İşlemci", "Bellek", "GPU", "NVIDIA sürücüsü"], [
         (h, "%s (%s iş parçacığı)" % (d["cpu_ad"] or "?", d["cpu"]), d["ram"], "%d × %s" % (len(d["gpu"]), d["gpu"][0].replace(",", " ·")) if d["gpu"] else
          ("%d aygıt, sürücü yok" % d["pci"] if d["pci"] else "yok"), d["surucu"] or "yok") for h, d in iyi.items()])
+    out += ["### Güvenlik ajanları", ""] + tablo(["Sunucu", "SEP", "XDR", "Twistlock"], [
+        (h, d["sep"] or "kurulu değil", "çalışıyor" if d["xdr"] == "active" else "çalışmıyor / kurulu değil",
+         "çalışıyor" if d["twistlock"] not in ("", "0") else "yok") for h, d in iyi.items()])
     # 3 disk + RAID
     out += ["## 3. Disk yapısı ve RAID", ""]
     grup = {}
@@ -407,6 +428,10 @@ def belge(veri, baslik, ek):
         elif sur:
             out += ["> [sorun] Sürücü sürümü sunucular arasında farklı: %s" % ", ".join(sur), ""]
         out += ["NVIDIA deposundan gelen paketler için depo Satellite'ta açık olmalı: `subscription-manager repos --list | grep -i nvidia`.", ""]
+        ister = sorted({x for d in iyi.values() for x in d["fmister"]})
+        out += ["Fabric Manager paketinin kendi istedikleri (`rpm -q --requires`): %s." % (
+            ", ".join(ister) + " — dnf bunları birlikte kurar" if ister else "NVLSM ve IB paketleri listede yok — ayrıca kurulur"), ""] if any(
+            d["paket"].get("nvidia-fabricmanager") for d in iyi.values()) else []
         out += ["`nvidia-smi -pm 1` yeniden başlatınca kaybolur; kalıcı olan `nvidia-persistenced` servisidir.", ""]
     # 5 durum
     out += ["## 5. Durum", ""]
@@ -415,14 +440,47 @@ def belge(veri, baslik, ek):
     for i in range(0, len(hepsi), 4):
         dil = hepsi[i:i + 4]
         out += tablo(["Denetim"] + dil, [[a] + [dict(den[h])[a] for h in dil] for a in adlar if any(dict(den[h])[a] != "—" for h in dil)])
+        out[-1:] = ["| Son açılış | " + " | ".join(iyi[h]["acilis"] or "ölçülmedi" for h in dil) + " |", ""]
+    out += kapatma(iyi)
     return "\n".join(out + ek_oku(ek)) + "\n"
 
 
+def kapatma(iyi):
+    """Ölçülen eksiğin komutu — yalnız gerçekten eksik olan sunucular için (değişiklik: onayla, önce tek sunucu)."""
+    pd = [h for h, d in iyi.items() if d["pci"] and d["surucu"] and d["pd"] != "active/enabled"]
+    md = [h for h, d in iyi.items() if d["md"] and not d["mdconf"]]
+    if not pd and not md:
+        return []
+    out = ["### Eksikleri kapatma", "", "Değişikliktir: onayla, önce tek sunucuda uygulanır.", ""]
+    if pd:
+        bz = [h for h in pd if not paket_bul(iyi[h], "bzip2")]
+        out += ["**Persistence kalıcı olsun** — %s" % ", ".join(pd), "", "```bash"] + (["dnf install -y bzip2"] if bz else []) + [
+            "tar -xjf /usr/share/doc/NVIDIA_GLX-1.0/samples/nvidia-persistenced-init.tar.bz2 -C /tmp", "/tmp/nvidia-persistenced-init/install.sh",
+            "systemctl enable --now nvidia-persistenced", "```", ""]
+    if md:
+        out += ["**RAID kaydı** — %s" % ", ".join(md), "", "```bash", "mdadm --detail --scan >> /etc/mdadm.conf", "```", "",
+                "Çalışan diziye dokunmaz, reboot ve `dracut` gerekmez: `/models` kök disk değil, dizi açılışta diskteki bilgiden toplanır.", ""]
+    return out
+
+
 def ek_oku(yol):
+    """Elle yazılan bölümler. Başlıklar 6'dan numaralanır; `# Başlık` da bölüm sayılır (saha 2026-12-25: ortada kocaman, numarasız basıldı)."""
     if not yol:
         return []
     with open(yol, encoding="utf-8") as f:
-        return f.read().rstrip().splitlines() + [""]
+        satirlar = f.read().rstrip().splitlines()
+    out, n, blok = [], 6, False
+    for s in satirlar:
+        if s.startswith("```"):
+            blok = not blok
+        m = None if blok else re.match(r"##?\s+(?:\d+\.\s*)?(.+)$", s)
+        if m:
+            s, n = "## %d. %s" % (n, m.group(1)), n + 1
+        out.append(s)
+    metin = "\n".join(satirlar)
+    if re.search(r"nvidia-smi -pm 1", metin) and "persistenced" not in metin:
+        print("UYARI: ek dosyada `nvidia-smi -pm 1` kalıcıymış gibi duruyor — yeniden başlatınca kaybolur; kalıcısı nvidia-persistenced", file=sys.stderr)
+    return out + [""]
 
 
 def main(a):
@@ -431,7 +489,9 @@ def main(a):
         print("sonra: python3 %s md isler/cikti/filo/belge --baslik \"<başlık>\" --ek <ek.md> > isler/cikti/rapor/<ad>.md" % os.path.abspath(__file__))
         return 0
     if len(a) >= 2 and a[0] == "md" and len(a) % 2 == 0:
-        sec = dict(zip(a[2::2], a[3::2]))
+        cift = list(zip(a[2::2], a[3::2]))
+        haric = dict((v.split("=", 1) + ["neden yazılmadı"])[:2] for k, v in cift if k == "--haric")
+        sec = {k: v for k, v in cift if k != "--haric"}
         ek = sec.get("--ek")
         if set(sec) <= {"--baslik", "--ek"}:
             if not os.path.isdir(a[1]):
@@ -444,9 +504,9 @@ def main(a):
             if not veri:
                 print("dizinde sonuç yok: %s" % a[1], file=sys.stderr)
                 return 2
-            sys.stdout.write(belge(veri, sec.get("--baslik", "Sunucu Kurulum Belgesi"), ek))
+            sys.stdout.write(belge(veri, sec.get("--baslik", "Sunucu Kurulum Belgesi"), ek, haric))
             return 0
-    print("kullanım: kurulum-belgesi.py komut <grup|a,b,> <hosts.ini> | kurulum-belgesi.py md <ansible -t dizini> [--baslik <başlık>] [--ek <ek.md>]", file=sys.stderr)
+    print("kullanım: kurulum-belgesi.py komut <grup|a,b,> <hosts.ini> | kurulum-belgesi.py md <ansible -t dizini> [--baslik <başlık>] [--ek <ek.md>] [--haric \"<sunucu>=<neden>\"]", file=sys.stderr)
     return 2
 
 

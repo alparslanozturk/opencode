@@ -60,6 +60,11 @@ describe("kitin ölçüm betikleri", () => {
       expect([b, kesinOkuma(komut, D)]).toEqual([b, true])
     }
   })
+  test("rhel-guncelleme 1c GPU sürücü ölçümü okuma sayılır (saha 2026-12-25)", () => {
+    const metin = readFileSync(join(import.meta.dir, "../../../knowledge/skills/approved/rhel-guncelleme/SKILL.md"), "utf8")
+    const komut = metin.split("\n").find((x) => x.includes("isler/cikti/filo/gpu-surucu"))!.trim()
+    expect(kesinOkuma(komut.replace("<gpu>", "gpu").replace("<envanter>", "h.ini"), D)).toBe(true)
+  })
 })
 
 describe("hata anında ipucu (sahada yaşananlar)", () => {

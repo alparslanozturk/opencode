@@ -144,6 +144,15 @@ diye güncelleme başlamaz. Kullanıcı "yalnız şunu yap" dediyse (ör. "fstab
    taraması (root docker grubuna üye olmadan da docker'ı kullanır; history ne silinmeyi ne başka kullanıcıyı kanıtlar); history'deki
    komutu tekrar çalıştırmak/önermek (`docker compose down -v` adlı volume'ları **siler** — veri kaybı); host başına `ssh -o
    StrictHostKeyChecking=accept-new` döngüsü (known_hosts'a yazar) — tek ansible komutu yeter.
+1c. **GPU sunucusu varsa — sürücü nasıl kurulmuş (okuma, `dnf update`'ten önce, atlanmaz; saha 2026-12-25).** Plan yazmadan önce ölç:
+   ```bash
+   ansible <gpu> -i <envanter> -m shell -T 20 -t isler/cikti/filo/gpu-surucu -a 'm=$(modinfo -n nvidia 2>/dev/null); echo cekirdek=$(uname -r); echo surucu=$(modinfo -F version nvidia 2>/dev/null); echo modul=${m:-yok}; echo sahibi=$(rpm -qf "$m" 2>/dev/null | head -1); echo dkms=$(dkms status 2>/dev/null | grep -i nvidia | head -2 | tr "\n" ";"); echo paket=$(rpm -qa "*nvidia*" nvlsm "libnvsdm*" | sort | tr "\n" " ")'
+   ```
+   `sahibi` "not owned" diyor ve `dkms` boş → sürücü **`.run` ile** kurulu: modül yalnız çalışan çekirdek içindir, `dnf update` onu güncellemez; yeni çekirdekle
+   açılınca **GPU'lar görünmez**. Kullanıcıya sor: (A) çekirdek bu turda kalsın → `--exclude='kernel*'`; (B) çekirdek de güncellensin → reboot sonrası aynı
+   pencerede `.run` yeniden kurulur (`rhel-gpu-surucu/run-kurulum.md`, yeni çekirdeğin `kernel-devel`'i şart), önce tek sunucu. **İkisinde de** NVIDIA paketleri
+   dışarıda: `--exclude='*nvidia*' --exclude=nvlsm --exclude='libnvsdm*'` — Fabric Manager ve persistenced sürücüyle aynı sürüm kalmalı. Güncelleme günü
+   NVIDIA deposu ekleme/açma; `.run`'dan RPM çıkarılmaz (içinde RPM yok — genel). Küme node'uysa reboot = drain (`rke2-gpu`).
 2. **1. reboot** (playbook, onay ekranı) — temiz başlangıç: sunucu yamadan önce sorunsuz açılıyor mu. `ansible/sablon/reboot.yaml` kopyası
    (`ansible.builtin.reboot`; `shell: reboot` + `wait_for`/`sleep` + `ssh` yok — saha G124 erken döndü, iş yarıda kaldı).
    Sonra `uptime`, `systemctl --failed` — bu reboot'un sonucudur, ayrı adım değil.

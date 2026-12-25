@@ -22,7 +22,6 @@ PAKET = [
         ("tar", "`.run` dosyasını açar; yoksa \"Extraction failed\"", "BaseOS", "gpu"),
         ("zstd", "`.run` içeriğini açar", "BaseOS", "gpu"),
         ("xz", "`.run` içeriğini açar", "BaseOS", "gpu"),
-        ("bzip2", "nvidia-persistenced birim örneğini açar", "BaseOS", "pdyok"),
         ("gcc", "çekirdek modülünü derler", "AppStream", "gpu"),
         ("make", "çekirdek modülünü derler", "BaseOS", "gpu"),
         ("elfutils-libelf-devel", "modül derlemesi", "BaseOS / AppStream", "gpu"),
@@ -34,6 +33,10 @@ PAKET = [
         ("lvm2", "VG / LV", "BaseOS", "raid"),
         ("xfsprogs", "xfs dosya sistemi", "BaseOS", "raid"),
         ("nvme-cli", "disk sağlığı (`nvme smart-log`)", "BaseOS", ""),
+    ]),
+    ("Persistence", [
+        ("nvidia-persistenced", "GPU ayarını açılışta kalıcı yapan servis; sürücüyle AYNI sürüm", "NVIDIA deposu", "pdyok"),
+        ("libnvidia-cfg", "nvidia-persistenced'in istediği kitaplık; AYNI sürüm", "NVIDIA deposu", "pdyok"),
     ]),
     ("NVSwitch / NVLink", [
         ("nvidia-fabricmanager", "GPU'lar arası bağlantı; sürücüyle AYNI sürüm", "NVIDIA deposu", "nvswitch"),
@@ -417,13 +420,13 @@ def belge(veri, baslik, ek, haric=None):
         sur = sorted({d["surucu"] for d in iyi.values() if d["surucu"]})
         out += ["### NVIDIA kurulum sırası", ""]
         out += sekil("akis", ["1 Paketler // kernel-devel dahil | 2 /models // RAID10 + xfs | 3 Sürücü // .run, açık modül | 4 Fabric Manager // aynı sürüm | "
-                              "5 NVLSM + IB // yalnız B300 | 6 Persistence // systemd birimi | 7 Servisler // enable --now | 8 Reboot | 9 Doğrulama // GPU, fabric"])
+                              "5 NVLSM + IB // yalnız B300 | 6 Persistence // aynı sürüm rpm | 7 Servisler // enable --now | 8 Reboot | 9 Doğrulama // GPU, fabric"])
         if len(sur) == 1:
             out += ["```bash", "sh /models/nvidia/NVIDIA-Linux-x86_64-%s.run --kernel-module-type=open --no-install-compat32-libs --silent" % sur[0],
                     "dnf install -y /models/nvidia/nvidia-fabricmanager-%s-1.x86_64.rpm" % sur[0]]
             if any(b300(d) for d in iyi.values()):
                 out += ["dnf install -y nvlsm infiniband-diags libibumad", "modprobe ib_umad && echo ib_umad > /etc/modules-load.d/ib_umad.conf"]
-            out += ["tar -xjf /usr/share/doc/NVIDIA_GLX-1.0/samples/nvidia-persistenced-init.tar.bz2 -C /tmp", "/tmp/nvidia-persistenced-init/install.sh"]
+            out += [pd_komut(sur[0])]
             out += ["systemctl enable --now nvidia-persistenced nvidia-fabricmanager", "```", ""]
         elif sur:
             out += ["> [sorun] Sürücü sürümü sunucular arasında farklı: %s" % ", ".join(sur), ""]
@@ -445,6 +448,11 @@ def belge(veri, baslik, ek, haric=None):
     return "\n".join(out + ek_oku(ek)) + "\n"
 
 
+def pd_komut(surum):
+    """Persistence paketi, sürücüyle aynı sürüm (saha 2026-12-25; rhel-gpu-surucu/run-kurulum.md adım 6)."""
+    return "dnf install -y " + " ".join("/models/nvidia/%s-%s-1.el9.x86_64.rpm" % (p, surum) for p in ("libnvidia-cfg", "nvidia-persistenced"))
+
+
 def kapatma(iyi):
     """Ölçülen eksiğin komutu — yalnız gerçekten eksik olan sunucular için (değişiklik: onayla, önce tek sunucu)."""
     pd = [h for h, d in iyi.items() if d["pci"] and d["surucu"] and d["pd"] != "active/enabled"]
@@ -453,9 +461,8 @@ def kapatma(iyi):
         return []
     out = ["### Eksikleri kapatma", "", "Değişikliktir: onayla, önce tek sunucuda uygulanır.", ""]
     if pd:
-        bz = [h for h in pd if not paket_bul(iyi[h], "bzip2")]
-        out += ["**Persistence kalıcı olsun** — %s" % ", ".join(pd), "", "```bash"] + (["dnf install -y bzip2"] if bz else []) + [
-            "tar -xjf /usr/share/doc/NVIDIA_GLX-1.0/samples/nvidia-persistenced-init.tar.bz2 -C /tmp", "/tmp/nvidia-persistenced-init/install.sh",
+        rpm = [pd_komut(s) for s in sorted({iyi[h]["surucu"] for h in pd if not paket_bul(iyi[h], "nvidia-persistenced")})]
+        out += ["**Persistence kalıcı olsun** — %s" % ", ".join(pd), "", "```bash"] + rpm + [
             "systemctl enable --now nvidia-persistenced", "```", ""]
     if md:
         out += ["**RAID kaydı** — %s" % ", ".join(md), "", "```bash", "mdadm --detail --scan >> /etc/mdadm.conf", "```", "",

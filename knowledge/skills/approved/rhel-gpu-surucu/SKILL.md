@@ -81,7 +81,7 @@ Sonra **reboot** → §4 doğrulama. Yerel repo yolunda önce `dnf install ./nvi
   **kurumda `/tmp` noexec (Alp)** → `--tmpdir` şart ("/tmp … mounted with noexec" — CUDA guide). Kaldırma: `/usr/local/cuda-X.Y/bin/cuda-uninstaller`.
 - **Sürücü `.run` ile kurulum (B300/H200, kurumun yolu — saha 2026-12-23): `run-kurulum.md` reçetesini izle, uygulama
   `sablon/nvidia-run-kurulum.yaml` + `uygula.sh` (kontrol → ilk → kalan).** Özet: ön koşul (`tar`, `kernel-devel-$(uname -r)`, gcc, make) →
-  `--kernel-module-type=open --no-install-compat32-libs --silent` → Fabric Manager rpm → `nvidia-persistenced` birimi → başlat → doğrula →
+  `--kernel-module-type=open --no-install-compat32-libs --silent` → Fabric Manager rpm → `nvidia-persistenced` + `libnvidia-cfg` rpm (aynı sürüm) → başlat → doğrula →
   reboot → yeniden doğrula. Bilinen tuzaklar (Extraction failed = `tar` yok · "No devices" = kapalı modül → kaldır/yeniden kur · uydurma
   bayraklar · persistence Off · kopya yasak) reçetedeki tabloda.
 

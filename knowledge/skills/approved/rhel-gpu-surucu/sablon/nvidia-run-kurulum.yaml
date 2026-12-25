@@ -3,6 +3,7 @@
 # saha 2026-12-23 B300). İş dizinine kopyala, değerleri ver, uygula.sh ile koş:
 #   bash $B/ansible/uygula.sh kontrol <iş>/NN-nvidia-run.yaml <iş>/hosts.ini <sunucular> -- \
 #     -e surucu_surum=580.82.07 -e gpu_sayisi=8 [-e fm_rpm=/models/nvidia/nvidia-fabricmanager-580.82.07-1.x86_64.rpm] [-e reboot_dogrula=true]
+#     persistence paketi (önerilen; .run birimi kurmaz): -e '{"persistenced_paketler":["/models/nvidia/libnvidia-cfg-580.82.07-1.el9.x86_64.rpm","/models/nvidia/nvidia-persistenced-580.82.07-1.el9.x86_64.rpm"]}'
 # Dosyalar ÖNCEDEN /models/nvidia/ altında (kontrol makinesinden copy/rsync). Sunucudan sunucuya kopya yok.
 # Kurulum/reboot iş yükünü düşürür — canlı node'da drain + yetki. Hata gizlenmez (ignore_errors yok).
 
@@ -15,6 +16,7 @@
   vars:
     surucu_run: "/models/nvidia/NVIDIA-Linux-x86_64-{{ surucu_surum }}.run"
     fm_rpm: ""
+    persistenced_paketler: []    # libnvidia-cfg + nvidia-persistenced, sürücüyle AYNI sürüm (dosya yolu ya da depo adı-sürüm); boşsa NVIDIA örneği (bzip2 ister)
     fabric_paketler: []          # B300: depodan, ör. ["libnvidia-nscq-580.82.07", "libnvsdm-580.82.07", "nvlsm"] (run-kurulum.md B300)
     ib_umad: false               # B300: libibumad + infiniband-diags + ib_umad modülü (kalıcı)
     reboot_dogrula: false
@@ -68,10 +70,11 @@
           - o.arac_gcc == 'var'
           - o.arac_make == 'var'
           - o.kernel_devel == 'var'
-          - (o.pd_birim | int > 0) or o.arac_bzip2 == 'var'
+          - (o.pd_birim | int > 0) or (persistenced_paketler | length > 0) or o.arac_bzip2 == 'var'
+          - persistenced_paketler | reject('search', surucu_surum | regex_escape) | list | length == 0
         fail_msg: >-
           Eksik: {{ once.stdout_lines | select('search', '=yok$') | list }} — paket playbook'una ekle (tar, gcc, make, elfutils-libelf-devel, bzip2,
-          kernel-devel-{{ o.cekirdek }}); sürümsüz kernel-devel YAZMA. "Extraction failed" = tar yok (saha 2026-12-23).
+          kernel-devel-{{ o.cekirdek }}); sürümsüz kernel-devel YAZMA. persistenced_paketler sürümü sürücüyle ({{ surucu_surum }}) aynı olmalı. "Extraction failed" = tar yok (saha 2026-12-23).
 
     - name: Karar
       ansible.builtin.set_fact:
@@ -83,7 +86,7 @@
         msg: >-
           önce: sürüm={{ o.surum or '-' }} lisans={{ o.lisans or '-' }} gpu={{ o.gpu }} fm={{ o.fm }} persistenced={{ o.pd }} →
           {{ 'sürücü DOĞRU, dokunulmayacak' if dogru_kurulu else (('kaldır + reboot + ' if yanlis_kurulu else '') ~ 'kur (açık modül)') }}
-          · FM {{ 'rpm kurulacak' if fm_rpm | length > 0 else 'rpm verilmedi' }} · persistence birimi {{ 'var' if o.pd_birim | int > 0 else 'kurulacak' }}
+          · FM {{ 'rpm kurulacak' if fm_rpm | length > 0 else 'rpm verilmedi' }} · persistence birimi {{ 'var' if o.pd_birim | int > 0 else ('paketten kurulacak' if persistenced_paketler | length > 0 else 'kurulacak') }}
 
     - name: Yanlış kurulumu kaldır (kapalı modül / başka sürüm)
       ansible.builtin.command: "sh {{ surucu_run }} --uninstall --silent"
@@ -136,7 +139,14 @@
         state: present
       when: fabric_paketler | length > 0
 
-    - name: nvidia-persistenced birimi yoksa — NVIDIA'nın kendi örneğiyle kur
+    - name: Persistence paketi (nvidia-persistenced + libnvidia-cfg, sürücüyle aynı sürüm)
+      ansible.builtin.dnf:
+        name: "{{ persistenced_paketler }}"
+        state: present
+        disable_gpg_check: true
+      when: persistenced_paketler | length > 0
+
+    - name: nvidia-persistenced birimi yoksa ve paket verilmediyse — NVIDIA'nın kendi örneğiyle kur
       ansible.builtin.shell: |
         set -o pipefail
         test -f /usr/share/doc/NVIDIA_GLX-1.0/samples/nvidia-persistenced-init.tar.bz2
@@ -146,7 +156,7 @@
       args:
         executable: /bin/bash
         creates: /etc/systemd/system/nvidia-persistenced.service
-      when: o.pd_birim | int == 0
+      when: o.pd_birim | int == 0 and persistenced_paketler | length == 0
 
     - name: Servisleri aç ve başlat (enable başlatmaz — enable + started)
       ansible.builtin.systemd_service:

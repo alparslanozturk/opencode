@@ -6,6 +6,12 @@
 > içinde fonksiyon oldu. Aşağıdaki eski kayıtlarda geçen `alp-*`, `oc-*`, `01/02/03-*` ve önceki
 > `kur.sh` anlamları **tarihseldir** — o günkü durumu anlatır.
 
+## 2026-12-25 (4) — persistence paketten kurulur
+
+- **Saha:** B300/H200'de `nvidia-persistenced` + `libnvidia-cfg` RPM'i (sürücüyle aynı sürüm) kuruldu, GPU persistence açılışta açık geliyor (Alp). Reçete,
+  şablon (`persistenced_paketler`) ve kurulum belgesi artık önce bu yolu kullanır; `bzip2` + örnek arşiv yedek yol. Şablon, paket sürümü sürücüden
+  farklıysa durur; sürücü doğruysa ona dokunmaz.
+
 ## 2026-12-25 (3) — fare tekerleği işi bırakıldı
 
 - **Fare hep kapalı** (Alp: tekerlek çalışmıyor, "komple çıkar"). `ALP_TUI_FARE` seçeneği ve `ocm` kısayolu kaldırıldı; `./kur.sh` eski kurulumun

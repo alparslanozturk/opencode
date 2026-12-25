@@ -381,6 +381,15 @@ if command -v ansible-playbook > /dev/null; then
   printf '%s\n' "echo cekirdek=5.14; echo arac_tar=yok; echo arac_gcc=var; echo arac_make=var; echo arac_bzip2=var; echo kernel_devel=yok; echo pd_birim=1" > nr-durum.sh
   ansible-playbook -i localhost, -c local "$NR" --check -e "{\"surucu_surum\":\"580.82.07\",\"gpu_sayisi\":8,\"surucu_run\":\"$CALISMA/nr.run\",\"ansible_python_interpreter\":\"/usr/bin/python3\",\"durum_oku\":\"bash $CALISMA/nr-durum.sh\"}" > nr4.txt 2>&1
   icerir "nvidia-run: tar/kernel-devel yoksa ön koşulda durur" nr4.txt "arac_tar=yok"
+  # saha 2026-12-25: persistence paketi (nvidia-persistenced + libnvidia-cfg) — bzip2 gerekmez, sürüm sürücüyle aynı olmalı
+  nrp() { printf '%s\n' "echo cekirdek=5.14; echo arac_tar=var; echo arac_gcc=var; echo arac_make=var; echo arac_bzip2=yok; echo kernel_devel=var; echo surum=580.82.07; echo 'lisans=Dual MIT/GPL'; echo gpu=8; echo pd_birim=0; echo fm=active; echo pd=inactive; echo pm_kapali=8" > nr-durum.sh
+    ansible-playbook -i localhost, -c local "$NR" --check -e "{\"surucu_surum\":\"580.82.07\",\"gpu_sayisi\":8,\"surucu_run\":\"$CALISMA/nr.run\",\"ansible_python_interpreter\":\"/usr/bin/python3\",\"durum_oku\":\"bash $CALISMA/nr-durum.sh\",\"persistenced_paketler\":[$1]}" 2>&1; }
+  nrp '"/x/libnvidia-cfg-580.82.07-1.el9.x86_64.rpm","/x/nvidia-persistenced-580.82.07-1.el9.x86_64.rpm"' > nr5.txt
+  icerir "nvidia-run: persistence paketten, sürücüye dokunmaz, bzip2 istemez" nr5.txt "dokunulmayacak · FM rpm verilmedi · persistence birimi paketten kurulacak"
+  nrp '"/x/nvidia-persistenced-570.10-1.el9.x86_64.rpm"' > nr6.txt
+  icerir "nvidia-run: persistence paketi başka sürümse durur" nr6.txt "aynı olmalı"
+  nrp '' > nr7.txt
+  icerir "nvidia-run: paket yok + bzip2 yok → durur" nr7.txt "arac_bzip2=yok"
 fi
 
 baslik "karne.py (Alp 2026-12-22: tek sayfa — beceri + kitaplık; davranış sonuç dosyasından)"
@@ -1325,14 +1334,14 @@ def uret(ad, n, yedek, os_i, eksik):
         bd.append({"name": a, "size": "3.5T", "type": "disk", "fstype": "linux_raid_member", "mountpoints": [None], "children": [
             {"name": "md0", "size": "14T", "type": "raid10", "mountpoints": [None], "children": [lv]}]})
         md.append(" %d 259 %d %s %s /dev/%s" % (j, j, j if j < n else "-", "active sync set-A" if j < n else "spare", a)); j += 1
-    pk = "tar=1 zstd=1 xz=1 bzip2=1 gcc=1 make=1 elfutils-libelf-devel=1 kernel-headers=1 mdadm=1 lvm2=1 xfsprogs=1 infiniband-diags=1 libibumad=1 nvidia-fabricmanager=580.82.07-1 "
+    pk = "tar=1 zstd=1 xz=1 bzip2=1 gcc=1 make=1 elfutils-libelf-devel=1 kernel-headers=1 mdadm=1 lvm2=1 xfsprogs=1 infiniband-diags=1 libibumad=1 nvidia-fabricmanager=580.82.07-1 nvidia-persistenced=580.82.07-1 libnvidia-cfg=580.82.07-1 "
     pk += "kernel-devel=5.14.0-999.el9 " if eksik else "nvlsm=1 kernel-devel=%s " % K
     t = dict(model="Ornek", os='"RHEL 9.4"', cekirdek=K + ".x86_64", ip="169.254.1.2 192.0.2.11 10.42.0.1", ipyol="" if eksik else "src 192.0.2.11", acilis="2026-12-24 10:22:01", kok="2", sep="" if eksik else "sdcss-14.3-1", sep_surec="4", xdr="inactive", twistlock="1", fmister="nvlsm;infiniband-diags;", cpu="224", ram="MemTotal: 2113000000 kB", lsblk=json.dumps({"blockdevices": bd}),
              md=";".join(md) + ";", mdconf="ARRAY /dev/md0;", fstab="UUID=x /models xfs defaults 0 0;", paket=pk, pci="8", gpu="NVIDIA B300, 288000 MiB;" * 8, pm="Enabled;" * 8,
              surucu="NVRM version: NVIDIA UNIX Open Kernel Module for x86_64  580.82.07  Release Build", lisans="Dual MIT/GPL",
              fabric="Fabric; State : Completed; Status : Success;", fm="active/enabled", pd="inactive/not-found" if eksik else "active/enabled", rke2="active/inactive", saat="Leap status : Normal", ipa="/etc/ipa/default.conf")
     if eksik:
-        t["mdconf"] = ""; t["paket"] = pk.replace("bzip2=1 ", "")
+        t["mdconf"] = ""; t["paket"] = pk.replace("nvidia-persistenced=580.82.07-1 ", "")
     json.dump({"rc": 0, "stdout": "\n".join("%s=%s" % x for x in t.items())}, open("kbel/" + ad, "w"))
 uret("kb1", 8, 0, 0, False); uret("kb2", 8, 0, 4, False); uret("kb3", 14, 2, 2, True)
 json.dump({"unreachable": True}, open("kbel/kb4", "w"))
@@ -1365,6 +1374,8 @@ icerir "kurulum-belgesi: son açılış (reboot kanıtı)" kbel.md "| Son açıl
 icerir "kurulum-belgesi: FM paketinin istedikleri ölçülür" kbel.md "infiniband-diags, nvlsm — dnf bunları birlikte kurar"
 icerir "kurulum-belgesi: eksik RAID kaydının komutu" kbel.md "**RAID kaydı** — kb3"
 icerir "kurulum-belgesi: persistence komutu yalnız eksik sunucuda" kbel.md "**Persistence kalıcı olsun** — kb3"
+icerir "kurulum-belgesi: persistence paketi eksik (saha 2026-12-25)" kbel.md "NVIDIA deposu | 580.82.07-1 | EKSİK — kb3 |"
+icerir "kurulum-belgesi: persistence paket komutu sürücüyle aynı sürüm" kbel.md "dnf install -y /models/nvidia/libnvidia-cfg-580.82.07-1.el9.x86_64.rpm /models/nvidia/nvidia-persistenced-580.82.07-1.el9.x86_64.rpm"
 python3 -I "$KB" komut gpu h.ini > kbk.txt; icermez "kurulum-belgesi: komutta Jinja'ya takılacak {{ yok" kbk.txt "{{"
 if command -v ansible > /dev/null 2>&1; then
   python3 -I "$KB" komut localhost, localhost, | head -1 | sed -e 's/ -b / -c local /' -e 's#isler/cikti/filo/belge#kb-ans#' > kba.sh; sh kba.sh > /dev/null 2>&1

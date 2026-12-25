@@ -14,7 +14,7 @@
 | 3 | Yanlış kurulum varsa **kaldır** | `sh <run> --uninstall --silent` → **reboot** (eski modül bellekten çıksın) |
 | 4 | **Kur** | `sh <run> --kernel-module-type=open --no-install-compat32-libs --silent` (`-M=open` kısa hali; 32-bit hesaplama sunucusunda gerekmez, `--silent`'te varsayılan kurulur) |
 | 5 | **Fabric Manager** (NVSwitch'li HGX: H200/B300) | `dnf localinstall /models/nvidia/nvidia-fabricmanager-<sürüm>-1.x86_64.rpm -y` — sürüm sürücüyle **aynı** (FM guide). B300 ek: NVLSM, DOCA-OFED, `libibumad`, `infiniband-diags` |
-| 6 | **Persistence kalıcı** | `nvidia-smi -pm 1` reboot'ta kaybolur. `.run` systemd birimi kurmaz (saha: `nvidia-persistenced.service` yoktu) → NVIDIA'nın kendi örneği: `tar -xjf /usr/share/doc/NVIDIA_GLX-1.0/samples/nvidia-persistenced-init.tar.bz2 -C /tmp && /tmp/nvidia-persistenced-init/install.sh` (yol ve `install.sh --help` sunucuda doğrulanır; `bzip2` gerekir) |
+| 6 | **Persistence kalıcı** | `nvidia-smi -pm 1` reboot'ta kaybolur. `.run` systemd birimi kurmaz (saha: `nvidia-persistenced.service` yoktu) → **NVIDIA paketi, sürücüyle aynı sürüm (saha 2026-12-25, çalıştı):** `dnf install -y /models/nvidia/libnvidia-cfg-<sürüm>-1.el9.x86_64.rpm /models/nvidia/nvidia-persistenced-<sürüm>-1.el9.x86_64.rpm` (birim paketten gelir; elle birim yazma, sunucudan sunucuya kopyalama). Paket yoksa yedek yol, NVIDIA'nın kendi örneği: `tar -xjf /usr/share/doc/NVIDIA_GLX-1.0/samples/nvidia-persistenced-init.tar.bz2 -C /tmp && /tmp/nvidia-persistenced-init/install.sh` (yol ve `install.sh --help` sunucuda doğrulanır; `bzip2` gerekir) |
 | 7 | **Servisler** | `systemctl enable --now nvidia-persistenced nvidia-fabricmanager` (yalnız `enable` başlatmaz — saha: FM `enabled` ama `inactive (dead)`) |
 | 8 | **Doğrula** | `nvidia-smi -L` = N · `modinfo nvidia \| grep license` = `Dual MIT/GPL` · `nvidia-smi --query-gpu=persistence_mode --format=csv,noheader` hepsi `Enabled` · `systemctl is-active nvidia-fabricmanager nvidia-persistenced` = active · `nvidia-smi -q -i 0 \| grep -i -A2 fabric` (State Completed / Status Success) |
 | 9 | **Reboot → 8'i yeniden** | Kalıcılığın kanıtı: reboot sonrası aynı sonuç. Olmadıysa "kuruldu" denmez |
@@ -51,5 +51,10 @@ Satellite'ta depo → Content View'a ekle, yayınla → sunucuda `subscription-m
 
 - `.run` modülü **o anki çekirdeğe** kurar: çekirdek güncellemesinden sonra 1 → 4 yeniden (ya da Satellite deposundan `kmod-nvidia-open-dkms`
   yoluna geçilir — DKMS çekirdekle yeniden derler; SKILL §1).
+- **`nvidia-persistenced` RPM'i `.run` sürücüsünün üstüne** (paket içeriği 2026-12-25'te okundu): yalnız `libnvidia-cfg` ister, sürücü paketi istemez. İki
+  dosya `.run`'ınkiyle aynı yoldadır (`/usr/bin/nvidia-persistenced`, `/usr/lib64/libnvidia-cfg.so.<sürüm>`) → sürüm **aynı** olmalı: önce
+  `cat /proc/driver/nvidia/version`. Sürücü yükseltilince iki RPM de aynı sürüme çıkarılır; `.run --uninstall` bu dosyaları da silebilir (ölçülmedi) →
+  sonra RPM'ler `dnf reinstall`. Kaynak: CUDA deposu `rhel9/x86_64` (Satellite'taki aynası).
+  Yalnız persistence eksikse de aynı şablon koşulur (`persistenced_paketler`): doğru kurulu sürücüye dokunmaz; tek komutla (ad-hoc) dağıtma.
 - CUDA host'a kurulmaz: Kubernetes'te GPU Operator getirir (Alp, 2026-12-23).
 - Kurulum ve reboot iş yükünü düşürür — canlı node'da drain + yetki (SKILL "Yapmayacakların").

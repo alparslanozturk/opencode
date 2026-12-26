@@ -90,6 +90,13 @@ CA'sız replikada da `ipa-server-certinstall` ve `ipa-cacert-manage install` ça
 yalnız `ipa-cacert-manage renew`'da). Kurum: üç sunucu CA'lı → replikada `--setup-ca` her zaman. Okuma: `ipa server-role-find --role 'CA server'` /
 `--role 'DNS server'`; eski denemeden named kalmış mı: `systemctl is-active named`.
 
+## 1b. Kurulum parolaları (FreeIPA kaynağı `ipaserver/install/server/install.py` + `kerberos.ldif`, 2026-12-26; Alp: 6 karakterde kurulum takıldı)
+
+İki ayrı parola sorulur: **Directory Manager** (LDAP'ın en yetkili hesabı — "LDAP parolası"; certinstall, `/root/cacert.p12`) ve **IPA admin** (`kinit admin`, web
+arayüzü, replika). İkisi de **en az 8 karakter**, yalnız ASCII (Türkçe harf yok), `\` yok; DM en çok 63, başı/sonu boşluksuz. `*` olur, komut satırında tek tırnak
+içinde. Aynı olabilir (kurulum karşılaştırmaz), hesaplar yine ayrıdır; üretimde farklı öner. Varsayılan politika: admin ömrü 90 gün, 6 hatalı denemede kilit
+(`ipa pwpolicy-show`). Parolayı kullanıcı girer; sen üretme, sorma, dosyaya yazma — yalnız kuralı kurulumdan **önce** söyle.
+
 ## 2a. Topoloji — ana merkez 2 + DRC 1 (Alp, 2026-10-25)
 
 Kurum düzeni: ana merkezde (`s…`) 2, DRC'de (`d…`) 1 IdM sunucusu — ad kalıbı `engine/AGENTS.md` "Sunucu adı → ortam".

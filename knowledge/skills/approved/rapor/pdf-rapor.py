@@ -324,7 +324,7 @@ def ciz(ogeler, font, kalin, boyut, yatay):
             if t in ("metin", "kutu"):
                 gerek += 12
                 continue
-            gerek += sekil_boyu(v[0], v[1], boyut - 1.5) + 2 if t == "sekil" else 18
+            gerek += sekil_boyu(v[0], v[1], boyut - 1.5) + 2 if t == "sekil" else max(18, min(len(v), 12) * (lh + 0.4) + 4) if t == "kod" else 18
             break
         if gerek < pdf.eph and pdf.get_y() + gerek > pdf.h - pdf.b_margin:
             pdf.add_page()
@@ -342,7 +342,10 @@ def ciz(ogeler, font, kalin, boyut, yatay):
         elif tur == "kod":
             pdf.set_font("g", "", boyut - 0.5)
             pdf.set_fill_color(240, 242, 245)
-            for s in kod_satirlari(pdf, v or [""], W - 4):
+            ks = kod_satirlari(pdf, v or [""], W - 4)
+            if len(ks) <= 12 and pdf.will_page_break(len(ks) * (lh + 0.4)):  # kısa komut bloğu iki sayfaya bölünmez
+                pdf.add_page()
+            for s in ks:
                 pdf.cell(W, lh + 0.4, "  " + s, fill=True, new_x="LMARGIN", new_y="NEXT")
             pdf.ln(lh * 0.5)
         elif tur == "baslik":

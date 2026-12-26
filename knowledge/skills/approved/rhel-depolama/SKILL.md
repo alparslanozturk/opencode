@@ -203,7 +203,9 @@ gelir. Son taramanın bulduğu tutarsızlık:
 
 **Uyarı servisi:** `systemctl is-active mdmonitor` — RHEL 9'da **`/etc/mdadm.conf` yoksa hiç başlamaz**
 (`ConditionPathExists`), düşen disk sessiz kalır. Dosya varsa `--syslog` ile koşar: olaylar journal'a yazılır
-(`journalctl -u mdmonitor`), `MAILADDR` yalnız e-posta içindir (paket + çalıştırma, 2026-12-26). Eksikse düzeltme: §8b
+(`journalctl -u mdmonitor`), `MAILADDR` yalnız e-posta içindir (paket + çalıştırma, 2026-12-26). **Kendiliğinden kimseye haber gitmez** →
+Prometheus uyarısı öner (Node Exporter `mdadm` toplayıcısı varsayılan açık): `node_md_disks{state="failed"} > 0` ve
+`node_md_disks_required - ignoring(state) node_md_disks{state="active"} > 0` (node-mixin). İnsana verilecek belge: `knowledge/belgeler/raid10-models.md`. Eksikse düzeltme: §8b
 `sablon/mdadm-kayit.yaml` (değişiklik, onay ekranı).
 
 **Her diskin kendi sağlığı (NVMe):**

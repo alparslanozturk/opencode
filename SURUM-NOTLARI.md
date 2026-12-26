@@ -6,6 +6,11 @@
 > içinde fonksiyon oldu. Aşağıdaki eski kayıtlarda geçen `alp-*`, `oc-*`, `01/02/03-*` ve önceki
 > `kur.sh` anlamları **tarihseldir** — o günkü durumu anlatır.
 
+## 2026-12-26 (3) — `knowledge/belgeler/`: ekiplere verilen PDF'ler
+
+- `raid10-models` (yapı, kontrol, uyarı, disk arızası) ve `gpu-yukseltme` (sıra, sürümler, görevler, DevOps mesajı): `.md` kaynak + PDF. `mdmonitor` yalnız günlüğe yazar,
+  haber için Prometheus kuralı belgede. `pdf-rapor.py` kısa komut bloğunu iki sayfaya bölmez, başlığını yalnız bırakmaz.
+
 ## 2026-12-26 (2) — RAID kaydı + disk izleme, GPU yükseltme sırası
 
 - **RAID:** kurulu dizide `/etc/mdadm.conf` yoksa RHEL 9'da `mdmonitor` hiç başlamaz (paketin birimi `ConditionPathExists` ister; AlmaLinux 9 kabında görüldü) → düşen

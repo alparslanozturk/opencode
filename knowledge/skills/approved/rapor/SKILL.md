@@ -65,6 +65,8 @@ Yeni işte `is-kaydi.py liste <sözcük>` ile eski benzer iş bulunur, `plan.md`
 
 ## Kurulum belgesi — sunucu kurulumu / teslim (Alp, 2026-12-25)
 
+**Hazır belgeler** (RAID 10, GPU yükseltme rehberi): `/root/ai/opencode/knowledge/belgeler/` — istenirse yeniden yazma, PDF'i ver; güncelleme yolu oradaki `README.md`.
+
 Disk yapısı, RAID, paketler, sürücü ve durum tablosu **yazılmaz, ölçülür**: `rapor/kurulum-belgesi.py`. Adımlar, elle yazılacak bölümler ve
 yazım kuralları: `/root/ai/opencode/knowledge/skills/approved/rapor/kurulum-belgesi.md` — belgeye başlamadan **oku**.
 

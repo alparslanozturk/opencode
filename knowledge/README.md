@@ -15,6 +15,7 @@ Bu dizin **motor değil, hafızadır**. Motor (opencode + Qwen) değişebilir; b
 | `operations-notes/` | Gündelik operasyon notları, ortam künyeleri | `envanter-kaynaklari.md` |
 | `architecture/` | Mimari anlatım + kararlar (ADR) + danışma kayıtları | `decisions/0001-....md` |
 | `policy/` | Politika belgeleri: tehdit modeli, izin matrisi, audit formatı | `PERMISSION-MATRIX.md` |
+| `belgeler/` | Ekiplere verilen belgeler: `.md` kaynak + PDF (RAID 10, GPU yükseltme) | `gpu-yukseltme.pdf` |
 | `roadmap/` | Backlog · planlanan özellikler · fikirler · haftalık raporlar | `backlog.md` |
 
 ## Beceri yaşam döngüsü (onay kapısı)

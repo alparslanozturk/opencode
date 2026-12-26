@@ -3,6 +3,8 @@
 > Alp, 2026-12-26: "OS upgrade'i, driver upgrade'i yaparken kime söyleyeceğiz, CUDA en az hangi sürüm, hangisi önce?" Sürümler NVIDIA belgelerinden okundu
 > (2026-12-26; kaynaklar sonda). Sahada bu sırayla uçtan uca **denenmedi**. Küme uyumu her seferinde `surum-uyum/uyum.py` ile ölçülür.
 
+İnsana/ekibe verilecek hali: `/root/ai/opencode/knowledge/belgeler/gpu-yukseltme.md` + PDF — sürüm değişince ikisi birlikte güncellenir.
+
 ## 1. Akılda kalacak kural
 
 **Sürücü önce yükselir, CUDA sonra.** Yeni sürücü eski CUDA'yı çalıştırır; eski sürücü yeni ana sürüm CUDA'yı çalıştırmaz. Bu yüzden OS ve sürücü

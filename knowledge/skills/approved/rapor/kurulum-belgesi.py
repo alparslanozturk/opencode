@@ -60,6 +60,7 @@ UZAK = (
     'echo lsblk8=$(lsblk -J -e 7,11 -o ' + LSBLK % "MOUNTPOINT" + ' 2>/dev/null | tr -d "\\n"); '
     'echo md=$(mdadm --detail /dev/md[0-9]* 2>/dev/null | tr "\\n" ";"); '
     'echo mdconf=$(grep "^ARRAY" /etc/mdadm.conf 2>/dev/null | tr "\\n" ";"); '
+    'echo mdmon=$(systemctl is-active mdmonitor); '
     'echo fstab=$(grep -v "^#" /etc/fstab | tr "\\n" ";"); '
     'echo paket=$(rpm -qa --qf "%{NAME}=%{VERSION}-%{RELEASE} " ' + " ".join('"%s*"' % p[0] for _, g in PAKET for p in g) + '); '
     'echo pci=$(lspci -d 10de: 2>/dev/null | grep -cE "3D|VGA"); '
@@ -115,7 +116,7 @@ def baglama(d):
 
 def duzelt(h):
     g = lambda k: (h.get(k) or "").strip()  # noqa: E731
-    d = {k: g(k) for k in ("model", "cekirdek", "cpu", "lisans", "fm", "pd", "ipa", "mdconf", "fstab", "acilis", "kok", "sep", "sep_surec", "xdr", "twistlock")}
+    d = {k: g(k) for k in ("model", "cekirdek", "cpu", "lisans", "fm", "pd", "ipa", "mdconf", "mdmon", "fstab", "acilis", "kok", "sep", "sep_surec", "xdr", "twistlock")}
     d["os"] = g("os").strip('"')
     d["ip"] = g("ipyol").replace("src", "").strip() or next((x for x in g("ip").split() if not x.startswith(("169.254.", "127."))), "")
     d["fmister"] = sorted({x.split()[0] for x in g("fmister").split(";") if x.strip()})
@@ -290,6 +291,7 @@ def denetimler(d):
     ekle("RAID sağlıklı", not sorun and not senk, "; ".join("%s %s %s" % (m["ad"], m.get("State", "?"), m.get("Resync Status", "")) for m in sorun or senk).strip(),
          bool(d["md"]), bak=not sorun)
     ekle("RAID kaydı `/etc/mdadm.conf`", bool(d["mdconf"]), "ARRAY satırı yok", bool(d["md"]), bak=True)
+    ekle("RAID izleme (mdmonitor)", d.get("mdmon") == "active", "servis %s — düşen disk haber verilmez" % (d.get("mdmon") or "ölçülmedi"), bool(d["md"]))
     bagli = {b for disk in d["diskler"] for x, _ in yuru(disk) for b in baglama(x)}
     fst = {s.split()[1] for s in d["fstab"].split(";") if len(s.split()) > 2}
     ekle("`/models` bağlı ve fstab'da", "/models" in bagli and "/models" in fst, "bağlı değil" if "/models" not in bagli else "fstab satırı yok", d["pci"] > 0)
@@ -456,7 +458,7 @@ def pd_komut(surum):
 def kapatma(iyi):
     """Ölçülen eksiğin komutu — yalnız gerçekten eksik olan sunucular için (değişiklik: onayla, önce tek sunucu)."""
     pd = [h for h, d in iyi.items() if d["pci"] and d["surucu"] and d["pd"] != "active/enabled"]
-    md = [h for h, d in iyi.items() if d["md"] and not d["mdconf"]]
+    md = [h for h, d in iyi.items() if d["md"] and (not d["mdconf"] or d.get("mdmon") != "active")]
     if not pd and not md:
         return []
     out = ["### Eksikleri kapatma", "", "Değişikliktir: onayla, önce tek sunucuda uygulanır.", ""]
@@ -465,7 +467,8 @@ def kapatma(iyi):
         out += ["**Persistence kalıcı olsun** — %s" % ", ".join(pd), "", "```bash"] + rpm + [
             "systemctl enable --now nvidia-persistenced", "```", ""]
     if md:
-        out += ["**RAID kaydı** — %s" % ", ".join(md), "", "```bash", "mdadm --detail --scan >> /etc/mdadm.conf", "```", "",
+        out += ["**RAID kaydı** — %s" % ", ".join(md), "", "```bash", "grep -q '^ARRAY' /etc/mdadm.conf 2>/dev/null || mdadm --detail --scan >> /etc/mdadm.conf",
+                "systemctl enable --now mdmonitor", "```", "", "Playbook'u: `rhel-depolama/sablon/mdadm-kayit.yaml`. Kayıt dosyası yoksa disk izleme servisi hiç başlamaz.",
                 "Çalışan diziye dokunmaz, reboot ve `dracut` gerekmez: `/models` kök disk değil, dizi açılışta diskteki bilgiden toplanır.", ""]
     return out
 

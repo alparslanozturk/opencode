@@ -1,6 +1,6 @@
 ---
 name: rhel-gpu-surucu
-description: NVIDIA veri merkezi GPU sürücüsünü (H200, B300, L40S) RHEL host'a kurarken, yükseltirken, kilitlerken ve doğrularken kullan. "nvidia sürücü", "nvidia-open", "kmod-nvidia", "cuda kur", "fabricmanager", "nvlsm", "versionlock" isteklerinde tetiklenir. GPU Operator kuracaksa `rke2-gpu-kurulum`; küme denetimi `rke2-gpu`. Değişikliktir (yetki).
+description: NVIDIA veri merkezi GPU sürücüsünü (H200, B300, L40S) RHEL host'a kurarken, yükseltirken, kilitlerken ve doğrularken kullan. "nvidia sürücü", "nvidia-open", "kmod-nvidia", "cuda kur", "fabricmanager", "nvlsm", "versionlock", "cuda en az", "hangisi önce" isteklerinde tetiklenir. GPU Operator kuracaksa `rke2-gpu-kurulum`; küme denetimi `rke2-gpu`. Değişikliktir (yetki).
 ---
 
 # NVIDIA sürücüsü — RHEL 9/10 host kurulumu
@@ -8,6 +8,8 @@ description: NVIDIA veri merkezi GPU sürücüsünü (H200, B300, L40S) RHEL hos
 Kaynak: NVIDIA *Driver Installation Guide* (docs.nvidia.com/datacenter/tesla/driver-installation-guide, "Last updated Sep 23, 2026") ·
 *CUDA Installation Guide for Linux* · *Fabric Manager User Guide* · R580 sürüm notları (580.196.07, 2026-10-21) — indirme 2026-10-24.
 **(Alp)** kurum · **(genel)** doğrulanmadı → sahada `--help`/belgeyle doğrula. Sürüm uyumu: `surum-uyum` (`uyum.py --gpu-operator … --surucu … --gpu …`).
+
+**Yükseltme sırası · en az CUDA · kime ne söylenir · RHEL ↔ sürücü tablosu → `yukseltme-sirasi.md`** (OS + sürücü + CUDA birlikte konuşuluyorsa önce onu oku).
 
 ## 0. Önce ne var? (okuma — kuruluma başlamadan)
 

@@ -1,0 +1,83 @@
+---
+# ŞABLON — kurulu yazılım RAID'inin kaydı (/etc/mdadm.conf) + disk izleme servisi (rhel-depolama §8b; saha 2026-12-25: 3 B300'de eksikti).
+# Neden: mdmonitor.service "ConditionPathExists=/etc/mdadm.conf" ister (mdadm-4.2-14.el9_4 ve 4.4-4.el9_9 paketinden okundu) → dosya yoksa izleme
+# hiç başlamaz, düşen disk sessiz kalır. E-posta şart değil: servis --syslog ile koşar, olaylar journal'a yazılır.
+# Diziye, dosya sistemine, fstab'a dokunmaz; reboot ve dracut gerekmez. Yeniden koşulursa değişiklik yapmaz (UUID'ye bakar).
+#
+#   bash $B/ansible/uygula.sh kontrol <iş>/NN-mdadm-kayit.yaml <iş>/hosts.ini <sunucular>      # sonra ilk → kalan
+
+- name: "RAID kaydı (mdadm.conf) ve izleme (mdmonitor)"
+  hosts: all
+  become: true
+  gather_facts: false
+  serial: 1
+  max_fail_percentage: 0
+  tasks:
+    - name: Önce — çalışan diziler
+      ansible.builtin.command: mdadm --detail --scan
+      register: dizi
+      changed_when: false
+      check_mode: false
+
+    - name: Yazılım RAID'i var mı
+      ansible.builtin.assert:
+        that: dizi.stdout_lines | select('search', '^ARRAY .*UUID=') | list | length > 0
+        fail_msg: "Çalışan md dizisi yok — bu sunucuda yazılacak kayıt yok (lsblk ile bak; donanım RAID'i olabilir)."
+
+    - name: Önce — kayıt dosyası
+      ansible.builtin.shell: "grep '^ARRAY' /etc/mdadm.conf 2>/dev/null || true"
+      register: kayit
+      changed_when: false
+      check_mode: false
+
+    - name: Eksik satırlar (UUID'ye göre) ve çakışanlar (aynı ad, başka UUID)
+      ansible.builtin.set_fact:
+        eksik: "{{ eksik | default([]) + ([item] if uuid not in kayit.stdout else []) }}"
+        cakisan: "{{ cakisan | default([]) + (kayit.stdout_lines | select('search', '^ARRAY ' ~ (item.split()[1] | regex_escape) ~ '\\s') | reject('search', uuid) | list) }}"
+      vars:
+        uuid: "{{ item | regex_search('UUID=[0-9a-fA-F:]+') }}"
+      loop: "{{ dizi.stdout_lines | select('search', '^ARRAY .*UUID=') | list }}"
+
+    - name: Eski dizinin satırı duruyorsa dur
+      ansible.builtin.assert:
+        that: cakisan | length == 0
+        fail_msg: "/etc/mdadm.conf'ta aynı adla başka dizi yazılı: {{ cakisan }} — eski satır kullanıcı onayıyla silinir, sonra yeniden koş."
+
+    - name: Eksik ARRAY satırını yaz
+      ansible.builtin.lineinfile:
+        path: /etc/mdadm.conf
+        line: "{{ item }}"
+        create: true
+        owner: root
+        group: root
+        mode: "0644"
+        backup: true
+      loop: "{{ eksik }}"
+
+    - name: Disk izleme servisi açık ve çalışıyor
+      ansible.builtin.systemd_service:
+        name: mdmonitor
+        enabled: true
+        state: started
+
+    - name: Sonra — ölçüm
+      ansible.builtin.shell: |
+        grep '^ARRAY' /etc/mdadm.conf
+        echo "mdmonitor=$(systemctl is-active mdmonitor)"
+        grep -A1 '^md' /proc/mdstat || true
+      register: sonra
+      changed_when: false
+      when: not ansible_check_mode
+
+    - name: Doğrula — her dizi kayıtlı, izleme çalışıyor
+      ansible.builtin.assert:
+        that:
+          - (item | regex_search('UUID=[0-9a-fA-F:]+')) in sonra.stdout
+          - "'mdmonitor=active' in sonra.stdout"
+        fail_msg: "Doğrulanmadı: {{ sonra.stdout_lines }} — journalctl -u mdmonitor -n 30"
+      loop: "{{ dizi.stdout_lines | select('search', '^ARRAY .*UUID=') | list }}"
+      when: not ansible_check_mode
+
+    - name: Sonuç
+      ansible.builtin.debug:
+        msg: "{{ inventory_hostname }}: {{ ('kontrol kipi — yazılacak: ' ~ eksik) if ansible_check_mode else (sonra.stdout_lines | join(' | ')) }}"

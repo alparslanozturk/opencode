@@ -70,6 +70,12 @@
         mode: "0644"
         backup: true
 
+    - name: Disk izleme servisi (mdadm.conf yoksa hiç başlamaz; olaylar journal'a yazılır)
+      ansible.builtin.systemd_service:
+        name: mdmonitor
+        enabled: true
+        state: started
+
     - name: VG var mı
       ansible.builtin.command: "vgs {{ vg_ad }}"
       register: vg_var
@@ -130,7 +136,7 @@
       failed_when: false
 
     - name: Sonra — ölçüm
-      ansible.builtin.shell: "set -o pipefail; findmnt -no SOURCE,FSTYPE,OPTIONS {{ bag_nokta }}; grep -A2 '^{{ md_cihaz | basename }}' /proc/mdstat; grep -w {{ bag_nokta }} /etc/fstab; grep '^ARRAY {{ md_cihaz }}' /etc/mdadm.conf"
+      ansible.builtin.shell: "set -o pipefail; findmnt -no SOURCE,FSTYPE,OPTIONS {{ bag_nokta }}; grep -A2 '^{{ md_cihaz | basename }}' /proc/mdstat; grep -w {{ bag_nokta }} /etc/fstab; grep '^ARRAY {{ md_cihaz }}' /etc/mdadm.conf; echo mdmonitor=$(systemctl is-active mdmonitor)"
       register: sonra
       changed_when: false
       check_mode: false

@@ -149,6 +149,8 @@ icerir "solaris-ntp playbook'u denetimden temiz" pd5.txt "rc=0"
 python3 "$B/ansible/playbook-denetim.py" "$B/rhel-depolama/sablon/models-raid10.yaml" > pd6.txt 2>&1
 icermez "RAID10 şablonu: Jinja filtresi (| join) kabuk borusu sayılmaz" pd6.txt "ENGEL"
 icermez "RAID10 şablonu: tekrar uyarısı yok" pd6.txt "tekrar"
+python3 "$B/ansible/playbook-denetim.py" "$B/rhel-depolama/sablon/mdadm-kayit.yaml" > pd6b.txt 2>&1
+icermez "RAID kaydı şablonu denetimden geçer" pd6b.txt "ENGEL"
 cat > pd-b300.yml << 'E'
 - hosts: all
   vars:
@@ -1337,18 +1339,18 @@ def uret(ad, n, yedek, os_i, eksik):
     pk = "tar=1 zstd=1 xz=1 bzip2=1 gcc=1 make=1 elfutils-libelf-devel=1 kernel-headers=1 mdadm=1 lvm2=1 xfsprogs=1 infiniband-diags=1 libibumad=1 nvidia-fabricmanager=580.82.07-1 nvidia-persistenced=580.82.07-1 libnvidia-cfg=580.82.07-1 "
     pk += "kernel-devel=5.14.0-999.el9 " if eksik else "nvlsm=1 kernel-devel=%s " % K
     t = dict(model="Ornek", os='"RHEL 9.4"', cekirdek=K + ".x86_64", ip="169.254.1.2 192.0.2.11 10.42.0.1", ipyol="" if eksik else "src 192.0.2.11", acilis="2026-12-24 10:22:01", kok="2", sep="" if eksik else "sdcss-14.3-1", sep_surec="4", xdr="inactive", twistlock="1", fmister="nvlsm;infiniband-diags;", cpu="224", ram="MemTotal: 2113000000 kB", lsblk=json.dumps({"blockdevices": bd}),
-             md=";".join(md) + ";", mdconf="ARRAY /dev/md0;", fstab="UUID=x /models xfs defaults 0 0;", paket=pk, pci="8", gpu="NVIDIA B300, 288000 MiB;" * 8, pm="Enabled;" * 8,
+             md=";".join(md) + ";", mdconf="ARRAY /dev/md0;", mdmon="active", fstab="UUID=x /models xfs defaults 0 0;", paket=pk, pci="8", gpu="NVIDIA B300, 288000 MiB;" * 8, pm="Enabled;" * 8,
              surucu="NVRM version: NVIDIA UNIX Open Kernel Module for x86_64  580.82.07  Release Build", lisans="Dual MIT/GPL",
              fabric="Fabric; State : Completed; Status : Success;", fm="active/enabled", pd="inactive/not-found" if eksik else "active/enabled", rke2="active/inactive", saat="Leap status : Normal", ipa="/etc/ipa/default.conf")
     if eksik:
-        t["mdconf"] = ""; t["paket"] = pk.replace("nvidia-persistenced=580.82.07-1 ", "")
+        t["mdconf"] = ""; t["mdmon"] = "inactive"; t["paket"] = pk.replace("nvidia-persistenced=580.82.07-1 ", "")
     json.dump({"rc": 0, "stdout": "\n".join("%s=%s" % x for x in t.items())}, open("kbel/" + ad, "w"))
 uret("kb1", 8, 0, 0, False); uret("kb2", 8, 0, 4, False); uret("kb3", 14, 2, 2, True)
 json.dump({"unreachable": True}, open("kbel/kb4", "w"))
 PYB
 printf '# Öğrenilenler\n- ek satırı, nvidia-smi -pm 1\n```bash\n# yorum\n```\n## 9. Kalan işler\n' > kbek.md
 python3 -I "$KB" md kbel --baslik "Deneme" --ek kbek.md --haric "kb5=donanım arızası, kurulmadı" > kbel.md 2> kbel.err
-icerir "kurulum-belgesi: tamam sunucu" kbel.md "> [tamam] **kb1** — 15 / 15 denetim tamam"
+icerir "kurulum-belgesi: tamam sunucu" kbel.md "> [tamam] **kb1** — 16 / 16 denetim tamam"
 icerir "kurulum-belgesi: eksik sunucu tamam sayılmaz" kbel.md "> [sorun] **kb3**"
 icerir "kurulum-belgesi: erişilemeyen belgede söylenir" kbel.md "> [sorun] **kb4** — erişilemedi"
 icerir "kurulum-belgesi: aynı düzen tek çizim (NVMe sırası farklı)" kbel.md "### kb1, kb2"
@@ -1373,6 +1375,8 @@ icerir "kurulum-belgesi: SEP sürümü" kbel.md "| kb1 | sdcss-14.3-1 |"
 icerir "kurulum-belgesi: son açılış (reboot kanıtı)" kbel.md "| Son açılış | 2026-12-24 10:22:01"
 icerir "kurulum-belgesi: FM paketinin istedikleri ölçülür" kbel.md "infiniband-diags, nvlsm — dnf bunları birlikte kurar"
 icerir "kurulum-belgesi: eksik RAID kaydının komutu" kbel.md "**RAID kaydı** — kb3"
+icerir "kurulum-belgesi: mdadm.conf yoksa disk izleme çalışmıyor (2026-12-26)" kbel.md "servis inactive — düşen disk haber verilmez"
+icerir "kurulum-belgesi: RAID komutu izlemeyi de açar" kbel.md "systemctl enable --now mdmonitor"
 icerir "kurulum-belgesi: persistence komutu yalnız eksik sunucuda" kbel.md "**Persistence kalıcı olsun** — kb3"
 icerir "kurulum-belgesi: persistence paketi eksik (saha 2026-12-25)" kbel.md "NVIDIA deposu | 580.82.07-1 | EKSİK — kb3 |"
 icerir "kurulum-belgesi: persistence paket komutu sürücüyle aynı sürüm" kbel.md "dnf install -y /models/nvidia/libnvidia-cfg-580.82.07-1.el9.x86_64.rpm /models/nvidia/nvidia-persistenced-580.82.07-1.el9.x86_64.rpm"

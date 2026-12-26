@@ -6,6 +6,13 @@
 > içinde fonksiyon oldu. Aşağıdaki eski kayıtlarda geçen `alp-*`, `oc-*`, `01/02/03-*` ve önceki
 > `kur.sh` anlamları **tarihseldir** — o günkü durumu anlatır.
 
+## 2026-12-26 (2) — RAID kaydı + disk izleme, GPU yükseltme sırası
+
+- **RAID:** kurulu dizide `/etc/mdadm.conf` yoksa RHEL 9'da `mdmonitor` hiç başlamaz (paketin birimi `ConditionPathExists` ister; AlmaLinux 9 kabında görüldü) → düşen
+  disk sessiz kalır. Yeni `rhel-depolama/sablon/mdadm-kayit.yaml` kaydı yazar, izlemeyi açar, doğrular; diziye dokunmaz. RAID10 kurulum şablonu ve kurulum belgesi de izlemeye bakar.
+- **Yükseltme bilgisi:** `rhel-gpu-surucu/yukseltme-sirasi.md` — sıra (Operator → OS → sürücü → CUDA en son), en az CUDA (H200 11.8, B300 12.9), RHEL ↔ sürücü tablosu,
+  iki hedef, kim ne yapar, uygulama ekibine hazır mesaj, `.run` ↔ Satellite paketi. RHEL verisi 9.9 / 10.3 oldu (2026-11-11). Sahada uçtan uca denenmedi.
+
 ## 2026-12-26 — `portable-ai` opencode'a API sunar
 
 - Amaç sohbet değil opencode (Alp). `ai.sh api` opencode ayarını basar; pencere 131.072. `DINLE=<IP>` ile izinli porttan sunulur: anahtar zorunlu (dosyada, 600),

@@ -151,8 +151,10 @@ diye güncelleme başlamaz. Kullanıcı "yalnız şunu yap" dediyse (ör. "fstab
    `sahibi` "not owned" diyor ve `dkms` boş → sürücü **`.run` ile** kurulu: modül yalnız çalışan çekirdek içindir, `dnf update` onu güncellemez; yeni çekirdekle
    açılınca **GPU'lar görünmez**. Kullanıcıya sor: (A) çekirdek bu turda kalsın → `--exclude='kernel*'`; (B) çekirdek de güncellensin → reboot sonrası aynı
    pencerede `.run` yeniden kurulur (`rhel-gpu-surucu/run-kurulum.md`, yeni çekirdeğin `kernel-devel`'i şart), önce tek sunucu. **İkisinde de** NVIDIA paketleri
-   dışarıda: `--exclude='*nvidia*' --exclude=nvlsm --exclude='libnvsdm*'` — Fabric Manager ve persistenced sürücüyle aynı sürüm kalmalı. Güncelleme günü
-   NVIDIA deposu ekleme/açma; `.run`'dan RPM çıkarılmaz (içinde RPM yok — genel). Küme node'uysa reboot = drain (`rke2-gpu`).
+   dışarıda: `--exclude='*nvidia*' --exclude=nvlsm --exclude='libnvsdm*'` — Fabric Manager ve persistenced sürücüyle aynı sürüm kalmalı.
+   **RHEL ara sürümü de sürücüye bağlı:** kilit yoksa `dnf update` en yeni ara sürüme çıkar (9.9, 2026-11-11) → önce `subscription-manager release --show`;
+   hangi sürücü hangi RHEL'i destekliyor, sıra ve uygulama ekibine mesaj: `rhel-gpu-surucu/yukseltme-sirasi.md`.
+   Güncelleme günü NVIDIA deposu ekleme/açma; `.run`'dan RPM çıkarılmaz (içinde RPM yok — genel). Küme node'uysa reboot = drain (`rke2-gpu`).
 2. **1. reboot** (playbook, onay ekranı) — temiz başlangıç: sunucu yamadan önce sorunsuz açılıyor mu. `ansible/sablon/reboot.yaml` kopyası
    (`ansible.builtin.reboot`; `shell: reboot` + `wait_for`/`sleep` + `ssh` yok — saha G124 erken döndü, iş yarıda kaldı).
    Sonra `uptime`, `systemctl --failed` — bu reboot'un sonucudur, ayrı adım değil.

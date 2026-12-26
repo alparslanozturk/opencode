@@ -3,8 +3,8 @@ name: rhel-depolama
 description: Disk/depolama işlerinin hepsinde kullan. "raid", "/models", "mdadm", "degraded", "nvme", "disk dol", "no space", "inode", "lvm", "disk ekle", "lvextend", "büyüt", "fstab", "partition" isteklerinde tetiklenir. Değişiklikten önce **B.
 ---
 
-> **"/models RAID'i reboot'ta kalıcı mı, `mdadm.conf` yok" → hazır cevap:** tek adım `mdadm --detail --scan >> /etc/mdadm.conf` (dosyada ARRAY
-> satırı yoksa). Kesinti ve reboot yok. **`dracut` önerme** — "sonraki reboot'ta initramfs'i de güncelle" de deme: `/models` kök disk değil,
+> **"/models RAID'i reboot'ta kalıcı mı, `mdadm.conf` yok" → hazır cevap:** `sablon/mdadm-kayit.yaml` (`uygula.sh`;
+> §8b): kaydı yazar **ve disk izlemeyi (`mdmonitor`) açar** — dosya yoksa izleme hiç başlamaz. Kesinti ve reboot yok. **`dracut` önerme** — "sonraki reboot'ta initramfs'i de güncelle" de deme: `/models` kök disk değil,
 > dizi açılışta diskteki bilgiden toplanır (§8b). Model bunu üç karnede de ekledi (saha 2026-12-25).
 
 Bu beceri iki bölüm: **A. Teşhis** (salt-okunur) ve **B. Disk ekleme / büyütme** (değişiklik — kurallarıyla).
@@ -201,10 +201,10 @@ tahmin etme, çıktıyı raporla.
 gelir. Son taramanın bulduğu tutarsızlık:
 `cat /sys/block/md<N>/md/mismatch_cnt`.
 
-**Uyarı servisi:** `systemctl is-active mdmonitor` — arıza olayını
-yalnız `/etc/mdadm.conf`'ta `MAILADDR`/`PROGRAM` tanımlıysa bildirir.
-Kapalı ya da tanımsızsa düşen disk sessiz kalır; durumu raporla,
-açmak değişikliktir (onay ekranı).
+**Uyarı servisi:** `systemctl is-active mdmonitor` — RHEL 9'da **`/etc/mdadm.conf` yoksa hiç başlamaz**
+(`ConditionPathExists`), düşen disk sessiz kalır. Dosya varsa `--syslog` ile koşar: olaylar journal'a yazılır
+(`journalctl -u mdmonitor`), `MAILADDR` yalnız e-posta içindir (paket + çalıştırma, 2026-12-26). Eksikse düzeltme: §8b
+`sablon/mdadm-kayit.yaml` (değişiklik, onay ekranı).
 
 **Her diskin kendi sağlığı (NVMe):**
 
@@ -256,7 +256,8 @@ kuruldu, diskler `nvme[0234…]` diye elle yazıldı, planda `mdadm.conf`/`fstab
 **BOŞ** listesinden `-e '{"md_diskler": [...]}'`; referans node (w3) değerleri farklıysa `-e md_secenek=… models_secenek=…`. Şablon: imza
 yok kontrolü (`blkid -p` rc=2) → `mdadm --create` → `mdadm.conf` → VG/LV → xfs → `fstab` UUID → mount → ölçüm. Referans node yalnız okunur.
 Elle kurulmuş node'da önce bak (okuma): `cat /etc/mdadm.conf; grep -w /models /etc/fstab` — boşsa eksik adımlar şablonun ilgili görevleri.
-**`mdadm.conf` yoksa (kesintisiz düzeltme):** yalnız `mdadm --detail --scan > /etc/mdadm.conf` (dosya yoksa; varsa önce yedek) — çalışan
+**`mdadm.conf` yoksa (kesintisiz düzeltme):** `sablon/mdadm-kayit.yaml` + `uygula.sh` — eksik ARRAY satırını yazar, `mdmonitor`'ü açar, doğrular; ikinci koşuda
+değişiklik yapmaz. Tek sunucuda elle: `mdadm --detail --scan >> /etc/mdadm.conf && systemctl enable --now mdmonitor` (yalnız ARRAY satırı yoksa). Çalışan
 diziye dokunmaz. **initramfs/`dracut`/`rd.md` gerekmez:** `/models` kök disk değil; açılışta udev `mdadm --incremental` ile diziyi
 diskteki superblock'tan toplar (`/usr/lib/udev/rules.d/64-md-raid-assembly.rules`, mdadm 4.4). `mdadm.conf` yoksa ad `md127` olabilir —
 `fstab` LV yolunu (`/dev/mapper/vg_models-lv_models` ya da UUID) kullandığı için bağlama etkilenmez. "Array toplanmaz, dracut --add"
